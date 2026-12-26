@@ -336,8 +336,11 @@ Operators bind tighter than trains; operators may be chained (`+/¨`,
   (load with `⎕loadlib 'sys'`): `⎕TS` is the local timestamp as a 7-vector
   `(year month day hour minute second millisecond)`; `⎕AI` is account/session
   info `(0; elapsed_ms; elapsed_ms; 0)` used by `cmpx`; `⎕FRDCI file` (or
-  `(file;component)`) returns `(size; 0; mtime×60)`, the file size and
-  last-update time in 60ths of a second since 1970 (used by `compidn`).
+  `(file;component)`) returns `(size; 0; timestamp×60)`.  Minimal gk-only
+  compatibility: `size` is `#6:file` and `timestamp` is gk's current clock
+  (`.z.t`, seconds since 2035) converted with `jd 19700101` to 60ths of a
+  second since the Unix epoch; actual file mtime is not queried (used by
+  `compidn`).
 - `⎕←` — traditional APL display using the APL formatter (same text as
   top-level results: integers without `j`, strings unquoted); returns `nul`
   so the REPL does not print it twice.

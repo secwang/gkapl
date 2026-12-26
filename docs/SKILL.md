@@ -189,7 +189,8 @@ Important details for agents:
   implemented.  **Index origin is always 0 following gk; `⎕IO` is not
   supported** (`⎕IO←0` and any `⎕IO` assignment are syntax errors; a bare
   read returns 0).  `⎕←`, `⎕`/`⍎`, `⎕TS`, `⎕AI`,
-  `⎕FRDCI`, `⎕re`/`⎕regex` and the lowercase `lib/sys.k`/
+  `⎕FRDCI` (gk-only file size + gk clock minimal compatibility),
+  `⎕re`/`⎕regex` and the lowercase `lib/sys.k`/
   `lib/gkapldb.gkapl`/SQL-example exposures are available after `⎕loadlib`;
   most classic `⎕` system functions are not.  Classic dfns utilities
   (`birthday`, `days`, `date`, `easter`, `timestamp`, `cal`, `compidn`,

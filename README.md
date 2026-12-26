@@ -512,7 +512,8 @@ Implemented and covered by the core K test suite (291 core cases):
   in `lib/dfns.gkapl` (`birthday`, `days`, `date`, `easter`, `timestamp`, `cal`,
   `compidn`, `cmpx`, and boxed display `display`, `displays`, `displayr`);
 - core gk bridge `std/gk.k` exposes raw `⎕0`–`⎕6`/`⎕8` verbs, `⎕gk`, and
-  shared K helpers; optional `lib/sys.k` adds `⎕TS`, `⎕AI`, `⎕FRDCI`,
+  shared K helpers; optional `lib/sys.k` adds `⎕TS`, `⎕AI`, `⎕FRDCI`
+  (gk-only file size + gk clock minimal compatibility), and
   file/shell/HTTP/WebSocket/JSON/CSV/timer/IPC helpers;
 - optional `lib/re.k` regex system function `⎕re` (alias `⎕regex`):
   `pattern ⎕re text` full-string NFA matching (literals, `.`, `^`, `$`,
