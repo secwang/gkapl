@@ -644,9 +644,12 @@ f 10                     ⍝ 55
   `GKAPL_RLWRAP=1` to run interactive sessions under `rlwrap` when
   installed (choosing raw input avoids a ~0.7 s rlwrap PTY startup delay on
   some Linux systems).
-- `bin/gkapl` is a `/bin/sh` shim that sets `GKPATH`, sets a quiet flag for
-  piped stdin, optionally wraps interactive sessions with `rlwrap` when
-  `GKAPL_RLWRAP=1`, and execs `gk -q gkapl.k -- "$@"`.
+- `bin/gkapl` is a `/bin/sh` shim: it resolves the runtime root (installed
+  prefix `libexec/gkapl`, repo layout, or `GKAPL_HOME`), supports `--help`,
+  `--version`, `--where` and `-` (stdin), locates gk (`GKAPL_GK`, `GK`,
+  bundled `<runtime>/gk`, dev `../gk/gk`, then `PATH`), sets `GKPATH`, sets
+  `GKAPL_QUIET` for piped stdin, optionally wraps interactive sessions with
+  `rlwrap` when `GKAPL_RLWRAP=1`, and execs `gk -q <runtime>/gkapl.k -- "$@"`.
 
 ### Workspace commands
 

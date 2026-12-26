@@ -1,20 +1,119 @@
 #!/bin/sh
-# gkapl launcher: all logic lives in gkapl.k (K); this shim only locates gk.
+# gkapl launcher: resolve the runtime tree + gk interpreter, then exec gkapl.k.
 SELF=$0
+case "$SELF" in
+  */*) ;;
+  *)
+    CMD=$(command -v "$SELF" 2>/dev/null || true)
+    [ -n "$CMD" ] && SELF=$CMD
+    ;;
+esac
 while [ -L "$SELF" ]; do
   T=$(readlink "$SELF")
-  case $T in
+  case "$T" in
     /*) SELF=$T ;;
     *) SELF=$(dirname "$SELF")/$T ;;
   esac
 done
-DIR=$(CDPATH= cd -- "$(dirname -- "$SELF")/.." && pwd)
-GK=${GK:-$DIR/../gk/gk}
-[ -x "$GK" ] || GK=$(command -v gk) || { echo "gkapl: cannot find gk (set GK=/path/to/gk)" >&2; exit 1; }
-GKPATH=$(dirname "$DIR")${GKPATH:+:$GKPATH}
-export GKPATH
-if [ "$#" -eq 0 ] && [ ! -t 0 ]; then GKAPL_QUIET=1; export GKAPL_QUIET; fi
-if [ "$#" -eq 0 ] && [ -t 0 ] && [ "${GKAPL_RLWRAP:-0}" = 1 ] && command -v rlwrap >/dev/null 2>&1; then
-  exec rlwrap "$GK" -q "$DIR/gkapl.k" -- "$@"
+SDIR=$(CDPATH= cd -P "$(dirname "$SELF")" && pwd)
+
+# Runtime root: GKAPL_HOME, repo/opt layout, or standard prefix libexec layout.
+if [ -n "${GKAPL_HOME:-}" ]; then
+  ROOT=$GKAPL_HOME
+else
+  ROOT=
+  CAND=$(CDPATH= cd -P "$SDIR/.." && pwd)
+  if [ -f "$CAND/gkapl.k" ]; then
+    ROOT=$CAND
+  elif [ -f "$CAND/libexec/gkapl/gkapl.k" ]; then
+    ROOT=$CAND/libexec/gkapl
+  fi
 fi
-exec "$GK" -q "$DIR/gkapl.k" -- "$@"
+if [ -z "$ROOT" ] || [ ! -f "$ROOT/gkapl.k" ]; then
+  echo "gkapl: cannot locate runtime (set GKAPL_HOME or reinstall)" >&2
+  exit 1
+fi
+
+# Command-line options (handled before resolving gk, so --where works standalone).
+while [ "$#" -gt 0 ]; do
+  case "$1" in
+    --help|-h)
+      cat <<'EOF'
+Usage: gkapl [options] [script.gkapl [args...]]
+
+  gkapl                   interactive APL REPL
+  gkapl script.gkapl      run an APL script
+  gkapl -                 read APL from stdin
+  gkapl --help            show this help
+  gkapl --version         show version
+  gkapl --where           print runtime directory
+
+Environment:
+  GKAPL_HOME   override the gkapl runtime directory
+  GKAPL_GK     override the gk interpreter path
+  GK           fallback gk interpreter path
+EOF
+      exit 0
+      ;;
+    --version|-V)
+      VER=$(sed -n '1p' "$ROOT/VERSION" 2>/dev/null)
+      [ -n "$VER" ] || VER=unknown
+      printf 'gkapl %s\n' "$VER"
+      exit 0
+      ;;
+    --where)
+      printf '%s\n' "$ROOT"
+      exit 0
+      ;;
+    --)
+      shift
+      break
+      ;;
+    -)
+      shift
+      if [ "$#" -gt 0 ]; then
+        echo "gkapl: '-' takes no script arguments (use a file for a script)" >&2
+        exit 2
+      fi
+      break
+      ;;
+    *)
+      break
+      ;;
+  esac
+done
+
+# gk interpreter: env, bundled with runtime, dev sibling, then PATH.
+if [ -n "${GKAPL_GK:-}" ]; then
+  GK=$GKAPL_GK
+  if [ ! -x "$GK" ]; then
+    echo "gkapl: GKAPL_GK is not executable: $GK" >&2
+    exit 1
+  fi
+elif [ -n "${GK:-}" ]; then
+  if [ ! -x "$GK" ]; then
+    echo "gkapl: GK is not executable: $GK" >&2
+    exit 1
+  fi
+elif [ -x "$ROOT/gk" ]; then
+  GK=$ROOT/gk
+elif [ -x "$ROOT/../gk/gk" ]; then
+  GK=$ROOT/../gk/gk
+else
+  GK=$(command -v gk 2>/dev/null || true)
+  if [ -z "$GK" ]; then
+    echo "gkapl: cannot find gk (set GK=/path/to/gk or install gk)" >&2
+    exit 1
+  fi
+fi
+
+GKPATH=$(dirname "$ROOT")${GKPATH:+:$GKPATH}
+export GKPATH
+if [ "$#" -eq 0 ] && [ ! -t 0 ]; then
+  GKAPL_QUIET=1
+  export GKAPL_QUIET
+fi
+if [ "$#" -eq 0 ] && [ -t 0 ] && [ "${GKAPL_RLWRAP:-0}" = 1 ] && command -v rlwrap >/dev/null 2>&1; then
+  exec rlwrap "$GK" -q "$ROOT/gkapl.k" -- "$@"
+fi
+exec "$GK" -q "$ROOT/gkapl.k" -- "$@"

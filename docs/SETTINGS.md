@@ -69,18 +69,25 @@ the same gk process (including the gkapl helper runtime).
 
 | variable | used by | purpose |
 |---|---|---|
-| `GK` | `bin/gkapl` shim | explicit path to the `gk` binary (otherwise `../gk/gk`, then `gk` on `PATH`) |
+| `GKAPL_HOME` | `bin/gkapl` shim | explicit gkapl runtime directory (overrides repo/prefix discovery) |
+| `GKAPL_GK` | `bin/gkapl` shim | explicit path to the `gk` binary (highest priority) |
+| `GK` | `bin/gkapl` shim | fallback explicit path to the `gk` binary |
+| `BUNDLE_GK` / `GK_BIN` | `Makefile`, `install.sh` | bundle `GK_BIN` (default `../gk/gk`) into `<runtime>/gk`; `BUNDLE_GK=0` disables |
 | `GKPATH` | gk, `bin/gkapl`, `t/run_tests` | colon-separated load path for gk `\l` packages; optional for gkapl itself (its loader resolves its own directory, so the project directory can have any name) |
 | `GKAPLPATH` | `load.k` | colon-separated extra directories searched by `⎕loadlib` / `gkapl.loadlib` after current script dir, CWD and `lib/` |
 | `GKAPL_QUIET` | `gkapl.k` | if set, suppresses the REPL prompts (the `bin/gkapl` shim sets it automatically when piped stdin is not a terminal) |
 | `GKAPL_RLWRAP` | `bin/gkapl` | set to `1` to run interactive terminals under `rlwrap` line editing when installed; empty/other values use raw gk input |
-| `PATH` | shell | where `gkapl` / `gk` are found; install with `ln -sf .../bin/gkapl ~/bin/gkapl` |
+| `PATH` | shell | where `gkapl` / `gk` are found; `make install` defaults to `$HOME/.local/bin/gkapl` |
 
-The `bin/gkapl` launcher is only a `/bin/sh` shim: it resolves symlinks,
-locates gk, sets `GKPATH` to the project's parent directory (for convenience
-with other gk packages), sets `GKAPL_QUIET` for piped input, wraps
-interactive sessions with `rlwrap` only when `GKAPL_RLWRAP=1`, and runs
-`gk -q gkapl.k -- "$@"`.
+The `bin/gkapl` launcher is only a `/bin/sh` shim.  It resolves symlinks and
+finds the runtime root (`GKAPL_HOME`, repo/`/opt/gkapl` layout via
+`<launcher>/../gkapl.k`, or installed prefix layout via
+`<prefix>/libexec/gkapl/gkapl.k`).  It handles `--help`, `--version`,
+`--where` and `-` (stdin), finds gk (`GKAPL_GK`, `GK`, `<runtime>/gk`,
+dev `../gk/gk`, then `gk` on `PATH`), sets `GKPATH` to the runtime's parent
+directory for convenience with other gk packages, sets `GKAPL_QUIET` for
+piped input, wraps interactive sessions with `rlwrap` only when
+`GKAPL_RLWRAP=1`, and runs `gk -q <runtime>/gkapl.k -- "$@"`.
 
 Equivalent direct invocation without the shim (from the project root; no
 `GKPATH` or directory name requirement because `gkapl.k` loads `load.k`

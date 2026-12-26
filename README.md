@@ -72,8 +72,9 @@ CMH25 for a superb implementation.
 
 ## Requirements
 
-- **gk** — the K interpreter this project is built on.  `bin/gkapl` looks for
-  `../gk/gk`, then `gk` on `PATH`; override with `GK=/path/to/gk`.
+- **gk** — the K interpreter this project is built on.  The launcher checks
+  `GKAPL_GK`, `GK`, a bundled `<runtime>/gk` (for example a dev `../gk/gk`
+  or `make install` with `BUNDLE_GK=1`), then `gk` on `PATH`.
 - A POSIX `/bin/sh` for the launcher shims.  You can bypass them:
   `gk -q gkapl.k -- script.gkapl` from the project directory (the loader
   resolves its own directory, so it does not require the directory to be
@@ -111,14 +112,54 @@ workspace replaces the current APL globals/dfn workspace; K-mode variables
 and optional `lib/` K modules are unaffected (reload needed modules with
 `⎕loadlib` if the saved functions call them).  See `docs/SPEC.md` §14.
 
-Install the command globally (make `gkapl` available from any directory):
+## Installation
+
+`gkapl` installs as a single command on `PATH` plus an internal runtime
+directory (BSD/GNU `make` compatible; macOS and OpenBSD supported):
 
 ```sh
-ln -sf "$PWD/bin/gkapl" ~/bin/gkapl     # ensure ~/bin is on PATH
-cd /tmp && gkapl
+make install                          # default PREFIX=$HOME/.local
+make install PREFIX="$HOME"           # command at ~/bin/gkapl, runtime ~/libexec/gkapl
+make install PREFIX=/usr/local        # system install (needs write access)
+make install PREFIX=/usr/local DESTDIR=/tmp/stage   # package staging
+make uninstall PREFIX="$HOME/.local"
+
+./install.sh --prefix "$HOME/.local" # equivalent wrapper with flags
+./install.sh --prefix "$HOME" --no-gk
 ```
 
-The launcher resolves symlinks, so a symlink anywhere on `PATH` works.
+Default layout (`PREFIX=$HOME/.local`):
+
+```text
+PREFIX/bin/gkapl              # the only command on PATH
+PREFIX/libexec/gkapl/gkapl.k  # gkapl runtime + load.k + std/ + lib/
+PREFIX/libexec/gkapl/gk       # optional bundled gk binary
+```
+
+`make install` copies the runtime files and bundles `../gk/gk` by default
+when it is executable; pass `BUNDLE_GK=0` to skip or `GK_BIN=/path/to/gk`
+to bundle another binary.  If no gk is bundled, the launcher uses
+`GKAPL_GK`, `GK`, or `gk` on `PATH`.  `make install` never requires root
+with the default user prefix.  Add `$HOME/.local/bin` (or `$HOME/bin` when
+using `PREFIX=$HOME`) to `PATH` once, then run `gkapl` from any directory.
+The installed command also works when there is no bundled `gk`: set
+`GK=/path/to/gk` (or install `gk` on `PATH`).
+
+Command-line interface:
+
+```sh
+gkapl                    # interactive APL REPL
+gkapl script.gkapl       # run an APL script
+gkapl -                  # read APL from stdin
+printf '1+2\n' | gkapl  # pipe mode (auto-quiet)
+gkapl --help
+gkapl --version
+gkapl --where            # print the resolved runtime directory
+```
+
+Environment overrides: `GKAPL_HOME` overrides the runtime directory,
+`GKAPL_GK`/`GK` override the gk binary.  The launcher resolves symlinks, so
+`ln -s .../bin/gkapl ~/bin/gkapl` also works.
 
 ## Standard library (`std/`) and optional `lib/`
 
@@ -345,8 +386,10 @@ gkapl.k            pure-K loader / REPL:
                    - default APL mode; `\` toggles K (gk) mode; blank lines
                      are skipped; three consecutive empty reads = EOF
                    - script mode reads the file named after `--` with 0:
-bin/gkapl          /bin/sh shim: resolve symlinks, locate gk, set
-                   GKPATH, set quiet flag for piped stdin, exec gk gkapl.k
+bin/gkapl          /bin/sh shim: resolve symlinks/runtime root, handle
+                   --help/--version/--where/-, locate gk, set GKPATH,
+                   set quiet flag for piped stdin, exec gk gkapl.k
+Makefile, install.sh, VERSION   BSD/GNU make install/uninstall + version
 load.k             entry/loader: resolves std/ and lib/, loads std/ by default,
                    is idempotent, provides `⎕loadlib` / `gkapl.loadlib`,
                    path search and embedding helpers
@@ -388,7 +431,7 @@ lib/               optional APL packages (manual ⎕loadlib, not loaded by defau
   sql/sql.gkapl          SQL package entry (public ⎕sql API)
   sql/sql.k              SQL infrastructure: ⎕sql/⎕sqlsave/⎕sqlload/⎕sqlpart/⎕sqltabs
 t/run_tests        sh shim: core tests + shell checks
-t/run_tests.k      K test runner (whitespace-collapsing comparison)
+t/run_tests.k      K test runner (newline-preserving comparison)
 t/cases.k          core compatibility cases (156)
 t/cases_tacit.k    dfn + dop + tacit/train cases (60)
 t/cases_new.k      key/stencil/variant/power/trains/domino/branch/jot/bug-regression cases (96)
@@ -612,7 +655,8 @@ call the helpers directly (e.g. `gkapl.lex`, `gkapl.pe`, `gkapl.oprank`,
 one stdin line) and `.` (evaluate a K string) inside a K loop, so input,
 parsing, evaluation, the APL↔K mode switch and output all stay inside gk.
 gk is a separate project and dependency; install it separately and point
-`GK` at it if it is not at `../gk/gk` or on `PATH`.
+`GK`/`GKAPL_GK` at it, or let `make install` bundle a sibling `../gk/gk`
+into the runtime directory.
 
 ## License
 

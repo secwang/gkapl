@@ -7,6 +7,8 @@ directories tell when it is loaded.
 
 ```
 gkapl.k, load.k         K bootstrap/loader
+Makefile, install.sh    BSD/GNU make install/uninstall and CLI wrapper
+VERSION                 installed `gkapl --version` value
 std/*.k                 K kernel (default loaded; includes gk.k and assert.k)
 lib/<pkg>/              optional APL packages (manual ⎕loadlib, not default)
   dfns/dfns.gkapl       pure APL package
