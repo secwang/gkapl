@@ -22,6 +22,11 @@ The goal is a pragmatic, **MIT-licensed** compatibility layer:
 - **Dyalog tacit programming** (trains): 2-trains (atops), 3-trains
   (forks), and longer trains nested as forks/atops from the right, in
   isolated function positions (parentheses or assignment RHS).
+- **Lightweight and Unix-friendly**: we do not need the whole classic APL
+  ecosystem — we want APL symbols and semantics on a tiny, embeddable engine.
+  gkapl has no dependency beyond gk and POSIX `/bin/sh`, is trivial to install
+  on Unix-like systems, and aims to run cleanly on macOS, Linux and BSD
+  systems such as FreeBSD and OpenBSD as well.
 - Classic APL interaction (tradfns, `)`-command zoo, `⎕`-family bloat,
   line-edited REPL) is deliberately out of scope.
 
