@@ -119,8 +119,6 @@ if [ "$OUT" != "3" ]; then
   echo "FAIL renamed loader: got [$OUT]" >&2
   exit 1
 fi
-mkdir "$TMP/renamed/lib"
-for f in builtins.k crypto.k sys.k; do cp "$ROOT/lib/$f" "$TMP/renamed/lib/$f"; done
 printf "z←⎕loadlib 'sys'\n⎕md5 'abc'\n" > "$TMP/libmod.gkapl"
 OUT=$(GK="$GK" "$TMP/renamed/bin/gkapl" "$TMP/libmod.gkapl" 2>&1)
 if [ "$OUT" != "900150983cd24fb0d6963f7d28e17f72" ]; then

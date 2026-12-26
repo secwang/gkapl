@@ -33,12 +33,13 @@ write tests for the language, or use APL's array notation for computation.
 - **Standard library `std/` loads by default; optional modules live in `lib/`.**
   `load.k` loads the kernel (`std/tab.k`, `lex.k`, `prim.k`, `gk.k`, `ops.k`,
   `comp.k`, `run.k`, `ws.k`), script engine (`std/script.k` with
-  `runfile`/`⎕runfile`) and native `⎕assert` (`std/assert.k`; also `assert` alias).
+  `runfile`/`⎕runfile`), native `⎕assert` (`std/assert.k`), and default
+  system layers `builtins.k`, `crypto.k`, `re.k`, `sys.k`.
   See `docs/CONVENTIONS.md` for where `.k` and `.gkapl` are used.
-  Load optional modules explicitly with `⎕loadlib 'sys'`, `'gkapldb'`,
-  `'sql'`, `'dfns'` (includes display/displays/displayr), `'re'`, `'builtins'`,
-  `'crypto'`, `'lib'` (all optional modules) or `'all'` (same; std already
-  loaded); `std`/`utils` are no-ops.  K mode: `gkapl.loadlib["sys"]`.
+  Load optional modules explicitly with `⎕loadlib 'dfns'` (includes
+  display/displays/displayr), `'gkapldb'`, `'sql'`, `'lib'` (all optional
+  modules) or `'all'`; `std`/`utils`/`sys`/`builtins`/`crypto`/`re` are
+  already-loaded no-ops.  K mode: `gkapl.loadlib["gkapldb"]`.
   Example scripts call `⎕loadlib` themselves.
 - **Embedding and paths**: `\l /path/to/gkapl/load.k` can be loaded at any
   time from another K process (repeated loads are no-ops and preserve APL
@@ -126,12 +127,13 @@ Important details for agents:
   digits as one rank vector).  Prefer variables or parentheses:
   `r←0 ⋄ f⍤r y`, or `(f⍤0) (1 2 3)`.
 - **System exposure:** core bridges `⎕0`..`⎕6`, `⎕8`, `⎕gk` live in
-  `std/gk.k` (always loaded).  Optional `lib/sys.k` (load with
-  `⎕loadlib 'sys'`) adds lowercase system functions: `⎕fr`/`path ⎕fw`/`path ⎕fa`/`⎕fl`/`path ⎕fwl`/`⎕fdel`/`⎕fren` (files), `⎕sh`/`⎕curl`/`⎕http`/`⎕ws`/`⎕sleep`,
-  `⎕json`/`⎕csv` (text or line list), `⎕timer`/`⎕timeroff`, `⎕ipc`,
-  `⎕keccak`/`⎕md5`/`⎕sha1`/`⎕sha2`, `⎕enc`/`⎕dec`, `⎕w`, and `⎕sign`
-  (pure-K Hyperliquid EIP-712/secp256k1 signing).  `lib/builtins.k` exposes every gk
-  reserved builtin as `⎕<name>` (also loaded by `⎕loadlib 'sys'`).
+  `std/gk.k` (always loaded).  Default `std/sys.k` adds lowercase system
+  functions: `⎕fr`/`path ⎕fw`/`path ⎕fa`/`⎕fl`/`path ⎕fwl`/`⎕fdel`/`⎕fren`
+  (files), `⎕sh`/`⎕curl`/`⎕http`/`⎕ws`/`⎕sleep`, `⎕json`/`⎕csv` (text or
+  line list), `⎕timer`/`⎕timeroff`, `⎕ipc`, `⎕keccak`/`⎕md5`/`⎕sha1`/`⎕sha2`,
+  `⎕enc`/`⎕dec`, `⎕w`, and `⎕sign` (pure-K Hyperliquid EIP-712/secp256k1
+  signing).  Default `std/builtins.k` exposes every gk reserved builtin as
+  `⎕<name>`; `std/re.k` adds `⎕re`/`⎕regex`.
   `⎕service ⍬` returns a script to gk's REPL poll loop so timer and IPC
   server callbacks fire; keep stdin open for service scripts.  Client calls
   look like `h←'c' ⎕ipc ('127.0.0.1' 5612)` then
@@ -190,9 +192,8 @@ Important details for agents:
   supported** (`⎕IO←0` and any `⎕IO` assignment are syntax errors; a bare
   read returns 0).  `⎕←`, `⎕`/`⍎`, `⎕TS`, `⎕AI`,
   `⎕FRDCI` (gk-only file size + gk clock minimal compatibility),
-  `⎕re`/`⎕regex` and the lowercase `lib/sys.k`/
-  `apl/lib/gkapldb.gkapl`/SQL-example exposures are available after `⎕loadlib`;
-  most classic `⎕` system functions are not.  Classic dfns utilities
+  `⎕re`/`⎕regex` are available by default; `apl/lib/gkapldb.gkapl` and SQL
+  exposures are available after `⎕loadlib`; most classic `⎕` system functions are not.  Classic dfns utilities
   (`birthday`, `days`, `date`, `easter`, `timestamp`, `cal`, `compidn`,
   `cmpx`, `display`, `displays`, `displayr`) live in `apl/lib/dfns.gkapl`
   (load with `⎕loadlib 'dfns'`).  See `docs/SPEC.md`
@@ -224,9 +225,9 @@ double 5                     ⍝ 10
 (-∘-) 5                      ⍝ compose/Beside: 5
 {≢⍵}⌸'banana'                ⍝ Key: 1 3 2
 display 'ABC'                ⍝ Boxed display (after ⎕loadlib 'dfns')
-'[0-9]+' ⎕re '12345'          ⍝ Regex full-string match: 1 (after ⎕loadlib 're')
+'[0-9]+' ⎕re '12345'          ⍝ Regex full-string match: 1
 {+/,⍵}⌺3 3⊢3 3⍴⍳9           ⍝ Stencil 3×3 sums
-(⎕csv⍠('Separator' ';')) 'a;b' ⍝ Variant option on ⎕csv (after ⎕loadlib 'sys')
+(⎕csv⍠('Separator' ';')) 'a;b' ⍝ Variant option on ⎕csv
 (+\⍣¯1) 1 3 6 10             ⍝ Power inverse: 1 2 3 4
 2 (+-×) 3                    ⍝ dyadic fork: (2+3)-(2×3) = ¯1
 2 (≢,) 3                     ⍝ dyadic 2-train atop: 2

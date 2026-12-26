@@ -24,12 +24,13 @@ supported subset; divergences from GNU APL / Dyalog APL are listed at the end.
   forward references and a name changing between array and function all
   follow the current global value.  Nested dfns preserve lexical captures.
 - **Standard library vs optional lib modules**: `load.k` loads `std/` by
-  default (kernel `tab`/`lex`/`prim`/`ops`/`comp`/`run`/`ws`, script engine
-  `script.k`, and native `⎕assert` via `assert.k`).  Optional modules
-  (`sys`/`builtins`/`crypto`/`re`/`dfns`+`display`/`gkapldb`/`sql`) live in
-  `lib/` and are loaded explicitly with `⎕loadlib 'name'` (or
+  default (kernel `tab`/`lex`/`prim`/`gk`/`assert`/`ops`/`comp`/`run`/`ws`,
+  script engine `script.k`, and default system layers `builtins`/`crypto`/
+  `re`/`sys`).  Optional modules (`dfns`, `gkapldb`, `sql`) live in `lib/`/
+  `apl/lib/` and are loaded explicitly with `⎕loadlib 'name'` (or
   `gkapl.loadlib` in K mode; `'lib'`/`'all'` loads every optional module;
-  `'std'`/`'utils'` are already-loaded no-ops).  `load.k` is idempotent and
+  `'std'`/`'utils'`/`'sys'`/`'builtins'`/`'crypto'`/`'re'` are already-loaded
+  no-ops).  `load.k` is idempotent and
   can be loaded from another K process at any time to run `.gkapl` scripts
   via `gkapl.runfile` / `⎕runfile`.
 - **K mode** (toggled from the REPL) evaluates K in the root `.k` namespace
@@ -332,8 +333,8 @@ Operators bind tighter than trains; operators may be chained (`+/¨`,
   mode, and `⎕IO←0` or any other assignment to `⎕IO` is a syntax error
   (a bare `⎕IO` read is only a read-only compatibility stub returning
   `0`).
-- Optional system functions `⎕TS`, `⎕AI` and `⎕FRDCI` come from `lib/sys.k`
-  (load with `⎕loadlib 'sys'`): `⎕TS` is the local timestamp as a 7-vector
+- System functions `⎕TS`, `⎕AI` and `⎕FRDCI` come from default-loaded
+  `std/sys.k`: `⎕TS` is the local timestamp as a 7-vector
   `(year month day hour minute second millisecond)`; `⎕AI` is account/session
   info `(0; elapsed_ms; elapsed_ms; 0)` used by `cmpx`; `⎕FRDCI file` (or
   `(file;component)`) returns `(size; 0; timestamp×60)`.  Minimal gk-only
@@ -355,14 +356,14 @@ Operators bind tighter than trains; operators may be chained (`+/¨`,
 
 Core gk bridges live in `std/gk.k` (loaded by default): the raw colon verbs
 `⎕0` `⎕1` `⎕2` `⎕3` `⎕4` `⎕5` `⎕6` `⎕8`, and `⎕gk` for evaluating gk
-expressions.  Optional system wrappers live in `lib/sys.k` (load with
-`⎕loadlib 'sys'`); `lib/builtins.k` exposes every gk reserved builtin from
-`.r` as `⎕<name>` (for example `⎕sin`, `⎕sqrt`, `⎕getenv`, `⎕jk`, `⎕kj`).
+expressions.  Default-loaded `std/sys.k` provides the system wrappers;
+`std/builtins.k` exposes every gk reserved builtin from `.r` as `⎕<name>`
+(for example `⎕sin`, `⎕sqrt`, `⎕getenv`, `⎕jk`, `⎕kj`).
 System functions are stored as lightweight function pairs in gk globals
 `Q<lowercase-name>` (names beginning with `sql` use `S<lowercase-name>`).
 Quad names resolve case-insensitively and are written in lowercase APL style.
 
-- File I/O (`lib/sys.k`): `⎕fr path` read raw bytes, `path ⎕fw data` write bytes,
+- File I/O (`std/sys.k`): `⎕fr path` read raw bytes, `path ⎕fw data` write bytes,
   `path ⎕fa data` append bytes, `⎕fl path` read text lines,
   `path ⎕fwl lines` write text lines, `⎕fdel path`, `old ⎕fren new`;
   `⎕0` is the raw core gk `0:` verb (lines, CSV/fixed-width schema read, dict CSV
@@ -382,8 +383,8 @@ Quad names resolve case-insensitively and are written in lowercase APL style.
 - Time: `⎕TS` (local timestamp), `⎕AI` (session times in ms),
   `⎕FRDCI` (file information/timestamp).
 - Regex: `pattern ⎕re text` (alias `⎕regex`) returns `1` if the whole text
-  matches `pattern`, else `0`.  Implemented as a pure-K NFA in `lib/re.k`
-  (load with `⎕loadlib 're'`).
+  matches `pattern`, else `0`.  Implemented as a pure-K NFA in default-loaded
+  `std/re.k`.
   (no gk built-in regex); syntax supports literals, `.`, `^`, `$`,
   `[abc]`/`[^a-z]` classes, escapes `\d \D \w \W \s \S \n \t \r`,
   groups `(...)`, alternation `|`, and quantifiers `* + ? {m} {m,} {m,n}`
@@ -411,8 +412,8 @@ Quad names resolve case-insensitively and are written in lowercase APL style.
 - Crypto: `⎕md5`, `⎕sha1`, `⎕sha2` (gk builtins), `keyPair ⎕enc text`,
   `keyPair ⎕dec text`; `⎕keccak text` returns the Keccak-256 hex digest;
   `⎕sign json` signs a Hyperliquid L1 action using the pure-K Keccak-256 +
-  secp256k1 / EIP-712 implementation in `lib/crypto.k` (its own `.k.crypto`
-  namespace; loaded by `⎕loadlib 'crypto'` or `'sys'`).
+  secp256k1 / EIP-712 implementation in default-loaded `std/crypto.k` (its
+  own `.k.crypto` namespace).
 - Service mode: `⎕service ⍬` makes a script return to gk's own REPL poll
   loop instead of exiting, so `⎕timer` callbacks and `⎕ipc` handlers fire.
   Keep stdin open (e.g. `sleep 30 | bin/gkapl service.gkapl`).
@@ -587,8 +588,8 @@ with `file:line: ` so the failing APL source location is visible.
 7. **System**: classic `⎕` family mostly absent; **index origin is always
    0 following gk and `⎕IO` is not supported** (`⎕IO←0` and all `⎕IO`
    assignments are syntax errors; a bare read returns 0), while optional
-   `lib/sys.k`, `apl/lib/gkapldb.gkapl` and `lib/sql.k` expose lowercase quad
-   functions after `⎕loadlib` (§9.1–§9.2).
+   default `std/sys.k` exposes lowercase system functions; `apl/lib/gkapldb.gkapl`
+   and `lib/sql.k` expose database/SQL quad functions after `⎕loadlib` (§9.1–§9.2).
 8. **Display**: no APL box-drawing/column alignment; `⎕PP` ignored; division
    by zero yields gk infinities.
 

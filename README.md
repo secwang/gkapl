@@ -126,27 +126,25 @@ The directory layout separates the default **standard library** from optional
 libraries:
 
 - `std/` — loaded automatically by `load.k`: the APL kernel
-  (`tab.k`, `lex.k`, `prim.k`, `ops.k`, `comp.k`, `run.k`, `ws.k`), the
-  script engine (`script.k`, including `runfile`/`⎕runfile`), and native
-  `⎕assert` (`assert.k`, with `assert` alias).
+  (`tab.k`, `lex.k`, `prim.k`, `gk.k`, `assert.k`, `ops.k`, `comp.k`,
+  `run.k`, `ws.k`), script engine (`script.k`), and the default system
+  layers `builtins.k`, `crypto.k`, `re.k`, `sys.k`.
 - `lib/` — **not loaded by default**: optional modules loaded explicitly:
-  `builtins`, `crypto`, `sys`, `re`, `dfns` (loads `apl/lib/dfns.gkapl`),
-  `gkapldb`, `sql`, plus user libraries.
+  `dfns` (loads `apl/lib/dfns.gkapl`), `gkapldb`, `sql`, plus user libraries.
 
 ```apl
-⎕loadlib 'sys'        ⍝ builtins + crypto + sys (file/shell/curl/JSON/CSV/timer/IPC/...)
-⎕loadlib 'dfns'       ⍝ dates/cal/cmpx + boxed display/displays/displayr (+ sys)
-⎕loadlib 'gkapldb'    ⍝ gkapldb core + snake_case gdb_* wrappers (+ sys)
-⎕loadlib 'sql'        ⍝ ⎕sql/⎕sqlsave/⎕sqlload/⎕sqlpart/⎕sqltabs (+ sys)
-⎕loadlib 're'         ⍝ regex ⎕re / ⎕regex
+⍝ std/ is already loaded (builtins, crypto, sys, re, assert).
+⎕loadlib 'dfns'       ⍝ dates/cal/cmpx + boxed display/displays/displayr
+⎕loadlib 'gkapldb'    ⍝ gkapldb core + snake_case gdb_* wrappers
+⎕loadlib 'sql'        ⍝ ⎕sql/⎕sqlsave/⎕sqlload/⎕sqlpart/⎕sqltabs
 ⎕loadlib 'lib'        ⍝ all optional lib modules
 ⎕loadlib 'all'        ⍝ same as 'lib' (std is already loaded)
 ```
 
-`builtins` and `crypto` can also be loaded individually; `sys` pulls
-`builtins` + `crypto`.  `std` and `utils` are already loaded and are no-ops.
-In K mode the same loader is `gkapl.loadlib["sys"]` (or `.k.gkapl.loadlib`).
-Example scripts call `⎕loadlib` themselves when they use optional modules.
+`std`, `utils`, `sys`, `builtins`, `crypto` and `re` are already loaded and
+are compatibility no-ops for `⎕loadlib`.  In K mode the same loader is
+`gkapl.loadlib["gkapldb"]` (or `.k.gkapl.loadlib`).  Example scripts call
+`⎕loadlib` themselves when they use optional modules.
 
 ### Loading paths and embedding
 
@@ -212,7 +210,7 @@ mean 1 2 3 4                  ⍝ 2.5
 2 (+-×) 3                     ⍝ dyadic fork → ¯1
 {≢⍵}⌸'mississippi'            ⍝ Key groups → 1 4 4 2
 {+/,⍵}⌺3 3⊢3 3⍴⍳9            ⍝ Stencil 3×3 moving window
-(⎕csv⍠('Separator' ';')) 'a;b'  ⍝ Variant options on ⎕csv (after ⎕loadlib 'sys')
+(⎕csv⍠('Separator' ';')) 'a;b'  ⍝ Variant options on ⎕csv
 (+\⍣¯1) 1 3 6 10              ⍝ Power inverse of scan → 1 2 3 4
 f←{⍵>0:→0 ⋄ ⍵+10}             ⍝ branch arrow early return
 ```
@@ -248,8 +246,8 @@ u←{⍵['qty']>15} gdb_where t
 r←t gdb_sel (⍬ ⍬ ('s' 'qty'))
 ```
 
-The standard SQL front end lives in `lib/sql.k` (load with `⎕loadlib 'sql'`,
-which also loads `sys`; `⎕sql`, `⎕sqlsave`, `⎕sqlload`, `⎕sqlpart`,
+The standard SQL front end lives in `lib/sql.k` (load with `⎕loadlib 'sql'`;
+`sys` is already loaded; `⎕sql`, `⎕sqlsave`, `⎕sqlload`, `⎕sqlpart`,
 `⎕sqltabs` become available); `examples/` holds the `.gkapl` demos plus example tests,
 benchmarks and assets:
 
@@ -368,17 +366,16 @@ std/               K kernel (always loaded by default):
   ws.k             classic workspace )save / )load (gk binary 1: .gkws files)
   script.k         script chunking + runfile/⎕runfile
   assert.k         native ⎕assert and assert alias
+  builtins.k       gk reserved builtins exposed as ⎕<name>
+  crypto.k         pure-K Keccak-256 + secp256k1 + Hyperliquid signer (.k.crypto)
+  re.k             pure-K regex NFA matcher exposed as ⎕re / ⎕regex
+  sys.k            APL-callable system exposure (files, shell, curl HTTP/WS,
+                   timer, IPC, JSON, CSV, time/⎕TS/⎕AI/⎕FRDCI, crypto, ⎕w)
 apl/               APL user libraries (pure APL, no K implementation):
   lib/dfns.gkapl   classic Dyalog dfns: birthday, days, date, easter,
                    timestamp, cal, compidn, cmpx, display/displays/displayr
   lib/gkapldb.gkapl  APL-facing gkapldb layer (snake_case gdb_*)
 lib/               optional K backends (manual ⎕loadlib, not loaded by default):
-  builtins.k       gk reserved builtins exposed as ⎕<name>
-  crypto.k         pure-K Keccak-256 + secp256k1 + Hyperliquid signer
-                   (its own .k.crypto namespace)
-  sys.k            APL-callable system exposure (files, shell, curl HTTP/WS,
-                   timer, IPC, JSON, CSV, time/⎕TS/⎕AI/⎕FRDCI, crypto)
-  re.k             pure-K regex NFA matcher exposed as ⎕re / ⎕regex
   gkapldb.k        pure-K database core in namespace .k.gkapldb
   sql.k            SQL infrastructure: ⎕sql/⎕sqlsave/⎕sqlload/⎕sqlpart/⎕sqltabs
 t/run_tests        sh shim: core tests + shell checks
@@ -508,24 +505,20 @@ Implemented and covered by the core K test suite (291 core cases):
   unparenthesised inline trains, parenthesised and assigned trains, trains
   mixed with dfns/operators;
 - rectangular `⌹` least-squares / pseudo-inverse and scalar/vector solve;
-- optional `lib/` modules (load with `⎕loadlib`): classic dfns utilities
+- optional APL module (load with `⎕loadlib 'dfns'`): classic dfns utilities
   in `apl/lib/dfns.gkapl` (`birthday`, `days`, `date`, `easter`, `timestamp`, `cal`,
   `compidn`, `cmpx`, and boxed display `display`, `displays`, `displayr`);
-- core gk bridge `std/gk.k` exposes raw `⎕0`–`⎕6`/`⎕8` verbs, `⎕gk`, and
-  shared K helpers; optional `lib/sys.k` adds `⎕TS`, `⎕AI`, `⎕FRDCI`
-  (gk-only file size + gk clock minimal compatibility), and
-  file/shell/HTTP/WebSocket/JSON/CSV/timer/IPC helpers;
-- optional `lib/re.k` regex system function `⎕re` (alias `⎕regex`):
-  `pattern ⎕re text` full-string NFA matching (literals, `.`, `^`, `$`,
-  classes, escapes, groups, alternation, `* + ? {m,n}`);
+- default `std/` exposures: core gk bridge `std/gk.k` (`⎕0`–`⎕6`/`⎕8`,
+  `⎕gk`); `std/sys.k` (`⎕TS`, `⎕AI`, `⎕FRDCI`, file/shell/HTTP/WebSocket/JSON/
+  CSV/timer/IPC/`⎕w`); `std/builtins.k` (all gk builtins as `⎕<name>`);
+  `std/crypto.k` (pure-K Keccak-256 + secp256k1 + Hyperliquid signing in
+  `.k.crypto`); `std/re.k` (`⎕re`/`⎕regex` NFA regex);
 - REPL mode toggle between APL and K (gk), blank-line tolerant, file/pipe
   execution;
-- optional `lib/` exposures: lowercase `⎕` system functions (`sys.k`),
-  gk builtins (`builtins.k`), pure-K crypto/signing (`crypto.k`, namespace
-  `.k.crypto`), the gkapldb functional database core (`gkapldb.k`,
-  `gkapldb.gkapl`, namespace `.k.gkapldb`) with joins/grouping/persistence/
-  partitions and emulated q-style date/time/timestamp helpers, and the SQL
-  infrastructure (`sql.k`).
+- optional `lib/` modules: the gkapldb functional database core (`gkapldb.k`,
+  `apl/lib/gkapldb.gkapl`, namespace `.k.gkapldb`) with
+  joins/grouping/persistence/partitions and emulated q-style date/time/
+  timestamp helpers, and the SQL infrastructure (`lib/sql.k`).
 
 Not implemented (some return `NYI` or `DOMAIN ERROR`):
 

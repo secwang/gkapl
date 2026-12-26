@@ -25,7 +25,8 @@ gk directly, or is host-side tooling:
 | Bootstrap / REPL / loader | `gkapl.k`, `load.k` |
 | Default-loaded APL runtime kernel | `std/tab.k`, `std/lex.k`, `std/prim.k`, `std/gk.k`, `std/ops.k`, `std/comp.k`, `std/run.k`, `std/ws.k`, `std/script.k` |
 | Core gk bridge (`⎕0`–`⎕6`, `⎕8`, `⎕gk`, `cvec`, `shq`, `jl`) | `std/gk.k` |
-| Optional K backends | `lib/builtins.k`, `lib/crypto.k`, `lib/sys.k`, `lib/re.k`, `lib/gkapldb.k`, `lib/sql.k` |
+| Default system layers | `std/builtins.k`, `std/crypto.k`, `std/re.k`, `std/sys.k` |
+| Optional K backends | `lib/gkapldb.k`, `lib/sql.k` |
 | K benchmarks / K queries | `examples/k/*_bench.k`, `examples/k/gkapldb_queries.k` |
 | Host test runners and test fixture tables | `t/run_tests.k`, `t/cases*.k`, `t/lib/run_tests.k`, `t/lib/cases.k`, `examples/k/exampletests.k`, `examples/k/sql_cases.k`, `examples/k/gkapldb_cases.k` |
 
@@ -74,9 +75,9 @@ Rules for `.gkapl`:
 1. `std/` files are loaded automatically: the K kernel (`std/*.k`, including
    the core bridge `std/gk.k` and native `std/assert.k`).
 2. `lib/` K backends and `apl/lib/` APL libraries are optional and manual.
-   Built-in module names are `builtins`, `crypto`, `sys`, `re`, `gkapldb`,
-   `sql`, `dfns`, plus `lib`/`all` to load every optional module.  `sys` loads
-   `builtins`+`crypto` first; `gkapldb` loads `sys`; `sql` and `dfns` load `sys`.
+   Built-in optional module names are `gkapldb`, `sql`, `dfns`, plus
+   `lib`/`all` to load every optional module.  `builtins`, `crypto`, `re`,
+   `sys`, `std` and `utils` are already loaded and act as no-ops.
 3. Custom library names resolve through: absolute path, current script
    directory, working directory, package `lib/`, then `GKAPLPATH`.
 4. `.gkapl` scripts run through `runfile`/`⎕runfile`/`bin/gkapl`; `std/script.k`

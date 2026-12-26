@@ -99,11 +99,12 @@ gk -q gkapl.k -- script.gkapl  # script
   name does not have to be `gkapl`.  The package form `\l gkapl/load.k`
   still works when the parent directory is on `GKPATH`.
 - **Standard library `std/` loads by default** (`tab.k`, `lex.k`, `prim.k`,
-  `ops.k`, `comp.k`, `run.k`, `ws.k`, `script.k`, `assert.k`) into the
-  `.k.gkapl` namespace.  Optional modules live in `lib/` and load
-  explicitly: `⎕loadlib 'sys'` (or `'gkapldb'`, `'sql'`, `'dfns'`, `'re'`,
-  `'builtins'`, `'crypto'`, `'lib'`/`'all'`); `std`/`utils` are already
-  loaded no-ops; K mode: `gkapl.loadlib["sys"]`.  Custom libs search current
+  `gk.k`, `assert.k`, `ops.k`, `comp.k`, `run.k`, `ws.k`, `script.k`,
+  `builtins.k`, `crypto.k`, `re.k`, `sys.k`) into the `.k.gkapl` namespace.
+  Optional modules live in `lib/`/`apl/lib/` and load explicitly:
+  `⎕loadlib 'gkapldb'`, `'sql'`, `'dfns'`; `'std'`, `'utils'`, `'sys'`,
+  `'builtins'`, `'crypto'`, `'re'` are already-loaded no-ops; `'lib'`/`'all'`
+  loads all optional modules.  K mode: `gkapl.loadlib["gkapldb"]`.  Custom libs search current
   script dir, CWD, `lib/`, then colon-separated `GKAPLPATH`.  `load.k` is
   idempotent and can be loaded at any time from a K process; run other
   scripts with `gkapl.runfile` / `⎕runfile`.  Startup is ~15-20 ms.
