@@ -17,6 +17,8 @@ write tests for the language, or use APL's array notation for computation.
 - CLI: `gkapl` (installed via `make install`, default `~/.local/bin/gkapl`) or `./bin/gkapl` inside the repo.
   Flags: `--help`, `--version`, `--where`, `-` (stdin); `GKAPL_HOME` overrides
   the runtime directory and `GKAPL_GK`/`GK` override the gk binary.
+  Install with `make install` (default `PREFIX=$HOME/.local`; pinned gk via
+  `make gk`/`make install`, release tarballs via `make dist`).
 - Direct K entry: `gk -q gkapl.k -- script.gkapl` from the project
   directory (the loader resolves its own directory; directory name and
   `GKPATH` are not required; set `GKAPL_QUIET=1` when piping stdin directly

@@ -136,14 +136,27 @@ PREFIX/libexec/gkapl/gkapl.k  # gkapl runtime + load.k + std/ + lib/
 PREFIX/libexec/gkapl/gk       # optional bundled gk binary
 ```
 
-`make install` copies the runtime files and bundles `../gk/gk` by default
-when it is executable; pass `BUNDLE_GK=0` to skip or `GK_BIN=/path/to/gk`
-to bundle another binary.  If no gk is bundled, the launcher uses
-`GKAPL_GK`, `GK`, or `gk` on `PATH`.  `make install` never requires root
-with the default user prefix.  Add `$HOME/.local/bin` (or `$HOME/bin` when
-using `PREFIX=$HOME`) to `PATH` once, then run `gkapl` from any directory.
-The installed command also works when there is no bundled `gk`: set
-`GK=/path/to/gk` (or install `gk` on `PATH`).
+`make install` copies the runtime files and bundles a gk binary by default:
+it uses `../gk/gk` (or `GK_BIN=/path/to/gk`) when executable, otherwise
+`make gk` fetches and builds the upstream version pinned in `GK_VERSION`
+(checksummed by `GK_SHA256`) and caches it under
+`${XDG_CACHE_HOME:-$HOME/.cache}/gkapl/`.  Pass `BUNDLE_GK=0` to skip
+bundling and let the installed launcher use `GKAPL_GK`, `GK`, or `gk` on
+`PATH`.  `make install` never requires root with the default user prefix.
+Add `$HOME/.local/bin` (or `$HOME/bin` when using `PREFIX=$HOME`) to `PATH`
+once, then run `gkapl` from any directory.
+
+```sh
+make gk                              # fetch/build cached pinned gk only
+make gk GK_VERSION=v5.6.0            # test another upstream tag
+make gk GK_TARBALL=/path/gk.tar.gz   # build from a local source tarball
+make dist                            # dist/gkapl-<ver>-<os>-<arch>.tar.gz
+```
+
+`make dist` creates a self-contained per-platform tarball with `bin/gkapl`,
+`libexec/gkapl/` and the bundled `gk` (and upstream LICENSE); extract it
+anywhere and run `bin/gkapl`.  Set `GK_TARBALL`/`GK_URL` for offline or
+mirror builds and `GK_CACHE` to relocate the build cache.
 
 Command-line interface:
 
@@ -159,7 +172,8 @@ gkapl --where            # print the resolved runtime directory
 
 Environment overrides: `GKAPL_HOME` overrides the runtime directory,
 `GKAPL_GK`/`GK` override the gk binary.  The launcher resolves symlinks, so
-`ln -s .../bin/gkapl ~/bin/gkapl` also works.
+`ln -s .../bin/gkapl ~/bin/gkapl` also works.  `gkapl --version` prints both
+the gkapl version (`VERSION`) and pinned gk version (`GK_VERSION`).
 
 ## Standard library (`std/`) and optional `lib/`
 
@@ -389,7 +403,9 @@ gkapl.k            pure-K loader / REPL:
 bin/gkapl          /bin/sh shim: resolve symlinks/runtime root, handle
                    --help/--version/--where/-, locate gk, set GKPATH,
                    set quiet flag for piped stdin, exec gk gkapl.k
-Makefile, install.sh, VERSION   BSD/GNU make install/uninstall + version
+Makefile, install.sh, VERSION, GK_VERSION, GK_SHA256
+                   BSD/GNU make install/uninstall/dist, gk version pin
+scripts/bootstrap-gk.sh, scripts/make-dist.sh   gk fetch/build cache + dist
 load.k             entry/loader: resolves std/ and lib/, loads std/ by default,
                    is idempotent, provides `⎕loadlib` / `gkapl.loadlib`,
                    path search and embedding helpers

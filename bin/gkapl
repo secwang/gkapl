@@ -59,6 +59,8 @@ EOF
       VER=$(sed -n '1p' "$ROOT/VERSION" 2>/dev/null)
       [ -n "$VER" ] || VER=unknown
       printf 'gkapl %s\n' "$VER"
+      GKVER=$(sed -n '1p' "$ROOT/GK_VERSION" 2>/dev/null)
+      if [ -n "$GKVER" ]; then printf 'gk %s\n' "$GKVER"; fi
       exit 0
       ;;
     --where)

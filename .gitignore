@@ -1,3 +1,4 @@
 .apl.history
 .DS_Store
 *.gkws
+dist/
