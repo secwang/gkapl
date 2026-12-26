@@ -7,7 +7,7 @@ gkapl is a lightweight APL implementation built **entirely on top of
 [gk](https://github.com/cmh25/gk) (K)**.  The loader, REPL, lexer,
 parser, compiler, primitives, operators, dfns, tacit trains and tests are
 all written in **K (gk)**.  Small POSIX `sh` launchers/tests (`bin/gkapl`,
-`t/run_tests`, `lib/run_tests`, `examples/exampletests`) and
+`t/run_tests`, `t/lib/run_tests`, `examples/exampletests`) and
 `examples/bench_compare.sh` support the K implementation; gk itself stays
 completely exposed and usable as K.
 
@@ -93,7 +93,7 @@ cd gkapl
 ./bin/gkapl script.gkapl     # run an APL file
 printf '2 3⍴⍳6\n' | ./bin/gkapl   # pipe mode (auto-quiet, no prompts)
 ./t/run_tests                # run core APL language tests (291 cases)
-./lib/run_tests              # run optional lib module tests (58 cases)
+./t/lib/run_tests            # run optional lib module tests (58 cases)
 ```
 
 APL source files use the default extension `.gkapl`.
@@ -127,15 +127,15 @@ libraries:
 
 - `std/` — loaded automatically by `load.k`: the APL kernel
   (`tab.k`, `lex.k`, `prim.k`, `ops.k`, `comp.k`, `run.k`, `ws.k`), the
-  script engine (`script.k`, including `runfile`/`⎕runfile`), and the small
-  standard utility library (`utils.gkapl`, which provides `assert`).
+  script engine (`script.k`, including `runfile`/`⎕runfile`), and native
+  `⎕assert` (`assert.k`, with `assert` alias).
 - `lib/` — **not loaded by default**: optional modules loaded explicitly:
-  `builtins`, `crypto`, `sys`, `re`, `dfns` (loads `display.gkapl` +
-  `dfns.gkapl`), `gkapldb`, `sql`, plus user libraries.
+  `builtins`, `crypto`, `sys`, `re`, `dfns` (loads `apl/lib/dfns.gkapl`),
+  `gkapldb`, `sql`, plus user libraries.
 
 ```apl
 ⎕loadlib 'sys'        ⍝ builtins + crypto + sys (file/shell/curl/JSON/CSV/timer/IPC/...)
-⎕loadlib 'dfns'       ⍝ dates/cal/cmpx + boxed display.gkapl (+ sys)
+⎕loadlib 'dfns'       ⍝ dates/cal/cmpx + boxed display/displays/displayr (+ sys)
 ⎕loadlib 'gkapldb'    ⍝ gkapldb core + snake_case gdb_* wrappers (+ sys)
 ⎕loadlib 'sql'        ⍝ ⎕sql/⎕sqlsave/⎕sqlload/⎕sqlpart/⎕sqltabs (+ sys)
 ⎕loadlib 're'         ⍝ regex ⎕re / ⎕regex
@@ -326,7 +326,7 @@ first error and exit nonzero; script errors include `file:line:`),
 the REPL `\` APL↔K mode switch,
 language quick card, pitfalls/limitations, and the workflow for adding test
 cases to `t/cases.k` / `t/cases_tacit.k` / `t/cases_new.k` (core) or
-`lib/cases.k` (lib modules); example tests use `examples/exampletests`.
+`t/lib/cases.k` (lib modules); example tests use `examples/exampletests`.
 
 ## How it works
 
@@ -367,9 +367,8 @@ std/               K kernel (always loaded by default):
   run.k            run chunks: split on ⋄/newline, compile, evaluate, format
   ws.k             classic workspace )save / )load (gk binary 1: .gkws files)
   script.k         script chunking + runfile/⎕runfile
+  assert.k         native ⎕assert and assert alias
 apl/               APL user libraries (pure APL, no K implementation):
-  std/utils.gkapl  default APL utilities: assert from J stdlib
-  lib/display.gkapl  Unicode boxed display/displays/displayr in APL (dfns lib)
   lib/dfns.gkapl   classic Dyalog dfns: birthday, days, date, easter,
                    timestamp, cal, compidn, cmpx, display/displays/displayr
   lib/gkapldb.gkapl  APL-facing gkapldb layer (snake_case gdb_*)
@@ -383,14 +382,14 @@ lib/               optional K backends (manual ⎕loadlib, not loaded by default
   gkapldb.k        pure-K database core in namespace .k.gkapldb
   gkapldb_glue.k   direct gk bindings for hot gkapldb APL wrappers
   sql.k            SQL infrastructure: ⎕sql/⎕sqlsave/⎕sqlload/⎕sqlpart/⎕sqltabs
-  cases.k          lib module test cases (58)
-  run_tests        lib module test runner (sh)
-  run_tests.k      K test runner (whitespace-collapsing comparison)
 t/run_tests        sh shim: core tests + shell checks
 t/run_tests.k      K test runner (whitespace-collapsing comparison)
 t/cases.k          core compatibility cases (156)
 t/cases_tacit.k    dfn + dop + tacit/train cases (60)
 t/cases_new.k      key/stencil/variant/power/trains/domino/branch/jot/bug-regression cases (75)
+t/lib/cases.k      lib module test cases (58)
+t/lib/run_tests    lib module test runner (sh)
+t/lib/run_tests.k  K runner for t/lib cases
 examples/exampletests  runs all example tests (lib/SQL/gkapldb/HKEX/web/serialization)
 examples/*.gkapl   APL demos and executable APL tests:
   aplutils.gkapl         APLUtils utilities ported to dfns (runnable demo)
@@ -553,7 +552,7 @@ Not implemented (some return `NYI` or `DOMAIN ERROR`):
 ./t/run_tests        # K runner plus shell checks (redirect, K-mode x, workspace, lib loading, embedding, renamed loader)
 # => passed 291/291
 # => PASS shell checks (redirect, K mode x, workspace, directives, )off, runfile, lib loading, GKAPLPATH, embedding, renamed loader, error location)
-./lib/run_tests      # optional lib modules (loads 'all'): 58 cases
+./t/lib/run_tests    # optional lib modules (loads 'all'): 58 cases
 ./examples/exampletests  # lib + SQL/gkapldb/HKEX/public web/serialization
 ```
 
@@ -572,9 +571,9 @@ Not implemented (some return `NYI` or `DOMAIN ERROR`):
   eager dfn syntax checks, local function recursion, conformability
   rank/length errors, axis bounds, rank-2 indexed assignment, scalar
   membership, factorial overflow, singular `⌹`, numeric `≡`).
-- `lib/cases.k` (58, run by `./lib/run_tests`): system exposure
+- `t/lib/cases.k` (58, run by `./t/lib/run_tests`): system exposure
   (`⎕md5`/`⎕sha2`/`⎕json`), CSV variant, dates/`dfns`, `cmpx`, boxed display,
-  regex and `assert`; `lib/run_tests.k` loads `'all'` first.
+  regex and `⎕assert`; `t/lib/run_tests.k` loads `'all'` first.
 - The K runner collapses whitespace runs to single spaces (so `1 2` and `12`
   differ) and normalises `¯` to `-` before comparing expected and actual
   output.  `t/run_tests` also checks stdout redirection to a regular file,
@@ -582,7 +581,7 @@ Not implemented (some return `NYI` or `DOMAIN ERROR`):
   loading (`'all'`, `GKAPLPATH`), `gkapl.runfile`/`⎕runfile` embedding and
   reload, and loading after renaming the project directory.
 - Example tests are kept in `examples/` and run with `./examples/exampletests`,
-  which also runs `lib/run_tests` (SQL cases 14, gkapldb cases 22, HKEX
+  which also runs `t/lib/run_tests` (SQL cases 14, gkapldb cases 22, HKEX
   matching cases, public web cases (`httpbin.org` + `wss://` echo services),
   and the binary serialization round-trip example; the web cases require
   network access).

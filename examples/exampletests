@@ -23,7 +23,7 @@ cleanup() {
 trap cleanup EXIT
 
 echo "== lib module tests =="
-GK="$GK" "$ROOT/lib/run_tests"
+GK="$GK" "$ROOT/t/lib/run_tests"
 
 echo "== example cases (SQL + gkapldb) =="
 "$GK" -q "$ROOT/examples/k/exampletests.k"

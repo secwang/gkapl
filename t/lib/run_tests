@@ -1,7 +1,7 @@
 #!/bin/sh
 set -eu
 DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
-ROOT=$(dirname "$DIR")
+ROOT=$(cd "$DIR/../.." && pwd)
 GK=${GK:-$ROOT/../gk/gk}
 if [ ! -x "$GK" ]; then GK=$(command -v gk) || { echo "gk not found" >&2; exit 1; }; fi
 GKPATH=$(dirname "$ROOT")${GKPATH:+:$GKPATH}

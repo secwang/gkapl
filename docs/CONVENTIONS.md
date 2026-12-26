@@ -7,8 +7,7 @@ directories tell when it is loaded.
 
 ```
 gkapl.k, load.k      K bootstrap/loader
-std/*.k             K kernel (default loaded)
-apl/std/*.gkapl     APL standard utilities (default loaded)
+std/*.k             K kernel (default loaded; includes gk.k and assert.k)
 lib/*.k             optional K backends
 apl/lib/*.gkapl     optional APL libraries
 examples/*.gkapl    APL demos and standalone APL tests
@@ -28,7 +27,7 @@ gk directly, or is host-side tooling:
 | Core gk bridge (`⎕0`–`⎕6`, `⎕8`, `⎕gk`, `cvec`, `shq`, `jl`) | `std/gk.k` |
 | Optional K backends | `lib/builtins.k`, `lib/crypto.k`, `lib/sys.k`, `lib/re.k`, `lib/gkapldb.k`, `lib/gkapldb_glue.k`, `lib/sql.k` |
 | K benchmarks / K queries | `examples/k/*_bench.k`, `examples/k/gkapldb_queries.k` |
-| Host test runners and test fixture tables | `t/run_tests.k`, `t/cases*.k`, `lib/run_tests.k`, `lib/cases.k`, `examples/k/exampletests.k`, `examples/k/sql_cases.k`, `examples/k/gkapldb_cases.k` |
+| Host test runners and test fixture tables | `t/run_tests.k`, `t/cases*.k`, `t/lib/run_tests.k`, `t/lib/cases.k`, `examples/k/exampletests.k`, `examples/k/sql_cases.k`, `examples/k/gkapldb_cases.k` |
 
 Rules for `.k`:
 
@@ -39,7 +38,7 @@ Rules for `.k`:
   source in the K file.
 - Test fixture files (`*_cases.k`) contain K tables of APL snippets for the K
   test runner.  They are the only `.k` files that embed APL source strings; new
-  standalone APL tests should be `.gkapl` scripts using `assert`.
+  standalone APL tests should be `.gkapl` scripts using `⎕assert`.
 - Prefer gk builtins to shelling out; K files stay usable on their own.
 
 ## Where `.gkapl` (APL) is used
@@ -48,8 +47,8 @@ Use `.gkapl` for everything an APL user reads, imports, or runs:
 
 | Area | Files |
 |---|---|
-| Default APL utility library | `apl/std/utils.gkapl` (`assert`) |
-| Optional APL libraries | `apl/lib/dfns.gkapl`, `apl/lib/display.gkapl`, `apl/lib/gkapldb.gkapl` |
+| Native assertion system function | `std/assert.k` (`⎕assert` + `assert` alias) |
+| Optional APL libraries | `apl/lib/dfns.gkapl`, `apl/lib/gkapldb.gkapl` |
 | APL demos and standalone APL tests | `examples/*.gkapl` (`hkex_matching`, `gkapldb`, `sql`, `web`, `cloc`, `aplutils`, `serialization`, `ipcdb_*`, ...) |
 
 Rules for `.gkapl`:
@@ -60,8 +59,8 @@ Rules for `.gkapl`:
   Do not use K syntax (`:`, `[a;b]` calls, `\n` statements, K `0:` verbs).
 - Do not embed K programs.  Use the APL wrappers (`gdb_*`, `⎕csv`, `⎕http`,
   `⎕w`, ...) from `apl/lib/*.gkapl`/`std/gk.k`.  `⎕gk` is reserved for documented
-  gk-interop bridges (`apl/std/utils.gkapl` error signaling, `apl/lib/display.gkapl`
-  newline constant) and interop demos (`examples/serialization.gkapl`).
+  gk-interop bridge (`apl/lib/dfns.gkapl` newline constant) and interop demos
+  (`examples/serialization.gkapl`).
 - Optional libraries pair with a same-stem K backend when needed:
   `lib/gkapldb.k` (K core/namespace) + `apl/lib/gkapldb.gkapl` (APL `gdb_*`
   wrappers).  A plain APL library such as `apl/lib/dfns.gkapl` needs no backend.
@@ -73,7 +72,7 @@ Rules for `.gkapl`:
 `load.k` is idempotent and defines the single search/resolve path:
 
 1. `std/` files are loaded automatically: the K kernel (`std/*.k`, including
-   the core bridge `std/gk.k`), then `apl/std/utils.gkapl`.
+   the core bridge `std/gk.k` and native `std/assert.k`).
 2. `lib/` K backends and `apl/lib/` APL libraries are optional and manual.
    Built-in module names are `builtins`, `crypto`, `sys`, `re`, `gkapldb`,
    `sql`, `dfns`, plus `lib`/`all` to load every optional module.  `sys` loads
@@ -86,7 +85,7 @@ Rules for `.gkapl`:
 ## Tests and examples
 
 - `./t/run_tests` — core APL runtime cases (`t/cases*.k` fixtures).
-- `./lib/run_tests` — optional lib cases (`lib/cases.k` fixtures).
+- `./t/lib/run_tests` — optional lib cases (`t/lib/cases.k` fixtures).
 - `./examples/exampletests` — example tests; K-driven SQL/gkapldb cases plus
   standalone `.gkapl` tests (`hkex_matching_cases.gkapl`, `web_cases.gkapl`)
   and example demos.

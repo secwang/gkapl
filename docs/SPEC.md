@@ -25,7 +25,7 @@ supported subset; divergences from GNU APL / Dyalog APL are listed at the end.
   follow the current global value.  Nested dfns preserve lexical captures.
 - **Standard library vs optional lib modules**: `load.k` loads `std/` by
   default (kernel `tab`/`lex`/`prim`/`ops`/`comp`/`run`/`ws`, script engine
-  `script.k`, and standard `utils.gkapl` with `assert`).  Optional modules
+  `script.k`, and native `⎕assert` via `assert.k`).  Optional modules
   (`sys`/`builtins`/`crypto`/`re`/`dfns`+`display`/`gkapldb`/`sql`) live in
   `lib/` and are loaded explicitly with `⎕loadlib 'name'` (or
   `gkapl.loadlib` in K mode; `'lib'`/`'all'` loads every optional module;
@@ -388,7 +388,7 @@ Quad names resolve case-insensitively and are written in lowercase APL style.
   `[abc]`/`[^a-z]` classes, escapes `\d \D \w \W \s \S \n \t \r`,
   groups `(...)`, alternation `|`, and quantifiers `* + ? {m} {m,} {m,n}`
   (use `.*pat.*` for substring search).
-- Classic dfns utilities (`apl/lib/dfns.gkapl` + `apl/lib/display.gkapl`, load with `⎕loadlib 'dfns'`): `birthday`, `days`,
+- Classic dfns utilities (`apl/lib/dfns.gkapl`, load with `⎕loadlib 'dfns'`): `birthday`, `days`,
   `date`, `easter`, `timestamp`, `cal`, `compidn`, `cmpx`, `display`,
   `displays`, `displayr` (0-based; `cal` renders month/year cards, `cmpx`
   supports raw/cpu/cols/secs options; the display utilities return
@@ -504,8 +504,8 @@ test runners.  Run from the repository root:
 - `./examples/bench_compare.sh` — runs gkapldb and DuckDB (`examples/duckdb_bench.sql`)
   on the same 100k-row workload and prints side-by-side timings
 
-**Other examples / tests**: `apl/std/utils.gkapl` (loaded by default with the standard library)
-provides the J-style `assert` utility (`assert cond`, optional left message).
+**Other examples / tests**: the standard library provides native `⎕assert`
+(`std/assert.k`; also `assert` alias; `⎕assert cond`, optional left message).
 `examples/serialization.gkapl` demonstrates and tests gk binary serialization
 round-trips with `⎕1` for scalars, arrays, nested values, strings, i64,
 symbols and dictionaries.  `examples/web.gkapl`
@@ -555,7 +555,7 @@ with `file:line: ` so the failing APL source location is visible.
   arrays print one item per line (e.g. `(1 2)(3 4 5)` prints `1 2` then
   `3 4 5`), while equal-shape nested items print via the normal row
   formatter.  The optional utilities
-  `display`, `displays`, and `displayr` in `apl/lib/display.gkapl` (loaded by
+  `display`, `displays`, and `displayr` in `apl/lib/dfns.gkapl` (loaded by
   `⎕loadlib 'dfns'`) provide Unicode
   boxed views with type/axis markers; they return newline-separated UTF-8
   strings (gk strings are byte vectors, so a rectangular character matrix

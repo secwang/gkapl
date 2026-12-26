@@ -1,13 +1,13 @@
 ⍝ Web integration tests against public HTTP/WebSocket echo services.
 z←⎕loadlib 'sys'
 h←⎕http 'http://httpbin.org/get?gkapl=ok'
-z←assert (0<≢h)∧(∨/,('"gkapl"'⍷h))
+z←⎕assert (0<≢h)∧(∨/,('"gkapl"'⍷h))
 s←⎕http 'https://httpbin.org/get?gkapl=ok'
-z←assert (0<≢s)∧(∨/,('"gkapl"'⍷s))
+z←⎕assert (0<≢s)∧(∨/,('"gkapl"'⍷s))
 p←'https://httpbin.org/post' ⎕http '{"hello":"gkapl"}'
-z←assert (0<≢p)∧(∨/,('gkapl'⍷p))∧(∨/,('"hello"'⍷p))
+z←⎕assert (0<≢p)∧(∨/,('gkapl'⍷p))∧(∨/,('"hello"'⍷p))
 w←'wss://ws.postman-echo.com/raw' ⎕ws 'ping gkapl'
-z←assert (0<≢w)∧(∨/,('ping gkapl'⍷w))
+z←⎕assert (0<≢w)∧(∨/,('ping gkapl'⍷w))
 x←'wss://echo.websocket.org' ⎕ws 'secure gkapl'
-z←assert (0<≢x)∧(∨/,('secure gkapl'⍷x))
+z←⎕assert (0<≢x)∧(∨/,('secure gkapl'⍷x))
 'PASS web http/https/websocket'

@@ -3,7 +3,7 @@
 GK is the K3-style interpreter underneath gkapl.  gkapl runs APL on top of
 gk and calls gk primitives directly, so this guide collects gk behavior that
 matters when writing K infrastructure (`lib/crypto.k`, `lib/gkapldb.k`,
-`lib/sql.k`, `lib/sys.k`, `apl/lib/display.gkapl`, loaders) and debugging gkapl internals.
+`lib/sql.k`, `lib/sys.k`, `apl/lib/dfns.gkapl`, loaders) and debugging gkapl internals.
 
 ## Basics
 

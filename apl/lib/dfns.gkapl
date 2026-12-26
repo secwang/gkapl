@@ -288,3 +288,439 @@ cmpx←{
   rows2←{w↑⍵}¨rows
   (n,w)⍴,rows2
 }
+
+⍝ ---- display / displays / displayr (merged from display.gkapl) ----
+
+dspnl←⎕gk 'ci 10'
+
+dspwidth←{
+  bs←⎕ic ,⍵
+  +/((bs<128)∨bs>191)
+}
+
+dspadr←{
+  s←,⍺
+  n←⍵-dspwidth s
+  n>0: s,(n⍴' ')
+  s
+}
+
+dspadl←{
+  s←,⍺
+  n←⍵-dspwidth s
+  n>0: ((n⍴' '),s)
+  s
+}
+
+dspstr←{
+  ⍕⍵
+}
+
+dspadlines←{
+  w←⍵
+  ls←⍺
+  {⍵ dspadr w}¨ls
+}
+
+dspprefix←{
+  p←,⍺
+  ls←⍵
+  {p,⍵}¨ls
+}
+
+dsprowcount←{
+  (≢⍵)=1: 1
+  ×/((-1)↓⍵)
+}
+
+dspcell←{
+  x←⍺
+  idx←,⍵
+  (0=≢idx): x
+  (x[idx[0]]) dspcell (1↓idx)
+}
+
+dspallatom←{
+  bs←{((⎕4 ⍵)>0)}¨⍵
+  ∧/bs
+}
+
+dsp01←{
+  (⍵=1): 1
+  2
+}
+
+dspkind←{
+  sh←⍴⍵
+  rk←≢sh
+  t←⎕4 ⍵
+  rk=0: 0
+  t≠0: 1
+  rk=1: dsp01 (dspallatom ⍵)
+  f←,⍵
+  tf←⎕4 f
+  tf≠0: 1
+  dsp01 (dspallatom f)
+}
+
+dspchar←{
+  f←,⍵
+  t←⎕4 f
+  ((t=3)∨(t=(-3))): 1
+  0
+}
+
+dspfmt←{
+  t←⎕4 ⍵
+  t=3: ,⍵
+  t=(-3): ,⍵
+  t=4: '[sym]'
+  t=5: '[dict]'
+  t=6: ' '
+  t=7: '[fn]'
+  ⍕⍵
+}
+
+dspjoin←{
+  sep←,⍺
+  ls←⍵
+  n←≢ls
+  n=0: ''
+  n=1: ,ls[0]
+  (,ls[0]),sep,(sep dspjoin 1↓ls)
+}
+
+dspmaxwidth←{
+  n←≢⍵
+  n=0: 1
+  n=1: 1⌈dspwidth ,⍵[0]
+  ws←{dspwidth ⍵}¨⍵
+  m←⌈/ws
+  1⌈m
+}
+
+dspcontentchar←{
+  x←⍵
+  sh←⍴x
+  rk←≢sh
+  cols←sh[rk-1]
+  rows←dsprowcount sh
+  f←,x
+  lines←{
+    s←f[(⍵×cols)+⍳cols]
+    (0=≢,s): ' '
+    ,s
+  }¨⍳rows
+  w←dspmaxwidth lines
+  ls←lines dspadlines w
+  (ls w)
+}
+
+dspcontentnum←{
+  x←⍵
+  sh←⍴x
+  rk←≢sh
+  cols←sh[rk-1]
+  rows←dsprowcount sh
+  f←,x
+  strs←dspfmt¨f
+  cw←{
+    c←⍵
+    rows=1: 1⌈dspwidth ,strs[c]
+    ws←{dspwidth ,strs[(⍵×cols)+c]}¨⍳rows
+    m←⌈/ws
+    1⌈m
+  }¨⍳cols
+  lines←{
+    r←⍵
+    cells←{(,strs[(r×cols)+⍵]) dspadl cw[⍵]}¨⍳cols
+    line←' ' dspjoin cells
+    (0=≢,line): ' '
+    ,line
+  }¨⍳rows
+  w←dspmaxwidth lines
+  ls←lines dspadlines w
+  (ls w)
+}
+
+dspcontent←{
+  (⍺=1): dspcontentchar ⍵
+  dspcontentnum ⍵
+}
+
+dspund←{
+  (⍵=3): (⍺ dspfill '-')
+  ⍺⍴' '
+}
+
+dspfill←{
+  c←,⍵
+  n←⍺
+  n≤0: ''
+  n=1: c
+  r←(n-1) dspfill c
+  c,r
+}
+
+dspscalar←{
+  x←⍵
+  s←dspfmt x
+  t←⎕4 x
+  w←1⌈dspwidth s
+  top←w dspfill ' '
+  mid←s dspadr w
+  und←w dspund t
+  lines←(top mid und)
+  (lines w 3 '' (⍴x) 0)
+}
+
+dspchoose←{
+  c←⍺
+  c=1: ⍵[0]
+  ⍵[1]
+}
+
+dspboxtop←{
+  lfw←⍺
+  ti←⍵
+  lfw=1: '┌',ti,'┐'
+  ((lfw-1)⍴' '),'┌',ti,'┐'
+}
+
+dspboxbot←{
+  lfw←⍺
+  bi←⍵
+  lfw=1: '└',bi,'┘'
+  ((lfw-1)⍴' '),'└',bi,'┘'
+}
+
+dspboxfill←{
+  s←,⍺
+  w←⍵
+  n←0⌈(w-dspwidth s)
+  s,(n dspfill '─')
+}
+
+dspboxlf2←{
+  p←⍵
+  rk←p[0]
+  sh←p[1]
+  i←p[2]
+  ((rk>1)∧(i=0)): ⍕sh[0]
+  '│'
+}
+
+dspboxlf←{
+  p←⍵
+  mode←p[0]
+  rk←p[1]
+  sh←p[2]
+  i←p[3]
+  mode=2: dspboxlf2 (rk sh i)
+  ((rk>1)∧(i=0)): '↓'
+  '│'
+}
+
+dspbox←{
+  p←⍵
+  lines←p[0]
+  w←p[1]
+  typ←p[2]
+  sh←p[3]
+  mode←p[4]
+  kind←p[5]
+  depth←p[6]
+  rk←≢sh
+  st←(mode=1) dspchoose ((dspstr sh) '')
+  mk0←'→'
+  mk←(mode=2) dspchoose ((⍕sh[rk-1]) '→')
+  w1←(mode=1) dspchoose ((w⌈(2+dspwidth st)) (w⌈dspwidth mk))
+  lines←lines dspadlines w1
+  ti0←(mode=1) dspchoose (('→─',st) mk)
+  ti1←ti0 dspboxfill w1
+  bm0←typ
+  bm←((mode=2)∧(kind=2)) dspchoose (('¯',(⍕depth)) typ)
+  w2←w1⌈dspwidth bm
+  lines←lines dspadlines w2
+  ti←ti0 dspboxfill w2
+  bi←bm dspboxfill w2
+  s0←⍕sh[0]
+  lfw1←1
+  lfw←((mode=2)∧(rk>1)) dspchoose ((1⌈dspwidth s0) 1)
+  top←lfw dspboxtop ti
+  bot←lfw dspboxbot bi
+  h←≢lines
+  body←{
+    i←⍵
+    lf←dspboxlf (mode rk sh i)
+    lf←lf dspadr lfw
+    lf,((,lines[i]),'│')
+  }¨⍳h
+  ((⍬,⊂top),body),⊂bot
+}
+
+dsplistcat←{
+  n←≢⍵
+  n=0: ⍬
+  (n=1): ⍵[0]
+  (⍵[0]),dsplistcat 1↓⍵
+}
+
+dsprenest0←{
+  mode←⍺
+  x←⍵
+  sh←⍴x
+  lines←⍬
+  lines←lines,⊂' '
+  w←1
+  dep←1
+  b←dspbox (lines w '∊' sh mode 2 dep)
+  bl←,b[0]
+  (b (dspwidth bl) (≢b) '∊' sh dep)
+}
+
+dspbuildlines←{
+  p←⍵
+  mode←p[0]
+  x←p[1]
+  sh←p[2]
+  rows←p[3]
+  cols←p[4]
+  cw←p[5]
+  rh←p[6]
+  r←p[7]
+  k←p[8]
+  acc←p[9]
+  (r≥rows): acc
+  (k≥rh[r]): dspbuildlines (mode x sh rows cols cw rh (r+1) 0 acc)
+  cells←{
+    c←⍵
+    i←(r×cols)+c
+    bl←mode dsprender (x dspcell (sh⊤i))
+    blh←bl[2]
+    bll←bl[0]
+    (k<blh): ((,bll[k]) dspadr cw[c])
+    cw[c] dspfill ' '
+  }¨⍳cols
+  mid←' ' dspjoin cells
+  line←' ',mid
+  line←line,' '
+  acc2←acc,⊂line
+  dspbuildlines (mode x sh rows cols cw rh r (k+1) acc2)
+}
+
+dsprenest←{
+  mode←⍺
+  x←⍵
+  sh←⍴x
+  rk←≢sh
+  cols←sh[rk-1]
+  rows←dsprowcount sh
+  lsh←(-1)↓sh
+  n←rows×cols
+  n=0: mode dsprenest0 x
+  ds←{
+    bl←mode dsprender (x dspcell (sh⊤⍵))
+    bl[5]
+  }¨⍳n
+  maxd←⌈/ds
+  cw←{
+    c←⍵
+    ws←{
+      i←(⍵×cols)+c
+      bl←mode dsprender (x dspcell (sh⊤i))
+      bl[1]
+    }¨⍳rows
+    m←⌈/ws
+    1⌈m
+  }¨⍳cols
+  rh←{
+    r←⍵
+    hs←{
+      i←(r×cols)+⍵
+      bl←mode dsprender (x dspcell (sh⊤i))
+      bl[2]
+    }¨⍳cols
+    m←⌈/hs
+    1⌈m
+  }¨⍳rows
+  lines←dspbuildlines (mode x sh rows cols cw rh 0 0 ⍬)
+  w←(+/cw)+cols+1
+  lines←lines dspadlines w
+  dep←1+maxd
+  b←dspbox (lines w '∊' sh mode 2 dep)
+  bl←,b[0]
+  (b (dspwidth bl) (≢b) '∊' sh dep)
+}
+
+dspm2lines←{
+  (⍺=2): (' ' dspprefix ⍵)
+  ⍵
+}
+
+dspm2w←{
+  (⍺=2): (⍵+1)
+  ⍵
+}
+
+dspresimple←{
+  mode←⍺
+  x←⍵
+  sh←⍴x
+  rk←≢sh
+  ch←dspchar x
+  rr←ch dspcontent x
+  lines←rr[0]
+  w←rr[1]
+  typ←(ch=1) dspchoose ('─' '~')
+  lns←mode dspm2lines lines
+  w2←mode dspm2w w
+  b←dspbox (lns w2 typ sh mode 1 1)
+  bl←,b[0]
+  (b (dspwidth bl) (≢b) typ sh 1)
+}
+
+dsprender←{
+  mode←⍺
+  x←⍵
+  kd←dspkind x
+  kd=0: dspscalar x
+  kd=1: mode dspresimple x
+  mode dsprenest x
+}
+
+dspjoinlines←{
+  p←⍵
+  o←p[0]
+  ls←p[1]
+  i←p[2]
+  n←p[3]
+  (i=n): o
+  o←o,dspnl
+  o←o,(,ls[i])
+  dspjoinlines (o ls (i+1) n)
+}
+
+dspshow←{
+  mode←⍺
+  x←⍵
+  b←mode dsprender x
+  ls←b[0]
+  n←≢ls
+  n=0: ''
+  n=1: ,ls[0]
+  dspjoinlines ((,ls[0]) ls 1 n)
+}
+
+⍝ Public dfns API (matching Dyalog dfns display/displays/displayr)
+display←{
+  0 dspshow ⍵
+}
+
+displays←{
+  1 dspshow ⍵
+}
+
+displayr←{
+  2 dspshow ⍵
+}

@@ -33,7 +33,7 @@ if [ "$(wc -l < "$TMP/out_disp.txt" | tr -d ' ')" -ne 3 ]; then
 fi
 
 # script errors stop execution, report location, and exit nonzero
-printf 'assert 0\n%s\n' "'PASS hidden'" > "$TMP/fail.gkapl"
+printf '⎕assert 0\n%s\n' "'PASS hidden'" > "$TMP/fail.gkapl"
 if "$ROOT/bin/gkapl" "$TMP/fail.gkapl" > "$TMP/fail.out" 2>&1; then
   echo "FAIL script error exit status" >&2
   exit 1
@@ -110,10 +110,8 @@ fi
 mkdir "$TMP/renamed"
 mkdir "$TMP/renamed/bin"
 mkdir "$TMP/renamed/std"
-mkdir -p "$TMP/renamed/apl/std"
 cp "$ROOT/gkapl.k" "$ROOT/load.k" "$TMP/renamed/"
 for f in "$ROOT/std"/*; do cp "$f" "$TMP/renamed/std/"; done
-cp "$ROOT/apl/std/utils.gkapl" "$TMP/renamed/apl/std/"
 cp "$ROOT/bin/gkapl" "$TMP/renamed/bin/gkapl"
 printf '1+2\n' > "$TMP/simple.gkapl"
 OUT=$(GK="$GK" "$TMP/renamed/bin/gkapl" "$TMP/simple.gkapl" 2>&1)

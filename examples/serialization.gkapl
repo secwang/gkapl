@@ -9,7 +9,7 @@ check←{
   f←'/tmp/gkapl_serialization_test.bin'
   f ⎕1 ⍵
   r←⎕1 f
-  assert ⍵≡r
+  ⎕assert ⍵≡r
   1
 }
 

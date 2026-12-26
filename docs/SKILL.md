@@ -27,16 +27,16 @@ write tests for the language, or use APL's array notation for computation.
   `t/cases_new.k`; 291 core cases, plus shell checks for redirect, K-mode
   `x`, workspace save/load, optional lib loading/`GKAPLPATH`, embedding and
   reload, and renamed-directory loading).  Companion gk skill:
-  `skills/gk/SKILL.md`.  Optional lib tests: `./lib/run_tests`
+  `skills/gk/SKILL.md`.  Optional lib tests: `./t/lib/run_tests`
   (58 cases; loads `'all'`).  Example tests: `./examples/exampletests` runs
   lib + example tests (SQL, gkapldb, public web endpoints, HKEX).
 - **Standard library `std/` loads by default; optional modules live in `lib/`.**
   `load.k` loads the kernel (`std/tab.k`, `lex.k`, `prim.k`, `gk.k`, `ops.k`,
   `comp.k`, `run.k`, `ws.k`), script engine (`std/script.k` with
-  `runfile`/`⎕runfile`) and standard utilities (`apl/std/utils.gkapl`: `assert`).
+  `runfile`/`⎕runfile`) and native `⎕assert` (`std/assert.k`; also `assert` alias).
   See `docs/CONVENTIONS.md` for where `.k` and `.gkapl` are used.
   Load optional modules explicitly with `⎕loadlib 'sys'`, `'gkapldb'`,
-  `'sql'`, `'dfns'` (includes display.gkapl), `'re'`, `'builtins'`,
+  `'sql'`, `'dfns'` (includes display/displays/displayr), `'re'`, `'builtins'`,
   `'crypto'`, `'lib'` (all optional modules) or `'all'` (same; std already
   loaded); `std`/`utils` are no-ops.  K mode: `gkapl.loadlib["sys"]`.
   Example scripts call `⎕loadlib` themselves.
@@ -138,8 +138,8 @@ Important details for agents:
   `r←'a' ⎕ipc h 'select * from s'`; gk IPC serializes K values, so table
   dictionaries cross directly.  See `examples/ipcdb_server.gkapl`,
   `examples/ipcdb_client.gkapl` and `docs/SPEC.md` §9.1.
-- **Utilities (`apl/std/utils.gkapl`, loaded by default):** J-style `assert`
-  (`assert cond`, `'msg' assert cond`, fails if any element is 0).
+- **Native assert (`std/assert.k`, loaded by default):** J-style `⎕assert`
+  (`⎕assert cond`, `'msg' ⎕assert cond`, fails if any element is 0).
 - **Database core (`lib/gkapldb.k`, `apl/lib/gkapldb.gkapl`, load with
   `⎕loadlib 'gkapldb'`):** tables are gk dictionaries of column vectors;
   code lives in namespace `.k.gkapldb` with `snake_case` APL wrappers
@@ -194,8 +194,8 @@ Important details for agents:
   `apl/lib/gkapldb.gkapl`/SQL-example exposures are available after `⎕loadlib`;
   most classic `⎕` system functions are not.  Classic dfns utilities
   (`birthday`, `days`, `date`, `easter`, `timestamp`, `cal`, `compidn`,
-  `cmpx`, `display`, `displays`, `displayr`) live in `apl/lib/dfns.gkapl` and
-  `apl/lib/display.gkapl` (load with `⎕loadlib 'dfns'`).  See `docs/SPEC.md`
+  `cmpx`, `display`, `displays`, `displayr`) live in `apl/lib/dfns.gkapl`
+  (load with `⎕loadlib 'dfns'`).  See `docs/SPEC.md`
   §12 for the full list.
 
 ## 3. Language quick card
@@ -249,13 +249,13 @@ dfns/dops and trains; high-minus output `¯`).
    rerun.  Use `⍴` or reduce to scalars for compact checks.
 4. For language changes add a case to `t/cases.k` (core),
    `t/cases_tacit.k` (dfns + tacit) or `t/cases_new.k` (new features/
-   runtime name resolution/bug regressions), or `lib/cases.k` for
+   runtime name resolution/bug regressions), or `t/lib/cases.k` for
    lib-dependent features; example tests live in `examples/` and run through
    `./examples/exampletests` (`examples/k/sql_cases.k`,
    `examples/k/gkapldb_cases.k`, `examples/web_cases.gkapl`,
    `examples/hkex_matching_cases.gkapl`).  Cases use the K format:
    `cs:cs,,("name";"APL source";"expected output")` (or `cs2`/`cs3`/`cs4`/`cs5`/`cs6`
-   in the dedicated files), then run `./t/run_tests` or `./lib/run_tests` —
+   in the dedicated files), then run `./t/run_tests` or `./t/lib/run_tests` —
    expected/actual are compared after collapsing whitespace runs and
    normalising `¯` to `-`.
 5. For missing functionality, check `docs/SPEC.md` first; if a primitive is
