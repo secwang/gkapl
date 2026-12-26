@@ -135,21 +135,43 @@ z←MatchOrder (406 103 3 2 1 5.0 10)
 z←assert (RejectCount ⍬)=1
 z←assert (TradeCount ⍬)=0
 
+⍝ NominalPrice with empty counterparty book and non-empty tradebook
+z←SeedStd ⍬
+z←MatchOrder (501 103 3 1 1 100.0 20)
+t←gdb_get 'bidbook'
+t←t gdb_dlt (t['oid']>0)
+z←'bidbook' gdb_set t
+z←assert (('bidbook' CountBook 'oid')=0)
+z←assert (NominalPrice 3)=100
+z←MatchOrder (502 103 3 1 1 100.0 10)
+z←assert (TradeCount ⍬)=2
+z←assert ((gdb_get 'tradebook')['qty'])≡20 10
+
+z←SeedStd ⍬
+z←MatchOrder (503 103 3 2 1 99.0 10)
+t←gdb_get 'askbook'
+t←t gdb_dlt (t['oid']>0)
+z←'askbook' gdb_set t
+z←assert (('askbook' CountBook 'oid')=0)
+z←assert (NominalPrice 3)=99
+z←MatchOrder (504 103 3 2 1 99.0 10)
+z←assert (TradeCount ⍬)=2
+
 ⍝ ---- CSV / ⎕csv coverage ----
-lines←⎕fl 'dummydata.csv'
+lines←⎕fl 'examples/dummydata.csv'
 z←assert (≢lines)=10001
 rows←⎕csv lines
 z←assert (≢rows)=10001
-hdr←1⊃rows
-z←assert (1⊃hdr)≡'time'
-z←assert (2⊃hdr)≡'sym'
-z←assert (5⊃hdr)≡'size'
-r2←2⊃rows
-z←assert (1⊃r2)≡'09:00:02.834'
-z←assert (2⊃r2)≡'GOOG'
-z←assert (3⊃r2)≡'B'
-z←assert (4⊃r2)≡'779.75'
-z←assert (5⊃r2)≡'500'
+hdr←0⊃rows
+z←assert (0⊃hdr)≡'time'
+z←assert (1⊃hdr)≡'sym'
+z←assert (4⊃hdr)≡'size'
+r2←1⊃rows
+z←assert (0⊃r2)≡'09:00:02.834'
+z←assert (1⊃r2)≡'GOOG'
+z←assert (2⊃r2)≡'B'
+z←assert (3⊃r2)≡'779.75'
+z←assert (4⊃r2)≡'500'
 
 z←InitBooks ⍬
 z←ReplayCsv 200

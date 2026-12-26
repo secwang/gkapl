@@ -1,0 +1,295 @@
+⍝ Classic Dyalog dfns ported to gkapl (0-based indexing, following gk).
+⍝ Dates: birthday, days, date, easter, timestamp, cal, compidn; plus cmpx.
+
+pad2←{
+  p2s←⍕⍵
+  (-2⌈≢p2s)↑'0',p2s
+}
+
+calpad2←{
+  cp2s←⍕⍵
+  (-2⌈≢cp2s)↑' ',cp2s
+}
+
+birthday←{
+  ⍵>⍺: 1
+  ⍵=0: 0
+  1-*+/(⍟⍺-⍳⍵)-⍟⍺
+}
+
+days1←{
+  d1r←⍺
+  d1v←7↑⍵
+  d1yy←d1v[0]
+  d1mm←d1v[1]
+  d1dd←d1v[2]
+  d1hh←d1v[3]
+  d1mi←d1v[4]
+  d1se←d1v[5]
+  d1ms←d1v[6]
+  d1mt←(((((d1hh×60)+d1mi)×60)+d1se)×1000)+d1ms
+  d1D←d1dd+d1mt÷86400000
+  d1adj←d1mm≤2
+  d1Y←d1yy-d1adj
+  d1M←d1mm+12×d1adj
+  d1A←⌊d1Y÷100
+  d1di←(d1yy×10000)+(d1mm×100)+d1dd
+  d1B←(d1r<d1di)×(2-d1A)+⌊d1A÷4
+  ¯2416544+d1D+d1B+(⌊365.25×(d1Y+4716))+(⌊30.6×(d1M+1))
+}
+
+days←{
+  ⍺←17520902
+  ⍺ (days1⍤1) ⍵
+}
+
+date1←{
+  dt1r←⍺
+  dt1x←⍵+2415020
+  dt1Z←⌊dt1x
+  dt1F←dt1x-dt1Z
+  dt1a←⌊(dt1Z-1867216.25)÷36524.25
+  dt1A←dt1Z+((1-(dt1Z<(dt1r+2415021)))×(1+dt1a-⌊dt1a÷4))
+  dt1B←dt1A+1524
+  dt1C←⌊(dt1B-122.1)÷365.25
+  dt1D←⌊dt1C×365.25
+  dt1E←⌊(dt1B-dt1D)÷30.6001
+  dt1q←(dt1B-dt1D)+dt1F-(⌊30.6001×dt1E)
+  dt1dd←⌊dt1q
+  dt1df←dt1q-dt1dd
+  dt1mm←dt1E-(1+12×(1-(dt1E<14)))
+  dt1yyyy←dt1C-(4715+(2<dt1mm))
+  dt1tot←⌊0.5+dt1df×86400000
+  dt1hh←⌊dt1tot÷3600000
+  dt1r1←dt1tot-dt1hh×3600000
+  dt1mi←⌊dt1r1÷60000
+  dt1r2←dt1r1-dt1mi×60000
+  dt1se←⌊dt1r2÷1000
+  dt1ms←dt1r2-dt1se×1000
+  dt1yyyy,dt1mm,dt1dd,dt1hh,dt1mi,dt1se,dt1ms
+}
+
+date←{
+  ⍺←¯53799
+  drk←≢⍴⍵
+  drk=0: date1[⍺;⍵]
+  dr←⍺ date1¨ ,⍵
+  ((⍴⍵),7)⍴,dr
+}
+
+easter←{
+  eG←1+19|⍵
+  eC←1+⌊⍵÷100
+  eX←¯12+⌊eC×3÷4
+  eZ←¯5+⌊(5+8×eC)÷25
+  eS←(⌊(5×⍵)÷4)-(eX+10)
+  eE←30|((11×eG)+(20+(eZ-eX)))
+  eF←eE+((eE=24)∨((eE=25)∧(eG>11)))
+  eN←(30×(eF>23))+(44-eF)
+  eN←eN+(7-(7|(eS+eN)))
+  eM←3+(eN>31)
+  eD←eN-31×(eN>31)
+  (10000×⍵)+(100×eM)+eD
+}
+
+timestamp←{
+  ⍺←⎕TS
+  tsr←⍺
+  tsy←pad2 tsr[0]
+  tsmo←pad2 tsr[1]
+  tsd←pad2 tsr[2]
+  tsh←pad2 tsr[3]
+  tsmi←pad2 tsr[4]
+  tss←pad2 tsr[5]
+  tsdate←((tsy,'-',tsmo),'-',tsd)
+  tstime←((tsh,':',tsmi),':',tss)
+  ((tsdate,' ',tstime),' ',⍵)
+}
+
+compidn←{
+  cidbase←days 1970 1 1
+  cidstamp←⊃2↓⎕frdci ⍺ ⍵
+  cidbase+cidstamp÷×/1 3/24 60
+}
+
+months←'January' 'February' 'March' 'April' 'May' 'June' 'July' 'August' 'September' 'October' 'November' 'December'
+
+calcenter←{
+  cnt_w←⍺
+  cnt_t←⍵
+  cnt_pad←cnt_w-≢cnt_t
+  cnt_k←⌊cnt_pad÷2
+  (cnt_k⍴' '),cnt_t,((cnt_pad-cnt_k)⍴' ')
+}
+
+calcard←{
+  cc_y←⍵[0]
+  cc_m←⍵[1]
+  cc_inc←⍵[2]
+  cc_day←days cc_y cc_m 1
+  cc_ds←date cc_day+⍳31
+  cc_mms←,cc_ds[;1]
+  cc_dds←,cc_ds[;2]
+  cc_sel←cc_mms=cc_m
+  cc_dvals←cc_sel/cc_dds
+  cc_cells←calpad2¨cc_dvals
+  cc_flat←,cc_cells
+  cc_lead←⌊7|cc_day
+  cc_all←((2×cc_lead)⍴' '),cc_flat
+  cc_all←84↑cc_all
+  cc_cv←120⍴⍳20
+  cc_rv←20/⍳6
+  cc_qv←⌊cc_cv÷3
+  cc_remv←cc_cv-3×cc_qv
+  cc_sepv←cc_remv=2
+  cc_idxv←(cc_rv×14)+(cc_qv×2)+cc_remv
+  cc_src←cc_all,' '
+  cc_chars←cc_src[cc_idxv]
+  cc_chars[⍸cc_sepv]←' '
+  cc_rows←6 20⍴cc_chars
+  cc_mon←months[cc_m-1]
+  cc_title←cc_mon,(cc_inc/(' ',⍕cc_y))
+  cc_head←20 calcenter cc_title
+  cc_wd←'Su Mo Tu We Th Fr Sa'
+  cc_hdr←(2 20)⍴cc_head,cc_wd
+  (8 20)⍴((,cc_hdr),,cc_rows)
+}
+
+calstrip←{
+  cs_m←⍵
+  cs_c0←,calcard (⍺ cs_m 0)
+  cs_c1←,calcard (⍺ (cs_m+1) 0)
+  cs_c2←,calcard (⍺ (cs_m+2) 0)
+  cs_out←528⍴' '
+  cs_rb←66×⍳8
+  cs_a←,cs_rb∘.+(⍳20)
+  cs_b←,cs_rb∘.+(23+⍳20)
+  cs_c←,cs_rb∘.+(46+⍳20)
+  cs_out[cs_a]←cs_c0
+  cs_out[cs_b]←cs_c1
+  cs_out[cs_c]←cs_c2
+  cs_out
+}
+
+calyear←{
+  cy_y←⍵
+  cy_hdr←66 calcenter ⍕cy_y
+  cy_s0←cy_y calstrip 1
+  cy_s1←cy_y calstrip 4
+  cy_s2←cy_y calstrip 7
+  cy_s3←cy_y calstrip 10
+  cy_mat←(33 66)⍴(cy_hdr,cy_s0,cy_s1,cy_s2,cy_s3)
+  cy_mask←0<+/cy_mat≠' '
+  cy_mat[(⍸cy_mask);⍳66]
+}
+
+caltrim←{
+  ctm_m←⍵
+  ctm_mask←0<+/ctm_m≠' '
+  ctm_m[(⍸ctm_mask);⍳20]
+}
+
+cal←{
+  ⍺←1
+  cl_n←≢⍵
+  cl_n=2: caltrim calcard ((⍵[0]) (⍵[1]) ⍺)
+  cl_v←⍵
+  cl_ts←⎕TS
+  cl_total←(cl_ts[0]×12)+(cl_ts[1]-1)+cl_v
+  cl_y←⌊cl_total÷12
+  cl_m←(cl_total-cl_y×12)+1
+  (12≥|cl_v): caltrim calcard (cl_y cl_m ⍺)
+  calyear cl_v
+}
+
+⍝ --- cmpx ----------------------------------------------------------------
+
+cmpxnorm←{
+  (1≥≡⍵): ⊂⍵
+  ⍵
+}
+
+cmpxev←{⍎⍺}
+
+cmpxone←{
+  cxo_secs←⍺[3]
+  cxo_secs←cxo_secs+1×(cxo_secs=0)
+  cxo_expr←⍵
+  cxo_t0←⎕ai[1]
+  cxo_z←cxo_expr (cmpxev⍣1) 0
+  cxo_t1←⎕ai[1]
+  cxo_n0←⎕ai[1]
+  cxo_z←'0' (cmpxev⍣1) 0
+  cxo_n1←⎕ai[1]
+  cxo_per←(cxo_t1-cxo_t0)-(cxo_n1-cxo_n0)
+  cxo_n←1⌈(⌈((1000×cxo_secs)÷(1⌈cxo_per)))
+  cxo_n←1000000⌊cxo_n
+  cxo_a0←⎕ai[1]
+  cxo_z←cxo_expr (cmpxev⍣cxo_n) 0
+  cxo_a1←⎕ai[1]
+  cxo_b0←⎕ai[1]
+  cxo_z←'0' (cmpxev⍣cxo_n) 0
+  cxo_b1←⎕ai[1]
+  cxo_net←(cxo_a1-cxo_a0)-(cxo_b1-cxo_b0)
+  (0⌈cxo_net)÷(1000×cxo_n)
+}
+
+cmpxfsec←{
+  cmx_x←⍵
+  cmx_x=0: '0.00E0'
+  cmx_e←⌊(⍟cmx_x)÷⍟10
+  cmx_m←cmx_x÷10⋆cmx_e
+  cmx_mm←⌊0.5+100×cmx_m
+  cmx_m1←⌊cmx_mm÷100
+  cmx_m2←cmx_mm-100×cmx_m1
+  cmx_i2←pad2 cmx_m2
+  cmx_es←⍕|cmx_e
+  ((⍕cmx_m1),'.',cmx_i2),'E',((cmx_e<0)/'¯'),cmx_es
+}
+
+cmpxpct←{
+  (((⍵<0)/'-'),((0<⍵)/'+'),⍕|⍵),'%'
+}
+
+cmpxhist←{
+  ⍵/'#'
+}
+
+⍝ --- boxed display -------------------------------------------------------
+
+display←{⎕display ⍵}
+displays←{⎕displays ⍵}
+displayr←{⎕displayr ⍵}
+
+cmpx←{
+  ⍺←⍬
+  cx_o←4↑⍺
+  cx_cols←cx_o[2]
+  cx_cols←cx_cols+40×(cx_cols=0)
+  cx_secs←cx_o[3]
+  cx_secs←cx_secs+1×(cx_secs=0)
+  cx_o←(cx_o[0]) (cx_o[1]) cx_cols cx_secs
+  cx_e←cmpxnorm ⍵
+  cx_n←≢cx_e
+  cx_res←{cx_o cmpxone ⍵}¨cx_e
+  (cx_o[0]=1)∧(cx_n=1): cx_res[0]
+  (cx_o[0]=1): cx_res
+  (cx_n=1): cmpxfsec cx_res[0]
+  cx_rr←1⌈1000×cx_res
+  cx_rels←⌊100×¯1+(cx_rr÷cx_rr[0])
+  cx_mx←⌈/cx_res
+  cx_mx←cx_mx+1×(cx_mx=0)
+  cx_hcnt←⌊0.5+cx_cols×(cx_res÷cx_mx)
+  cx_ps←{cmpxpct ⍵}¨cx_rels
+  cx_hs←{cmpxhist ⍵}¨cx_hcnt
+  cx_rows←{
+    cxr_i←⍵
+    cxr_s←cmpxfsec cx_res[cxr_i]
+    cxr_p←,cx_ps[cxr_i]
+    cxr_h←,cx_hs[cxr_i]
+    ((,cx_e[cxr_i]),' → ',cxr_s),' | ',cxr_p,' ',cxr_h
+  }¨⍳cx_n
+  cx_w←⌈/≢¨cx_rows
+  cx_rows2←{cx_w↑⍵}¨cx_rows
+  (cx_n,cx_w)⍴,cx_rows2
+}

@@ -49,8 +49,9 @@ Details:
 - `⎕PP` (the classic APL print-precision system variable) currently exists
   as a variable (`gkapl.sPP`, default 10) but **does not** drive the
   formatter yet — use `\p n` for display precision.  `⎕PW`, `⎕CT`, `⎕ML`,
-  `⎕RL` are likewise placeholders; `⎕IO` is the only system variable whose
-  value changes behaviour (index origin, default 1).
+  `⎕RL` are likewise placeholders.  Index origin is fixed at 0 following
+  gk; `⎕IO` is a read-only alias for `0` (assigning to it is a syntax error),
+  and a configurable Dyalog `⎕IO` is not planned.
 
 ### Other gk print settings
 

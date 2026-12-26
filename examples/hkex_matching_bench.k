@@ -1,13 +1,14 @@
 / HKEX matching engine benchmark (in-process, gk \t timing in ms).
 / Run from repository root:
-/   GKPATH=.. ../gk/gk -q t/hkex_matching_bench.k
+/   GKPATH=.. ../gk/gk -q examples/hkex_matching_bench.k
 / Workloads:
 /   inserts : limit bids below the best ask (BidCond1 -> AddBid)
 /   matches : crossing bids at the best ask, 20 qty each (BidCond2 ->
 /             MatchBidAtAsk -> AddTradeRow + ReduceBook)
 / Each run resets the books via InitBooks and seeds one huge resting
-/ ask (3 @ 100) and one huge resting bid (3 @ 99), so every order
-/ exercises the top-of-book queries against non-empty books.
+/ ask (3 @ 100).  The bid book starts empty; in the match workload every
+/ bid fills completely, so later orders exercise the empty-counterparty
+/ NominalPrice path against the growing trade book.
 \l gkapl/load.k
 
 pr:{[s] ("/dev/stdout") 6: s,"\n"}
@@ -19,9 +20,6 @@ defs:defs,"  r←InitBooks ⍬\n"
 defs:defs,"  t←gdb_get 'askbook'\n"
 defs:defs,"  t←t gdb_ins (1 1 3 2 1 100.0 1000000000)\n"
 defs:defs,"  z←'askbook' gdb_set t\n"
-defs:defs,"  t←gdb_get 'bidbook'\n"
-defs:defs,"  t←t gdb_ins (2 1 3 1 1 99.0 1000000000)\n"
-defs:defs,"  z←'bidbook' gdb_set t\n"
 defs:defs,"  0\n"
 defs:defs,"}\n"
 defs:defs,"ChunkIns←{\n"

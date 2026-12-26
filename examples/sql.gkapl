@@ -32,7 +32,7 @@ r←⎕sql 'drop table p'
 r←⎕sql 'drop table sp'
 ⎕sqltabs ⍬
 ⎕sqlload '/tmp/gkapl_db_demo/flat'
-⍕⍴⎕sqltabs ⍬
+⍕(⍴(⎕sqltabs ⍬))
 r←⎕sql 'drop table s'
 r←⎕sql 'drop table p'
 r←⎕sql 'drop table sp'

@@ -21,9 +21,10 @@ write tests for the language, or use APL's array notation for computation.
 - Settings / precision / gk basics: `docs/SETTINGS.md`.
 - Benchmarks: `docs/BENCHMARK.md`.
 - Tests: `./t/run_tests` (loads `t/cases.k`, `t/cases_tacit.k`,
-  `t/cases_db.k` and `t/cases_gkapldb.k`).  Extra integration suites:
-  `./t/run_web_tests.sh` (httpbin.org + echo.websocket.org) and
-  `./t/run_hkex_tests.sh` (HKEX matching engine).  See `docs/GK.md` for gk
+  `t/cases_gkapldb.k` and `t/cases_new.k`, plus `examples/sql_cases.k`; 330 cases).
+  Extra integration suites:
+  `./examples/run_web_tests.sh` (httpbin.org + echo.websocket.org) and
+  `./examples/run_hkex_tests.sh` (HKEX matching engine).  See `docs/GK.md` for gk
   runtime quirks.
 - Requires `gk`; locate via `../gk/gk`, `gk` on `PATH`, or `GK=/path/to/gk`.
 
@@ -127,27 +128,30 @@ Important details for agents:
   `examples/sql.gkapl`, `examples/sql_queries.gkapl`,
   `examples/gkapldb.gkapl`, `examples/web.gkapl` (HTTP/HTTPS/WS via
   httpbin.org/echo.websocket.org), `examples/hkex_matching.gkapl` (HKEX
-  matching engine ported in APL style over gkapldb, with `dummydata.csv`).  q-style core query demo:
+  matching engine ported in APL style over gkapldb, with `examples/dummydata.csv`).  q-style core query demo:
   `GKPATH=.. ../gk/gk -q t/gkapldb_queries.k`; benchmark:
   `GKPATH=.. ../gk/gk -q t/gkapldb_bench.k`, or `./t/bench_compare.sh`
   for gkapldb vs DuckDB (`t/duckdb_bench.sql`).  See `docs/SPEC.md` §9.2
   and `docs/BENCHMARK.md`.
 - **No complex, bignum or rational arithmetic**; i64/f64 only.  `⊂`/`⊃` and
   nested arrays are approximations of gk lists; box drawing is not
-  implemented.  `⌸`, `⌺`, `⍣` with function operand/inverse, and most
-  classic `⎕` system functions are not implemented (`⎕IO`, `⎕←`, `⎕`/`⍎`
-  and the lowercase `sys.k`/`gkapldb.gkapl`/SQL-example exposures work).  See
-  `docs/SPEC.md` §12 for the full list.
+  implemented.  Index origin is fixed at 0 (`⎕IO` is a read-only alias;
+  configurable `⎕IO` is not planned).  `⎕←`, `⎕`/`⍎`, `⎕TS`, `⎕AI`,
+  `⎕FRDCI` and the lowercase `sys.k`/`gkapldb.gkapl`/SQL-example exposures
+  are implemented; most classic `⎕` system functions are not.  Classic
+  dfns utilities (`birthday`, `days`, `date`, `easter`, `timestamp`, `cal`,
+  `compidn`, `cmpx`, `display`, `displays`, `displayr`) are auto-loaded from
+  `dfns.gkapl`.  See `docs/SPEC.md`
+  §12 for the full list.
 
 ## 3. Language quick card
 
 ```apl
 ⍝ comment                    ⋄ / newline = statement separator
 x←1 2 3                      ⍝ assignment (quiet)
-x[2]  x[1 3]  x[2]←99        ⍝ indexing, indexed assignment (⎕IO default 1)
-⎕IO←0                        ⍝ index origin 0 (affects indexing/iota/grade/axis)
-2 3⍴⍳6                       ⍝ shape 2 3, values 1..6 row-major
-+/⍳5   +\⍳5   +⌿m   +/[1]m   ⍝ reduce/scan/axis (axis numbers follow ⎕IO)
+x[0]  x[0 2]  x[2]←99        ⍝ indexing, indexed assignment (index origin 0)
+2 3⍴⍳6                       ⍝ shape 2 3, values 0..5 row-major
++/⍳5   +\⍳5   +⌿m   +/[1]m   ⍝ reduce/scan/axis (0-based axes)
 -¨1 2 3                      ⍝ each of primitive (fast path = whole-array -)
 {⍵+1}¨1 2 3                  ⍝ dfn each
 {⍺+⍵} 2 3                   ⍝ dfn (monadic call with ⍺ → VALUE ERROR)
@@ -156,8 +160,13 @@ x[2]  x[1 3]  x[2]←99        ⍝ indexing, indexed assignment (⎕IO default 1
 {⍵≤1:⍵ ⋄ (∇⍵-1)+∇⍵-2} 10     ⍝ Fibonacci: 55
 +{⍺⍺/⍵}1 2 3                 ⍝ dfn operator (reduce): 6
 mean←+/÷≢                    ⍝ tacit 3-train fork (atop/fork)
-mean 1 2 3 4                 ⍝ 2.5
-(+/÷≢) 1 2 3 4               ⍝ 2.5
+mean 1 2 3 4                 ⍝ 2
+(+/÷≢) 1 2 3 4               ⍝ 2
+{≢⍵}⌸'banana'                ⍝ Key: 1 3 2
+display 'ABC'                ⍝ Boxed display
+{+/,⍵}⌺3 3⊢3 3⍴⍳9           ⍝ Stencil 3×3 sums
+(⎕csv⍠('Separator' ';')) 'a;b' ⍝ Variant option on ⎕csv
+(+\⍣¯1) 1 3 6 10             ⍝ Power inverse: 1 2 3 4
 2 (+-×) 3                    ⍝ dyadic fork: (2+3)-(2×3) = ¯5
 2 (≢,) 3                     ⍝ dyadic 2-train atop: 2
 ⎕sql 'create table s(qty int)'
@@ -177,10 +186,11 @@ dfns/dops and trains; high-minus output `¯`).
 3. Inspect output: errors stop the chunk at the first bad statement; fix and
    rerun.  Use `⍴` or reduce to scalars for compact checks.
 4. For language changes add a case to `t/cases.k` (core),
-   `t/cases_tacit.k` (dfns + tacit), `t/cases_db.k` (SQL example) or
-   `t/cases_gkapldb.k` (gkapldb core/API) or separate suites
-  `t/web_cases.gkapl` / `t/hkex_matching_cases.gkapl` in the K format:
-   `cs:cs,,("name";"APL source";"expected output")` (or `cs2`/`cs3`/`cs4`
+   `t/cases_tacit.k` (dfns + tacit), `examples/sql_cases.k` (SQL example),
+   `t/cases_gkapldb.k` (gkapldb core/API) or `t/cases_new.k` (new features/
+   dates/cmpx) or separate suites `examples/web_cases.gkapl` /
+   `examples/hkex_matching_cases.gkapl` in the K format:
+   `cs:cs,,("name";"APL source";"expected output")` (or `cs2`/`cs3`/`cs4`/`cs5`
    in the dedicated files), then run `./t/run_tests` — expected/actual are
    compared after removing whitespace and normalising `¯` to `-`.
 5. For missing functionality, check `docs/SPEC.md` first; if a primitive is
@@ -190,15 +200,17 @@ dfns/dops and trains; high-minus output `¯`).
 ## 5. Examples with expected output
 
 ```text
-2 3⍴⍳6            → 1 2 3 / 4 5 6
+2 3⍴⍳6            → 0 1 2 / 3 4 5
 +/1 2 3 4 5       → 15
-⌽2 3⍴⍳6           → 3 2 1 6 5 4
-⍉2 3⍴⍳6           → 1 4 2 5 3 6
+⌽2 3⍴⍳6           → 2 1 0 5 4 3
+⍉2 3⍴⍳6           → 0 3 1 4 2 5
 1 2 3+.×4 5 6     → 32
 1 2 3∘.+4 5       → 5 6 6 7 7 8
-⍋3 1 2            → 2 3 1
-'abc'⍳'b'         → 2
-mean←+/÷≢ ⋄ mean 1 2 3 4 → 2.5
+⍋3 1 2            → 1 2 0
+'abc'⍳'b'         → 1
+mean←+/÷≢ ⋄ mean 1 2 3 4 → 2
++/÷≢ 1 2 3        → 2
+{≢⍵}⌸'banana'     → 1 3 2
 ```
 
 (Output lines from the CLI; matrices print one row per line.)

@@ -26,85 +26,34 @@ gdb_load←{
 gdb_part←{ 'part' ⎕gdbdo ⍵ }
 
 ⍝ ---- functional query / update / insert / joins ----
-gdb_sel←{
-  ⍺←⍬
-  0=≢⍺: 'sel' ⎕gdbdo ⍵
-  'sel' ⎕gdbdo (⍺ ⍵)
-}
+gdb_sel←{ ⍺←⍬ ⋄ 'sel' ⎕gdbdo (⍺ ⍵) }
 
-gdb_exec←{
-  ⍺←⍬
-  0=≢⍺: 'exec' ⎕gdbdo ⍵
-  'exec' ⎕gdbdo (⍺ ⍵)
-}
+gdb_exec←{ ⍺←⍬ ⋄ 'exec' ⎕gdbdo (⍺ ⍵) }
 
-gdb_upd←{
-  ⍺←⍬
-  0=≢⍺: 'upd' ⎕gdbdo ⍵
-  'upd' ⎕gdbdo (⍺ ⍵)
-}
+gdb_upd←{ ⍺←⍬ ⋄ 'upd' ⎕gdbdo (⍺ ⍵) }
 
-gdb_dlt←{
-  ⍺←⍬
-  0=≢⍺: 'dlt' ⎕gdbdo ⍵
-  'dlt' ⎕gdbdo (⍺ ⍵)
-}
+gdb_dlt←{ ⍺←⍬ ⋄ 'dlt' ⎕gdbdo (⍺ ⍵) }
 
-gdb_ins←{
-  ⍺←⍬
-  0=≢⍺: 'ins' ⎕gdbdo ⍵
-  'ins' ⎕gdbdo (⍺ ⍵)
-}
+gdb_ins←{ ⍺←⍬ ⋄ 'ins' ⎕gdbdo (⍺ ⍵) }
 
-gdb_lj←{
-  ⍺←⍬
-  0=≢⍺: 'lj' ⎕gdbdo ⍵
-  'lj' ⎕gdbdo (⍺ ⍵)
-}
+gdb_lj←{ ⍺←⍬ ⋄ 'lj' ⎕gdbdo (⍺ ⍵) }
 
-gdb_ij←{
-  ⍺←⍬
-  0=≢⍺: 'ij' ⎕gdbdo ⍵
-  'ij' ⎕gdbdo (⍺ ⍵)
-}
+gdb_ij←{ ⍺←⍬ ⋄ 'ij' ⎕gdbdo (⍺ ⍵) }
 
-gdb_rj←{
-  ⍺←⍬
-  0=≢⍺: 'rj' ⎕gdbdo ⍵
-  'rj' ⎕gdbdo (⍺ ⍵)
-}
+gdb_rj←{ ⍺←⍬ ⋄ 'rj' ⎕gdbdo (⍺ ⍵) }
 
-gdb_aj←{
-  ⍺←⍬
-  0=≢⍺: 'aj' ⎕gdbdo ⍵
-  'aj' ⎕gdbdo (⍺ ⍵)
-}
+gdb_aj←{ ⍺←⍬ ⋄ 'aj' ⎕gdbdo (⍺ ⍵) }
 
-gdb_xasc←{
-  ⍺←⍬
-  0=≢⍺: 'xasc' ⎕gdbdo ⍵
-  'xasc' ⎕gdbdo (⍺ ⍵)
-}
+gdb_xasc←{ ⍺←⍬ ⋄ 'xasc' ⎕gdbdo (⍺ ⍵) }
 
-gdb_xdesc←{
-  ⍺←⍬
-  0=≢⍺: 'xdesc' ⎕gdbdo ⍵
-  'xdesc' ⎕gdbdo (⍺ ⍵)
-}
+gdb_xdesc←{ ⍺←⍬ ⋄ 'xdesc' ⎕gdbdo (⍺ ⍵) }
 
-gdb_xcols←{
-  ⍺←⍬
-  0=≢⍺: 'xcols' ⎕gdbdo ⍵
-  'xcols' ⎕gdbdo (⍺ ⍵)
-}
+gdb_xcols←{ ⍺←⍬ ⋄ 'xcols' ⎕gdbdo (⍺ ⍵) }
 
 gdb_meta←{ 'meta' ⎕gdbdo ⍵ }
+gdb_row0←{ 'firstrow' ⎕gdbdo ⍵ }
 
-gdb_fby←{
-  ⍺←⍬
-  0=≢⍺: 'fby' ⎕gdbdo ⍵
-  'fby' ⎕gdbdo (⍺ ⍵)
-}
+gdb_fby←{ ⍺←⍬ ⋄ 'fby' ⎕gdbdo (⍺ ⍵) }
 
 ⍝ filter operator: predicate gdb_where table
 gdb_where←{

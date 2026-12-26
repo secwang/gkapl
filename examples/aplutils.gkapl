@@ -6,37 +6,44 @@ CS←{
   ⍝ strip leading and trailing blanks
   s←,⍵
   0=≢s: s
-  (¯1+(' '≠s)⍳1)↓(1-((' '≠⌽s)⍳1))↓s
+  lead←(' '≠s)⍳1
+  trail←(' '≠⌽s)⍳1
+  lead↓((-trail)↓s)
 }
 
 LJ←{
   ⍝ left justify
-  (¯1+⎕IO++/∧\⍵=' ')⌽⍵
+  lead←(' '≠⍵)⍳1
+  lead⌽⍵
 }
 
 RJ←{
   ⍝ right justify
-  (-(¯1+⎕IO++/∧\⌽⍵=' '))⌽⍵
+  trail←(' '≠⌽⍵)⍳1
+  (-trail)⌽⍵
 }
 
 CCJ←{
   ⍝ center justify to its own width
-  z←' '=⍵
-  (⌈0.5×(+/∧\z)-+/∧\⌽z)⌽⍵
+  lead←(' '≠⍵)⍳1
+  trail←(' '≠⌽⍵)⍳1
+  (⌈0.5×(lead-trail))⌽⍵
 }
 
 CJ←{
   ⍝ center justify in width ⍺ (left padding only, as in APLUtils)
   n←⍺
-  x←(¯1+(⍵≠' ')⍳1)↓(1-((⌽⍵)≠' ')⍳1)↓⍵
-  ((0⌈⌊0.5×n-⍴x)⍴' '),x
+  lead←(' '≠⍵)⍳1
+  trail←(' '≠⌽⍵)⍳1
+  x←lead↓((-trail)↓⍵)
+  ((0⌈⌊0.5×n-≢x)⍴' '),x
 }
 
 UL←{
   ⍝ underline non-blank span of ⍵ with character ⍺
   ul←⍺
   z←⍵≠' '
-  (' ',ul)[1+(∨\z)∧⌽∨\⌽z]
+  (' ',ul)[(0<+\z)∧⌽(0<+\⌽z)]
 }
 
 Rep←{
@@ -78,7 +85,7 @@ Unique←{
 Iota←{
   ⍝ monadic ⍳ or (start; step; count) range
   v←,⍵
-  3=⍴v: (v[1])+(v[2])×¯1+⍳v[3]
+  3=≢v: (v[0])+(v[1])×⍳v[2]
   ⍳v
 }
 
@@ -88,15 +95,15 @@ Parse←{
   v←,⍵
   0=≢v: 0 0⍴' '
   p←⍸v=d
-  starts←1,(p+1)
-  ends←(p-1),≢v
-  lens←⌊0⌈1+ends-starts
+  starts←0,(p+1)
+  ends←(p-1),((≢v)-1)
+  lens←1+ends-starts
   w←⌈/lens
   j←⍳w
   valid←lens∘.≥j
-  idx←starts∘.+j-1
+  idx←starts∘.+j
   idx←(idx×valid)+(1-valid)
-  flat←(,v)[((,idx)-(1-⎕IO))]
+  flat←(,v)[,idx]
   flat[⍸,1-valid]←' '
   (⍴valid)⍴flat
 }
@@ -107,7 +114,7 @@ CSVdequote←{
   s←,⍵
   n←≢s
   2>n: s
-  quoted←(s[1]=q)∧(s[n]=q)
+  quoted←(s[0]=q)∧(s[n-1]=q)
   keep←((1-quoted),((n-2)⍴1),(1-quoted))
   s←keep/s
   m←s=q
@@ -119,19 +126,20 @@ CSVParse←{
   ⍝ split a CSV record into fields, respecting quotes and doubled quotes
   d←','
   q←'"'
-  split←{
-    v←,⍵
-    0=≢v: ⊂''
-    inq←≠\v=q
-    sep←(v=d)∧1-inq
-    p←⍸sep
-    0=≢p: ⊂CSVdequote v
-    k←1↑p
-    head←(k-1)↑v
-    tail←k↓v
-    (⊂CSVdequote head),(∇ tail)
-  }
-  split ⍵
+  v←,⍵
+  0=≢v: ⊂''
+  inq←≠\v=q
+  sep←(v=d)∧(inq=0)
+  p←⍸sep
+  starts←0,(p+1)
+  ends←(p-1),((≢v)-1)
+  lens←1+ends-starts
+  {
+    cp_i←⍵
+    cp_s←starts[cp_i]
+    cp_l←lens[cp_i]
+    CSVdequote v[(cp_s)+⍳cp_l]
+  }¨(⍳≢starts)
 }
 
 ⍝ --- demo ----------------------------------------------------
@@ -154,6 +162,6 @@ Iota 5
 CSVdequote '"a""b"'
 x←CSVParse '"a""b","c,d",e'
 ⍴x
+x[0]
 x[1]
 x[2]
-x[3]

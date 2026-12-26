@@ -1,4 +1,5 @@
 ⍝ HKEX-style matching engine ported to gkapl/APL style, backed by gkapldb.
+⍝ gkapl is 0-based: ⎕IO is not supported and all array indices start at 0.
 ⍝ Reference: https://github.com/kevinlawler/hkex-matching-engine-with-kdb
 ⍝ Orders are numeric vectors: oid time sym side otype price qty
 ⍝ Book/trade/reject data is stored in gkapldb registry tables.
@@ -21,9 +22,7 @@ InitBooks←{
 }
 
 FirstRow←{
-  FirstRow_u←⍵
-  FirstRow_a←FirstRow_u['oid'] ⋄ FirstRow_b←FirstRow_u['time'] ⋄ FirstRow_c←FirstRow_u['sym'] ⋄ FirstRow_d←FirstRow_u['side'] ⋄ FirstRow_e←FirstRow_u['otype'] ⋄ FirstRow_f←FirstRow_u['price'] ⋄ FirstRow_g←FirstRow_u['qty']
-  FirstRow_a[1],FirstRow_b[1],FirstRow_c[1],FirstRow_d[1],FirstRow_e[1],FirstRow_f[1],FirstRow_g[1]
+  gdb_row0 ⍵
 }
 
 BidTopRow←{
@@ -56,13 +55,13 @@ TopRow←{
 TopOrderID←{
   TopOrderID_row←⍺ TopRow ⍵
   (0=≢TopOrderID_row): ¯1
-  TopOrderID_row[1]
+  TopOrderID_row[0]
 }
 
 TopPrice←{
   TopPrice_row←⍺ TopRow ⍵
   (0=≢TopPrice_row): ¯1
-  TopPrice_row[6]
+  TopPrice_row[5]
 }
 
 GetMinimumSpread←{
@@ -84,9 +83,9 @@ GetMinimumSpread←{
 NoTradeNominal←{
   NoTradeNominal_s←⍵
   NoTradeNominal_b←NoTradeNominal_s TopRow bid
-  (0<≢NoTradeNominal_b): NoTradeNominal_b[6]
+  (0<≢NoTradeNominal_b): NoTradeNominal_b[5]
   NoTradeNominal_a←NoTradeNominal_s TopRow offer
-  (0<≢NoTradeNominal_a): NoTradeNominal_a[6]
+  (0<≢NoTradeNominal_a): NoTradeNominal_a[5]
   0
 }
 
@@ -98,11 +97,15 @@ NominalPrice←{
   (0=≢NominalPrice_u['time']): NoTradeNominal NominalPrice_s
   NominalPrice_u←NominalPrice_u gdb_xdesc 'time'
   NominalPrice_tp←NominalPrice_u['tradedprice']
-  NominalPrice_lastp←NominalPrice_tp[1]
+  NominalPrice_lastp←NominalPrice_tp[0]
   NominalPrice_b←NominalPrice_s TopRow bid
   NominalPrice_a←NominalPrice_s TopRow offer
-  (((0<≢NominalPrice_b)∧(NominalPrice_b[6]>NominalPrice_lastp))): NominalPrice_b[6]
-  (((0<≢NominalPrice_a)∧(NominalPrice_a[6]<NominalPrice_lastp))): NominalPrice_a[6]
+  NominalPrice_bn←0<≢NominalPrice_b
+  NominalPrice_an←0<≢NominalPrice_a
+  NominalPrice_b←7↑NominalPrice_b
+  NominalPrice_a←7↑NominalPrice_a
+  ((NominalPrice_bn∧(NominalPrice_b[5]>NominalPrice_lastp))): NominalPrice_b[5]
+  ((NominalPrice_an∧(NominalPrice_a[5]<NominalPrice_lastp))): NominalPrice_a[5]
   NominalPrice_lastp
 }
 
@@ -120,8 +123,8 @@ NextTradeID←{
 
 AddBid←{
   AddBid_o←⍵
-  (AddBid_o[7]=0): ⍬
-  AddBid_o[5]←limit
+  (AddBid_o[6]=0): ⍬
+  AddBid_o[4]←limit
   AddBid_t←gdb_get 'bidbook'
   AddBid_t←AddBid_t gdb_ins AddBid_o
   'bidbook' gdb_set AddBid_t
@@ -130,8 +133,8 @@ AddBid←{
 
 AddAsk←{
   AddAsk_o←⍵
-  (AddAsk_o[7]=0): ⍬
-  AddAsk_o[5]←limit
+  (AddAsk_o[6]=0): ⍬
+  AddAsk_o[4]←limit
   AddAsk_t←gdb_get 'askbook'
   AddAsk_t←AddAsk_t gdb_ins AddAsk_o
   'askbook' gdb_set AddAsk_t
@@ -140,9 +143,9 @@ AddAsk←{
 
 AddReject←{
   AddReject_o←⍵
-  (AddReject_o[7]=0): ⍬
+  (AddReject_o[6]=0): ⍬
   AddReject_t←gdb_get 'rejectedbook'
-  AddReject_t←AddReject_t gdb_ins (AddReject_o[1],AddReject_o[2])
+  AddReject_t←AddReject_t gdb_ins (AddReject_o[0],AddReject_o[1])
   'rejectedbook' gdb_set AddReject_t
   ⍬
 }
@@ -159,8 +162,8 @@ DelBookOrder←{
 UpdateBookQty←{
   UpdateBookQty_b←⍺
   UpdateBookQty_spec←⍵
-  UpdateBookQty_oid←UpdateBookQty_spec[1]
-  UpdateBookQty_nq←UpdateBookQty_spec[2]
+  UpdateBookQty_oid←UpdateBookQty_spec[0]
+  UpdateBookQty_nq←UpdateBookQty_spec[1]
   UpdateBookQty_t←gdb_get UpdateBookQty_b
   UpdateBookQty_t←UpdateBookQty_t gdb_upd ((UpdateBookQty_t['oid']=UpdateBookQty_oid) ('qty' UpdateBookQty_nq))
   UpdateBookQty_b gdb_set UpdateBookQty_t
@@ -170,90 +173,90 @@ UpdateBookQty←{
 ReduceBook←{
   ReduceBook_b←⍺
   ReduceBook_v←⍵
-  ReduceBook_oid←ReduceBook_v[1] ⋄ ReduceBook_old←ReduceBook_v[2] ⋄ ReduceBook_tq←ReduceBook_v[3]
+  ReduceBook_oid←ReduceBook_v[0] ⋄ ReduceBook_old←ReduceBook_v[1] ⋄ ReduceBook_tq←ReduceBook_v[2]
   (ReduceBook_old=ReduceBook_tq): ReduceBook_b DelBookOrder ReduceBook_oid
   ReduceBook_b UpdateBookQty (ReduceBook_oid (ReduceBook_old-ReduceBook_tq))
 }
 
 MatchBidAtAsk←{
   MatchBidAtAsk_o←⍵
-  MatchBidAtAsk_top←(MatchBidAtAsk_o[3]) TopRow offer
+  MatchBidAtAsk_top←(MatchBidAtAsk_o[2]) TopRow offer
   (0=≢MatchBidAtAsk_top): MatchBidAtAsk_o
-  (MatchBidAtAsk_o[7]=0): MatchBidAtAsk_o
-  (MatchBidAtAsk_o[6]≠MatchBidAtAsk_top[6]): MatchBidAtAsk_o
-  MatchBidAtAsk_tq←MatchBidAtAsk_o[7]⌊MatchBidAtAsk_top[7]
+  (MatchBidAtAsk_o[6]=0): MatchBidAtAsk_o
+  (MatchBidAtAsk_o[5]≠MatchBidAtAsk_top[5]): MatchBidAtAsk_o
+  MatchBidAtAsk_tq←MatchBidAtAsk_o[6]⌊MatchBidAtAsk_top[6]
   MatchBidAtAsk_tid←NextTradeID ⍬
-  MatchBidAtAsk_z←AddTradeRow (MatchBidAtAsk_tid,MatchBidAtAsk_o[1],MatchBidAtAsk_top[1],MatchBidAtAsk_o[2],MatchBidAtAsk_o[3],MatchBidAtAsk_o[5],MatchBidAtAsk_top[5],MatchBidAtAsk_top[6],MatchBidAtAsk_o[6],MatchBidAtAsk_top[6],MatchBidAtAsk_tq)
-  MatchBidAtAsk_z←'askbook' ReduceBook (MatchBidAtAsk_top[1] MatchBidAtAsk_top[7] MatchBidAtAsk_tq)
-  MatchBidAtAsk_o[7]←MatchBidAtAsk_o[7]-MatchBidAtAsk_tq
+  MatchBidAtAsk_z←AddTradeRow (MatchBidAtAsk_tid,MatchBidAtAsk_o[0],MatchBidAtAsk_top[0],MatchBidAtAsk_o[1],MatchBidAtAsk_o[2],MatchBidAtAsk_o[4],MatchBidAtAsk_top[4],MatchBidAtAsk_top[5],MatchBidAtAsk_o[5],MatchBidAtAsk_top[5],MatchBidAtAsk_tq)
+  MatchBidAtAsk_z←'askbook' ReduceBook (MatchBidAtAsk_top[0] MatchBidAtAsk_top[6] MatchBidAtAsk_tq)
+  MatchBidAtAsk_o[6]←MatchBidAtAsk_o[6]-MatchBidAtAsk_tq
   ∇ MatchBidAtAsk_o
 }
 
 MatchBidUpTo9←{
   MatchBidUpTo9_o←⍵
-  MatchBidUpTo9_top←(MatchBidUpTo9_o[3]) TopRow offer
+  MatchBidUpTo9_top←(MatchBidUpTo9_o[2]) TopRow offer
   (0=≢MatchBidUpTo9_top): MatchBidUpTo9_o
-  (MatchBidUpTo9_o[7]=0): MatchBidUpTo9_o
-  (MatchBidUpTo9_o[6]<MatchBidUpTo9_top[6]): MatchBidUpTo9_o
-  MatchBidUpTo9_tq←MatchBidUpTo9_o[7]⌊MatchBidUpTo9_top[7]
+  (MatchBidUpTo9_o[6]=0): MatchBidUpTo9_o
+  (MatchBidUpTo9_o[5]<MatchBidUpTo9_top[5]): MatchBidUpTo9_o
+  MatchBidUpTo9_tq←MatchBidUpTo9_o[6]⌊MatchBidUpTo9_top[6]
   MatchBidUpTo9_tid←NextTradeID ⍬
-  MatchBidUpTo9_z←AddTradeRow (MatchBidUpTo9_tid,MatchBidUpTo9_o[1],MatchBidUpTo9_top[1],MatchBidUpTo9_o[2],MatchBidUpTo9_o[3],MatchBidUpTo9_o[5],MatchBidUpTo9_top[5],MatchBidUpTo9_top[6],MatchBidUpTo9_o[6],MatchBidUpTo9_top[6],MatchBidUpTo9_tq)
-  MatchBidUpTo9_z←'askbook' ReduceBook (MatchBidUpTo9_top[1] MatchBidUpTo9_top[7] MatchBidUpTo9_tq)
-  MatchBidUpTo9_o[7]←MatchBidUpTo9_o[7]-MatchBidUpTo9_tq
+  MatchBidUpTo9_z←AddTradeRow (MatchBidUpTo9_tid,MatchBidUpTo9_o[0],MatchBidUpTo9_top[0],MatchBidUpTo9_o[1],MatchBidUpTo9_o[2],MatchBidUpTo9_o[4],MatchBidUpTo9_top[4],MatchBidUpTo9_top[5],MatchBidUpTo9_o[5],MatchBidUpTo9_top[5],MatchBidUpTo9_tq)
+  MatchBidUpTo9_z←'askbook' ReduceBook (MatchBidUpTo9_top[0] MatchBidUpTo9_top[6] MatchBidUpTo9_tq)
+  MatchBidUpTo9_o[6]←MatchBidUpTo9_o[6]-MatchBidUpTo9_tq
   ∇ MatchBidUpTo9_o
 }
 
 MatchAskAtBid←{
   MatchAskAtBid_o←⍵
-  MatchAskAtBid_top←(MatchAskAtBid_o[3]) TopRow bid
+  MatchAskAtBid_top←(MatchAskAtBid_o[2]) TopRow bid
   (0=≢MatchAskAtBid_top): MatchAskAtBid_o
-  (MatchAskAtBid_o[7]=0): MatchAskAtBid_o
-  (MatchAskAtBid_o[6]≠MatchAskAtBid_top[6]): MatchAskAtBid_o
-  MatchAskAtBid_tq←MatchAskAtBid_o[7]⌊MatchAskAtBid_top[7]
+  (MatchAskAtBid_o[6]=0): MatchAskAtBid_o
+  (MatchAskAtBid_o[5]≠MatchAskAtBid_top[5]): MatchAskAtBid_o
+  MatchAskAtBid_tq←MatchAskAtBid_o[6]⌊MatchAskAtBid_top[6]
   MatchAskAtBid_tid←NextTradeID ⍬
-  MatchAskAtBid_z←AddTradeRow (MatchAskAtBid_tid,MatchAskAtBid_top[1],MatchAskAtBid_o[1],MatchAskAtBid_o[2],MatchAskAtBid_o[3],MatchAskAtBid_top[5],MatchAskAtBid_o[5],MatchAskAtBid_top[6],MatchAskAtBid_top[6],MatchAskAtBid_o[6],MatchAskAtBid_tq)
-  MatchAskAtBid_z←'bidbook' ReduceBook (MatchAskAtBid_top[1] MatchAskAtBid_top[7] MatchAskAtBid_tq)
-  MatchAskAtBid_o[7]←MatchAskAtBid_o[7]-MatchAskAtBid_tq
+  MatchAskAtBid_z←AddTradeRow (MatchAskAtBid_tid,MatchAskAtBid_top[0],MatchAskAtBid_o[0],MatchAskAtBid_o[1],MatchAskAtBid_o[2],MatchAskAtBid_top[4],MatchAskAtBid_o[4],MatchAskAtBid_top[5],MatchAskAtBid_top[5],MatchAskAtBid_o[5],MatchAskAtBid_tq)
+  MatchAskAtBid_z←'bidbook' ReduceBook (MatchAskAtBid_top[0] MatchAskAtBid_top[6] MatchAskAtBid_tq)
+  MatchAskAtBid_o[6]←MatchAskAtBid_o[6]-MatchAskAtBid_tq
   ∇ MatchAskAtBid_o
 }
 
 MatchAskUpTo9←{
   MatchAskUpTo9_o←⍵
-  MatchAskUpTo9_top←(MatchAskUpTo9_o[3]) TopRow bid
+  MatchAskUpTo9_top←(MatchAskUpTo9_o[2]) TopRow bid
   (0=≢MatchAskUpTo9_top): MatchAskUpTo9_o
-  (MatchAskUpTo9_o[7]=0): MatchAskUpTo9_o
-  (MatchAskUpTo9_o[6]>MatchAskUpTo9_top[6]): MatchAskUpTo9_o
-  MatchAskUpTo9_tq←MatchAskUpTo9_o[7]⌊MatchAskUpTo9_top[7]
+  (MatchAskUpTo9_o[6]=0): MatchAskUpTo9_o
+  (MatchAskUpTo9_o[5]>MatchAskUpTo9_top[5]): MatchAskUpTo9_o
+  MatchAskUpTo9_tq←MatchAskUpTo9_o[6]⌊MatchAskUpTo9_top[6]
   MatchAskUpTo9_tid←NextTradeID ⍬
-  MatchAskUpTo9_z←AddTradeRow (MatchAskUpTo9_tid,MatchAskUpTo9_top[1],MatchAskUpTo9_o[1],MatchAskUpTo9_o[2],MatchAskUpTo9_o[3],MatchAskUpTo9_top[5],MatchAskUpTo9_o[5],MatchAskUpTo9_top[6],MatchAskUpTo9_top[6],MatchAskUpTo9_o[6],MatchAskUpTo9_tq)
-  MatchAskUpTo9_z←'bidbook' ReduceBook (MatchAskUpTo9_top[1] MatchAskUpTo9_top[7] MatchAskUpTo9_tq)
-  MatchAskUpTo9_o[7]←MatchAskUpTo9_o[7]-MatchAskUpTo9_tq
+  MatchAskUpTo9_z←AddTradeRow (MatchAskUpTo9_tid,MatchAskUpTo9_top[0],MatchAskUpTo9_o[0],MatchAskUpTo9_o[1],MatchAskUpTo9_o[2],MatchAskUpTo9_top[4],MatchAskUpTo9_o[4],MatchAskUpTo9_top[5],MatchAskUpTo9_top[5],MatchAskUpTo9_o[5],MatchAskUpTo9_tq)
+  MatchAskUpTo9_z←'bidbook' ReduceBook (MatchAskUpTo9_top[0] MatchAskUpTo9_top[6] MatchAskUpTo9_tq)
+  MatchAskUpTo9_o[6]←MatchAskUpTo9_o[6]-MatchAskUpTo9_tq
   ∇ MatchAskUpTo9_o
 }
 
 BidCond1←{
   BidCond1_o←⍵
-  (BidCond1_o[5]=special): AddReject BidCond1_o
+  (BidCond1_o[4]=special): AddReject BidCond1_o
   AddBid BidCond1_o
 }
 
 BidCond2←{
   BidCond2_o←MatchBidAtAsk ⍵
-  (BidCond2_o[5]=special): AddReject BidCond2_o
+  (BidCond2_o[4]=special): AddReject BidCond2_o
   AddBid BidCond2_o
 }
 
 BidCond3←{
   BidCond3_o←⍵
-  (BidCond3_o[5]=limit): AddReject BidCond3_o
+  (BidCond3_o[4]=limit): AddReject BidCond3_o
   BidCond3_mo←MatchBidUpTo9 BidCond3_o
-  (BidCond3_o[5]=enhanced): AddBid BidCond3_mo
+  (BidCond3_o[4]=enhanced): AddBid BidCond3_mo
   AddReject BidCond3_mo
 }
 
 BidCond4←{
   BidCond4_o←⍵
-  (BidCond4_o[5]=special): AddReject (MatchBidUpTo9 BidCond4_o)
+  (BidCond4_o[4]=special): AddReject (MatchBidUpTo9 BidCond4_o)
   AddReject BidCond4_o
 }
 
@@ -261,27 +264,27 @@ BidCond5←{ AddReject ⍵ }
 
 AskCond1←{
   AskCond1_o←⍵
-  (AskCond1_o[5]=special): AddReject AskCond1_o
+  (AskCond1_o[4]=special): AddReject AskCond1_o
   AddAsk AskCond1_o
 }
 
 AskCond2←{
   AskCond2_o←MatchAskAtBid ⍵
-  (AskCond2_o[5]=special): AddReject AskCond2_o
+  (AskCond2_o[4]=special): AddReject AskCond2_o
   AddAsk AskCond2_o
 }
 
 AskCond3←{
   AskCond3_o←⍵
-  (AskCond3_o[5]=limit): AddReject AskCond3_o
+  (AskCond3_o[4]=limit): AddReject AskCond3_o
   AskCond3_mo←MatchAskUpTo9 AskCond3_o
-  (AskCond3_o[5]=enhanced): AddAsk AskCond3_mo
+  (AskCond3_o[4]=enhanced): AddAsk AskCond3_mo
   AddReject AskCond3_mo
 }
 
 AskCond4←{
   AskCond4_o←⍵
-  (AskCond4_o[5]=special): AddReject (MatchAskUpTo9 AskCond4_o)
+  (AskCond4_o[4]=special): AddReject (MatchAskUpTo9 AskCond4_o)
   AddReject AskCond4_o
 }
 
@@ -289,37 +292,37 @@ AskCond5←{ AddReject ⍵ }
 
 BidCondition←{
   BidCondition_o←⍵
-  BidCondition_s←BidCondition_o[3]
+  BidCondition_s←BidCondition_o[2]
   BidCondition_top←BidCondition_s TopRow offer
   (0=≢BidCondition_top): BidCond1 BidCondition_o
-  BidCondition_ap←BidCondition_top[6]
-  BidCondition_sp←BidCondition_ap+9×GetMinimumSpread BidCondition_o[6]
+  BidCondition_ap←BidCondition_top[5]
+  BidCondition_sp←BidCondition_ap+9×GetMinimumSpread BidCondition_o[5]
   BidCondition_nom←(NominalPrice BidCondition_s)×9
-  (BidCondition_o[6]<BidCondition_ap): BidCond1 BidCondition_o
-  (BidCondition_o[6]=BidCondition_ap): BidCond2 BidCondition_o
-  (((BidCondition_o[6]>BidCondition_ap)∧(BidCondition_o[6]≤BidCondition_sp))): BidCond3 BidCondition_o
-  (((BidCondition_o[6]>BidCondition_sp)∧(BidCondition_o[6]≤BidCondition_nom))): BidCond4 BidCondition_o
+  (BidCondition_o[5]<BidCondition_ap): BidCond1 BidCondition_o
+  (BidCondition_o[5]=BidCondition_ap): BidCond2 BidCondition_o
+  (((BidCondition_o[5]>BidCondition_ap)∧(BidCondition_o[5]≤BidCondition_sp))): BidCond3 BidCondition_o
+  (((BidCondition_o[5]>BidCondition_sp)∧(BidCondition_o[5]≤BidCondition_nom))): BidCond4 BidCondition_o
   BidCond5 BidCondition_o
 }
 
 AskCondition←{
   AskCondition_o←⍵
-  AskCondition_s←AskCondition_o[3]
+  AskCondition_s←AskCondition_o[2]
   AskCondition_top←AskCondition_s TopRow bid
   (0=≢AskCondition_top): AskCond1 AskCondition_o
-  AskCondition_bp←AskCondition_top[6]
-  AskCondition_sp←AskCondition_bp-9×GetMinimumSpread AskCondition_o[6]
+  AskCondition_bp←AskCondition_top[5]
+  AskCondition_sp←AskCondition_bp-9×GetMinimumSpread AskCondition_o[5]
   AskCondition_nom←(NominalPrice AskCondition_s)÷9
-  (AskCondition_o[6]>AskCondition_bp): AskCond1 AskCondition_o
-  (AskCondition_o[6]=AskCondition_bp): AskCond2 AskCondition_o
-  (((AskCondition_o[6]<AskCondition_bp)∧(AskCondition_o[6]≥AskCondition_sp))): AskCond3 AskCondition_o
-  (((AskCondition_o[6]<AskCondition_sp)∧(AskCondition_o[6]≥AskCondition_nom))): AskCond4 AskCondition_o
+  (AskCondition_o[5]>AskCondition_bp): AskCond1 AskCondition_o
+  (AskCondition_o[5]=AskCondition_bp): AskCond2 AskCondition_o
+  (((AskCondition_o[5]<AskCondition_bp)∧(AskCondition_o[5]≥AskCondition_sp))): AskCond3 AskCondition_o
+  (((AskCondition_o[5]<AskCondition_sp)∧(AskCondition_o[5]≥AskCondition_nom))): AskCond4 AskCondition_o
   AskCond5 AskCondition_o
 }
 
 MatchOrder←{
   MatchOrder_o←⍵
-  (MatchOrder_o[4]=bid): BidCondition MatchOrder_o
+  (MatchOrder_o[3]=bid): BidCondition MatchOrder_o
   AskCondition MatchOrder_o
 }
 
@@ -339,7 +342,7 @@ z←MatchOrder (301 103 3 1 1 100.0 20)
 'trade qty/price: ',⍕((gdb_get 'tradebook')['qty']),((gdb_get 'tradebook')['tradedprice'])
 'rejected orders: ',⍕≢(gdb_get 'rejectedbook')['oid']
 
-⍝ ---- reading the attached dummydata.csv with ⎕csv ----
+⍝ ---- reading the attached examples/dummydata.csv with ⎕csv ----
 SymCode←{
   (⍵≡'FDP'): FDP
   (⍵≡'HSBC'): HSBC
@@ -350,35 +353,33 @@ SymCode←{
 }
 
 SideCode←{
-  (⍵[1]='B'): bid
+  (⍵[0]='B'): bid
   offer
 }
 
-hk_step←{
-  (hk_i>hk_end): ⍬
-  hk_row←hk_i⊃hk_rows
-  hk_tm←gdb_time (1⊃hk_row)
-  hk_sy←SymCode (2⊃hk_row)
-  hk_sd←SideCode (3⊃hk_row)
-  hk_pr←⍎(4⊃hk_row)
-  hk_qty←⍎(5⊃hk_row)
-  hk_o←(100000+hk_i),hk_tm,hk_sy,hk_sd,limit,hk_pr,hk_qty
+hk_one←{
+  hk_c←⍵
+  hk_tm←gdb_time (0⊃hk_c)
+  hk_sy←SymCode (1⊃hk_c)
+  hk_sd←SideCode (2⊃hk_c)
+  hk_pr←⍎(3⊃hk_c)
+  hk_qty←⍎(4⊃hk_c)
+  hk_o←(100000+hk_tm),hk_tm,hk_sy,hk_sd,limit,hk_pr,hk_qty
   hk_z←MatchOrder hk_o
-  hk_i←hk_i+1
-  ∇ ⍬
+  0
 }
 
 ReplayCsv←{
-  hk_rows←⎕csv ⎕fl 'dummydata.csv'
-  hk_i←2
-  hk_end←1+⍵
-  hk_step ⍬
+  hk_rows←⎕csv ⎕fl 'examples/dummydata.csv'
+  hk_data←hk_rows[1+⍳⍵]
+  hk_z←hk_one¨hk_data
+  0
 }
 
 ⍝ ---- CSV replay demo ---------------------------------------------
 z←InitBooks ⍬
 z←ReplayCsv 200
-'csv rows parsed: ',⍕≢(⎕csv ⎕fl 'dummydata.csv')
+'csv rows parsed: ',⍕≢(⎕csv ⎕fl 'examples/dummydata.csv')
 'csv replayed 200 orders'
 'csv trades: ',⍕≢(gdb_get 'tradebook')['tid']
 'csv rejects: ',⍕≢(gdb_get 'rejectedbook')['oid']

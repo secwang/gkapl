@@ -9,6 +9,7 @@
 \l gkapl/crypto.k
 \d .k.gkapl
 \l gkapl/sys.k
+\l gkapl/display.k
 \l gkapl/gkapldb.k
 \d .k.gkapl
 \l gkapl/sql.k
@@ -23,3 +24,18 @@ dbgp:dbgloc["gkapldb.gkapl"]
 if[(#dbgp)>0; runstr[jl[0:cvec dbgp]]]
 up:dbgloc["utils.gkapl"]
 if[(#up)>0; runstr[jl[0:cvec up]]]
+dfp:dbgloc["dfns.gkapl"]
+if[(#dfp)>0; runstr[jl[0:cvec dfp]]]
+
+/ direct gk bindings for hot gkapldb APL wrappers
+\d .k.gkapl
+Vgdbq5fget:({[x] .k.gkapldb.get[x]}; {[x;y] .k.gkapldb.opdo["get";(x;y)]})
+Vgdbq5fset:({[x] .k.gkapldb.opdo["set";x]}; {[x;y] .k.gkapldb.set[x;y]})
+Vgdbq5fins:({[x] .k.gkapldb.opdo["ins";x]}; {[t;r] .k.gkapldb.ins[t;r]})
+Vgdbq5fsel:({[x] .k.gkapldb.opdo["sel";x]}; {[t;s] .k.gkapldb.sel[t;s@0;s@1;s@2]})
+Vgdbq5fxasc:({[x] .k.gkapldb.opdo["xasc";x]}; {[t;c] .k.gkapldb.xasc[t;c]})
+Vgdbq5fxdesc:({[x] .k.gkapldb.opdo["xdesc";x]}; {[t;c] .k.gkapldb.xdesc[t;c]})
+Vgdbq5fupd:({[x] .k.gkapldb.opdo["upd";x]}; {[t;s] .k.gkapldb.upd[t;s@0;s@1]})
+Vgdbq5fdlt:({[x] .k.gkapldb.opdo["dlt";x]}; {[t;m] .k.gkapldb.dlt[t;m]})
+Vgdbq5frow0:({[t] .k.gkapldb.firstrow[t]}; {[x;y] '"VALENCE ERROR"})
+\d .k.gkapl
