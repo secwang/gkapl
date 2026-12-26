@@ -4,10 +4,32 @@
 
 z←⎕loadlib 'sys'
 tmp←'/tmp/gkapl_cloc_paths.txt'
-cmd←'walk(){ for f in "$1"/*; do if [ "$f" = "./.git" ]; then :; elif [ -d "$f" ]; then walk "$f"; else case "$f" in *.k|*.gkapl) printf "%s\n" "$f";; esac; fi; done; }; walk . | LC_ALL=C sort > ',tmp
+cmd←'walk(){ for f in "$1"/*; do if [ "$f" = "./.git" ]; then :; elif [ -d "$f" ]; then walk "$f"; else case "$f" in *.k|*.gkapl) printf "%s\n" "$f";; esac; fi; done; }; walk . > ',tmp
 z←⎕sh cmd
 paths←⎕fl tmp
 z←⎕fdel tmp
+
+⍝ bytewise lexicographic string sort (no external sort utility)
+strlt←{
+  a←⎕ic ⍺
+  b←⎕ic ⍵
+  n←(≢a)⌊≢b
+  d←(n↑a)≠(n↑b)
+  i←d⍳1
+  i<n: a[i]<b[i]
+  (≢a)<(≢b)
+}
+sortperm←{
+  n←≢⍵
+  n<2: ⍳n
+  p←∇ (n-1)↑⍵
+  s←⍵[n-1]
+  all←⍵
+  b←{s strlt all[⍵]}¨p
+  j←b⍳1
+  (j↑p),(n-1),(j↓p)
+}
+paths←paths[sortperm paths]
 
 isk←{((-2)↑⍵)≡'.k'}¨paths
 lead←{

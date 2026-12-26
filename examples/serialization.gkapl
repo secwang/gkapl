@@ -4,7 +4,6 @@
 
 z←⎕loadlib 'sys'
 
-z←⎕sh 'rm -f /tmp/gkapl_serialization_test.bin'
 
 check←{
   f←'/tmp/gkapl_serialization_test.bin'
@@ -38,5 +37,4 @@ z←check ⎕gk '`abc`def'
 z←check ⎕gk '.()'
 z←check ⎕gk 'd:.();d[`a]:1 2;d[`b]:3 4;d'
 
-z←⎕sh 'rm -f /tmp/gkapl_serialization_test.bin'
 'PASS serialization roundtrip'
