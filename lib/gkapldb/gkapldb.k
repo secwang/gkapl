@@ -196,3 +196,4 @@ wj::{[w;t;q;tc0;sc0;aggs] tc:encnm[tc0]; hs:$[((4:sc0)=6);0;1]; sc:$[hs;encnm[sc
 .k.gkapl.Vgdbq5fupd::({[x] .k.gkapldb.opdo["upd";x]}; {[t;s] .k.gkapldb.upd[t;s@0;s@1]})
 .k.gkapl.Vgdbq5fdlt::({[x] .k.gkapldb.opdo["dlt";x]}; {[t;m] .k.gkapldb.dlt[t;m]})
 .k.gkapl.Vgdbq5frow0::({[t] .k.gkapldb.firstrow[t]}; {[x;y] '"VALENCE ERROR"})
+.k.gkapl.dstrip::.k.gkapldb.stripmeta

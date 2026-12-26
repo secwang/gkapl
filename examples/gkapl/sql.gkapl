@@ -1,4 +1,4 @@
-⍝ gkapl SQL example — loads the optional SQL module (lib/sql.k)
+⍝ gkapl SQL example — loads the optional sql package (lib/sql/sql.gkapl + sql.k)
 ⍝ Run: bin/gkapl examples/gkapl/sql.gkapl
 
 z←⎕loadlib 'sql'

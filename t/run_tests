@@ -144,6 +144,24 @@ if [ "$OUT" != "from GKAPLPATH" ]; then
   exit 1
 fi
 
+# package folder: <dir>/<name>/<name>.gkapl, sibling <name>.k auto-loads
+mkdir "$TMP/extlib/mixpkg"
+printf 'mixap←{⍵*2}\n' > "$TMP/extlib/mixpkg/mixpkg.gkapl"
+printf 'mixk::{[x] x+2}\n.k.gkapl.Vmixfn::({[x] .k.gkapl.mixk[x]};{[x;y] .k.gkapl.mixk[x]})\n' > "$TMP/extlib/mixpkg/mixpkg.k"
+printf "z←⎕loadlib 'mixpkg'\n⎕←mixap 3\n⎕←mixfn 3\n" > "$TMP/usemix.gkapl"
+OUT=$(GKAPLPATH="$TMP/extlib" "$ROOT/bin/gkapl" "$TMP/usemix.gkapl" 2>&1)
+if [ "$OUT" != "9
+5" ]; then
+  echo "FAIL package folder + auto K backend: got [$OUT]" >&2
+  exit 1
+fi
+printf "z←⎕loadlib '%s/extlib/mixpkg/mixpkg.gkapl'\n⎕←mixfn 4\n" "$TMP" > "$TMP/usemixpath.gkapl"
+OUT=$("$ROOT/bin/gkapl" "$TMP/usemixpath.gkapl" 2>&1)
+if [ "$OUT" != "6" ]; then
+  echo "FAIL explicit .gkapl path package: got [$OUT]" >&2
+  exit 1
+fi
+
 # workspace )save / )load (binary gkws files)
 printf 'fact←{⍵≤1:1 ⋄ ⍵×fact ⍵-1}\nmean←+/÷≢\nop←{⍺⍺/⍵}\nv←2 3⍴⍳6\n)save %s\n' "$TMP/ws1" > "$TMP/wssave.gkapl"
 "$ROOT/bin/gkapl" "$TMP/wssave.gkapl" > "$TMP/wssave.out"
@@ -239,15 +257,17 @@ if [ "$(printf '%s\n' "$OUT" | grep -c 'load error:')" -lt 2 ]; then
   echo "FAIL failed lib cached or wrong error: $OUT" >&2
   exit 1
 fi
-printf 'x:\n' > "$TMP/extlib/badk.k"
+mkdir "$TMP/extlib/badk"
+printf 'badk←{⍵+1}\n' > "$TMP/extlib/badk/badk.gkapl"
+printf 'x:\n' > "$TMP/extlib/badk/badk.k"
 printf "⎕loadlib 'badk'\n'after badk'\n" > "$TMP/usebadk.gkapl"
 if GKAPLPATH="$TMP/extlib" "$ROOT/bin/gkapl" "$TMP/usebadk.gkapl" > "$TMP/usebadk.out" 2>&1; then
-  echo "FAIL invalid .k library accepted" >&2
+  echo "FAIL invalid package K backend accepted" >&2
   exit 1
 fi
 grep -q 'load error' "$TMP/usebadk.out"
 if grep -q 'after badk' "$TMP/usebadk.out"; then
-  echo "FAIL invalid .k library continued: $(cat "$TMP/usebadk.out")" >&2
+  echo "FAIL invalid package K backend continued: $(cat "$TMP/usebadk.out")" >&2
   exit 1
 fi
 

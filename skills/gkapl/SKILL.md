@@ -30,25 +30,30 @@ write tests for the language, or use APL's array notation for computation.
   `skills/gk/SKILL.md`.  Optional lib tests: `./t/lib/run_tests`
   (58 cases; loads `'all'`).  Example tests: `./examples/k/exampletests` runs
   lib + example tests (SQL, gkapldb, public web endpoints, HKEX).
-- **Standard library `std/` loads by default; optional modules live in `lib/`.**
+- **Standard library `std/` loads by default; optional packages live in `lib/`.**
   `load.k` loads the kernel (`std/tab.k`, `lex.k`, `prim.k`, `gk.k`, `ops.k`,
   `comp.k`, `run.k`, `ws.k`), script engine (`std/script.k` with
   `runfile`/`⎕runfile`), native `⎕assert` (`std/assert.k`), and default
   system layers `builtins.k`, `crypto.k`, `re.k`, `sys.k`.
   See `docs/CONVENTIONS.md` for where `.k` and `.gkapl` are used.
-  Load optional modules explicitly with `⎕loadlib 'dfns'` (includes
-  display/displays/displayr), `'gkapldb'`, `'sql'`, `'lib'` (all optional
-  modules) or `'all'`; `std`/`utils`/`sys`/`builtins`/`crypto`/`re` are
-  already-loaded no-ops.  K mode: `gkapl.loadlib["gkapldb"]`.
-  Example scripts call `⎕loadlib` themselves.
+  Optional packages live in `lib/<name>/<name>.gkapl` and load explicitly;
+  a sibling `<name>.k` backend auto-loads after the `.gkapl` entry (so
+  `dfns` is pure APL while `gkapldb` and `sql` are APL+K).  Load with
+  `⎕loadlib 'dfns'` (includes display/displays/displayr), `'gkapldb'`,
+  `'sql'`, `'lib'` (all optional packages) or `'all'`;
+  `std`/`utils`/`sys`/`builtins`/`crypto`/`re` are already-loaded no-ops.
+  K mode: `gkapl.loadlib["gkapldb"]`.  Example scripts call `⎕loadlib`
+  themselves.
 - **Embedding and paths**: `\l /path/to/gkapl/load.k` can be loaded at any
   time from another K process (repeated loads are no-ops and preserve APL
   state); run other scripts with `gkapl.runfile[path]` or
   `⎕runfile 'path'`.  Loader roots and lib search paths derive from
   `load.k`'s own path (independent of directory name/CWD); custom libs are
-  searched in current script dir, CWD, `lib/`, then `GKAPLPATH` (colon
-  separated); script/workspace relative paths resolve against the current
-  script directory first, then CWD.  Startup is ~15-20 ms; `'all'` adds the
+  searched in current script dir (skipping the running script itself), CWD,
+  `lib/`, then `GKAPLPATH` (colon separated), trying
+  `<dir>/<name>/<name>.gkapl` then `<dir>/<name>.gkapl`; script/workspace
+  relative paths resolve against the current script directory first, then
+  CWD.  Startup is ~15-20 ms; `'all'` adds the
   lib load cost.  See `docs/GK.md` for gk runtime quirks.
 - Requires `gk`; locate via `../gk/gk`, `gk` on `PATH`, or `GK=/path/to/gk`.
 
@@ -142,8 +147,8 @@ Important details for agents:
   `examples/gkapl/ipcdb_client.gkapl` and `docs/SPEC.md` §9.1.
 - **Native assert (`std/assert.k`, loaded by default):** J-style `⎕assert`
   (`⎕assert cond`, `'msg' ⎕assert cond`, fails if any element is 0).
-- **Database core (`lib/gkapldb.k`, `apl/lib/gkapldb.gkapl`, load with
-  `⎕loadlib 'gkapldb'`):** tables are gk dictionaries of column vectors;
+- **Database core (`lib/gkapldb/gkapldb.gkapl` + auto-loaded `gkapldb.k`,
+  load with `⎕loadlib 'gkapldb'`):** tables are gk dictionaries of column vectors;
   code lives in namespace `.k.gkapldb` with `snake_case` APL wrappers
   `gdb_*`: `gdb_get`/`gdb_set`/
   `gdb_rm`/`gdb_tabs`, table constructors `gdb_mk`/`gdb_mkty`/`gdb_empty`,
@@ -167,7 +172,8 @@ Important details for agents:
   hidden `zzmeta` slot, reported by `gdb_meta`, and preserved through
   sel/upd/ins/joins/xcols/save/load/partition; typed upd/ins convert ISO
   strings to epoch values at ingestion, so query paths stay on i64.
-- **SQL infrastructure (`lib/sql.k`, load with `⎕loadlib 'sql'`):** exposes `⎕sql`,
+- **SQL package (`lib/sql/sql.gkapl` + auto-loaded `sql.k`, load with
+  `⎕loadlib 'sql'`):** exposes `⎕sql`,
   `⎕sqlsave`, `⎕sqlload`, `⎕sqlpart`, `⎕sqltabs`.  Supports
   create/drop/insert/update/delete/select, where/group by/having/order
   by/limit/distinct, comma/inner/left/right joins, aggregates,
@@ -189,11 +195,12 @@ Important details for agents:
   supported** (`⎕IO←0` and any `⎕IO` assignment are syntax errors; a bare
   read returns 0).  `⎕←`, `⎕`/`⍎`, `⎕TS`, `⎕AI`,
   `⎕FRDCI` (gk-only file size + gk clock minimal compatibility),
-  `⎕re`/`⎕regex` are available by default; `apl/lib/gkapldb.gkapl` and SQL
-  exposures are available after `⎕loadlib`; most classic `⎕` system functions are not.  Classic dfns utilities
+  `⎕re`/`⎕regex` are available by default; `lib/gkapldb/gkapldb.gkapl` and
+  the SQL package are available after `⎕loadlib`; most classic `⎕` system
+  functions are not.  Classic dfns utilities
   (`birthday`, `days`, `date`, `easter`, `timestamp`, `cal`, `compidn`,
-  `cmpx`, `display`, `displays`, `displayr`) live in `apl/lib/dfns.gkapl`
-  (load with `⎕loadlib 'dfns'`).  See `docs/SPEC.md`
+  `cmpx`, `display`, `displays`, `displayr`) live in
+  `lib/dfns/dfns.gkapl` (load with `⎕loadlib 'dfns'`).  See `docs/SPEC.md`
   §12 for the full list.
 
 ## 3. Language quick card
@@ -202,7 +209,7 @@ Important details for agents:
 ⍝ comment                    ⋄ / newline = statement separator
 x←1 2 3                      ⍝ assignment (quiet)
 x[0]  x[0 2]  x[2]←99        ⍝ indexing, indexed assignment (origin 0; no ⎕IO)
-⎕loadlib 'all'               ⍝ optional modules (sys/dfns/re/sql/gkapldb/...)
+⎕loadlib 'all'               ⍝ optional packages (dfns/gkapldb/sql)
 )save session                ⍝ write session.gkws (binary); )load session restores
 2 3⍴⍳6                       ⍝ shape 2 3, values 0..5 row-major
 +/⍳5   +\⍳5   +⌿m   +/[1]m   ⍝ reduce/scan/axis (always 0-based)

@@ -1,0 +1,3 @@
+⍝ sql package — SQL engine is implemented in the paired sql.k backend.
+⍝ Public APL system functions (loaded automatically with this package):
+⍝   ⎕sql  ⎕sqlsave  ⎕sqlload  ⎕sqlpart  ⎕sqltabs

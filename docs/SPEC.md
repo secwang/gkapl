@@ -26,11 +26,12 @@ supported subset; divergences from GNU APL / Dyalog APL are listed at the end.
 - **Standard library vs optional lib modules**: `load.k` loads `std/` by
   default (kernel `tab`/`lex`/`prim`/`gk`/`assert`/`ops`/`comp`/`run`/`ws`,
   script engine `script.k`, and default system layers `builtins`/`crypto`/
-  `re`/`sys`).  Optional modules (`dfns`, `gkapldb`, `sql`) live in `lib/`/
-  `apl/lib/` and are loaded explicitly with `⎕loadlib 'name'` (or
-  `gkapl.loadlib` in K mode; `'lib'`/`'all'` loads every optional module;
-  `'std'`/`'utils'`/`'sys'`/`'builtins'`/`'crypto'`/`'re'` are already-loaded
-  no-ops).  `load.k` is idempotent and
+  `re`/`sys`).  Optional packages (`dfns`, `gkapldb`, `sql`) live in
+  `lib/<name>/<name>.gkapl` and are loaded explicitly with `⎕loadlib 'name'`
+  (or `gkapl.loadlib` in K mode; `'lib'`/`'all'` loads every optional
+  package; `'std'`/`'utils'`/`'sys'`/`'builtins'`/`'crypto'`/`'re'` are
+  already-loaded no-ops).  A sibling `<name>.k` backend, when present, loads
+  automatically after the APL entry.  `load.k` is idempotent and
   can be loaded from another K process at any time to run `.gkapl` scripts
   via `gkapl.runfile` / `⎕runfile`.
 - **K mode** (toggled from the REPL) evaluates K in the root `.k` namespace
@@ -389,7 +390,7 @@ Quad names resolve case-insensitively and are written in lowercase APL style.
   `[abc]`/`[^a-z]` classes, escapes `\d \D \w \W \s \S \n \t \r`,
   groups `(...)`, alternation `|`, and quantifiers `* + ? {m} {m,} {m,n}`
   (use `.*pat.*` for substring search).
-- Classic dfns utilities (`apl/lib/dfns.gkapl`, load with `⎕loadlib 'dfns'`): `birthday`, `days`,
+- Classic dfns utilities (`lib/dfns/dfns.gkapl`, load with `⎕loadlib 'dfns'`): `birthday`, `days`,
   `date`, `easter`, `timestamp`, `cal`, `compidn`, `cmpx`, `display`,
   `displays`, `displayr` (0-based; `cal` renders month/year cards, `cmpx`
   supports raw/cpu/cols/secs options; the display utilities return
@@ -420,9 +421,10 @@ Quad names resolve case-insensitively and are written in lowercase APL style.
 
 ### 9.2 Database core (`gkapldb`) and SQL example
 
-The database core lives in its own gk namespace `.k.gkapldb` (`lib/gkapldb.k`);
-load it with `⎕loadlib 'gkapldb'`.  `apl/lib/gkapldb.gkapl` provides
-`snake_case` APL wrappers prefixed
+The database core lives in its own gk namespace `.k.gkapldb`.  The `gkapldb`
+package has the APL entry `lib/gkapldb/gkapldb.gkapl` and the auto-loaded K
+backend `lib/gkapldb/gkapldb.k`; load it with `⎕loadlib 'gkapldb'`.  The
+`.gkapl` entry provides `snake_case` APL wrappers prefixed
 `gdb_`.  Tables are ordinary gk dictionaries mapping column-name symbols to
 typed column vectors (i64, f64, symbol).  Identifiers are encoded to valid gk
 dict keys (`X<hex>` for characters such as `_`); output keys use the same
@@ -489,8 +491,9 @@ string parsing/formating runs at ingestion/display boundaries, and typed
 columns keep queries entirely on i64 values.  A distinct time atom type
 would require a gk core change.
 
-**SQL front end**: `lib/sql.k` is optional source infrastructure; load it
-with `⎕loadlib 'sql'` (which also loads `sys`).  It exposes quad functions
+**SQL front end**: the optional `sql` package consists of
+`lib/sql/sql.gkapl` (entry) and `lib/sql/sql.k` (auto-loaded K backend);
+load it with `⎕loadlib 'sql'` (which also loads `sys`).  It exposes quad functions
 `⎕sql`, `⎕sqlsave`, `⎕sqlload`, `⎕sqlpart`, `⎕sqltabs`.  `examples/` is split
 into `gkapl/` demos, `k/` benchmarks/test harnesses and `data/` assets.  Run
 from the repository root:
@@ -553,7 +556,7 @@ with `file:line: ` so the failing APL source location is visible.
   arrays print one item per line (e.g. `(1 2)(3 4 5)` prints `1 2` then
   `3 4 5`), while equal-shape nested items print via the normal row
   formatter.  The optional utilities
-  `display`, `displays`, and `displayr` in `apl/lib/dfns.gkapl` (loaded by
+  `display`, `displays`, and `displayr` in `lib/dfns/dfns.gkapl` (loaded by
   `⎕loadlib 'dfns'`) provide Unicode
   boxed views with type/axis markers; they return newline-separated UTF-8
   strings (gk strings are byte vectors, so a rectangular character matrix
@@ -585,8 +588,9 @@ with `file:line: ` so the failing APL source location is visible.
 7. **System**: classic `⎕` family mostly absent; **index origin is always
    0 following gk and `⎕IO` is not supported** (`⎕IO←0` and all `⎕IO`
    assignments are syntax errors; a bare read returns 0), while optional
-   default `std/sys.k` exposes lowercase system functions; `apl/lib/gkapldb.gkapl`
-   and `lib/sql.k` expose database/SQL quad functions after `⎕loadlib` (§9.1–§9.2).
+   default `std/sys.k` exposes lowercase system functions;
+   `lib/gkapldb/gkapldb.gkapl` and `lib/sql/sql.gkapl` (with their K
+   backends) expose database/SQL quad functions after `⎕loadlib` (§9.1–§9.2).
 8. **Display**: no APL box-drawing/column alignment; `⎕PP` ignored; division
    by zero yields gk infinities.
 
@@ -649,7 +653,7 @@ Classic APL session workspaces are saved/loaded with `)save` and `)load`
   global assignment source map used to rebuild trains/closures in the
   `gkapl` namespace.  Existing APL globals are cleared first, matching
   classic APL `)LOAD` workspace replacement.  K-mode variables and optional
-  `lib/` K files are separate; reload modules with `⎕loadlib` when the
+  `lib/` packages are separate; reload packages with `⎕loadlib` when the
   restored functions depend on them.
 
 - Workspaces are binary (`1:`); they are not JSON/text.  Saved state includes

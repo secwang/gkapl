@@ -129,8 +129,15 @@ libraries:
   (`tab.k`, `lex.k`, `prim.k`, `gk.k`, `assert.k`, `ops.k`, `comp.k`,
   `run.k`, `ws.k`), script engine (`script.k`), and the default system
   layers `builtins.k`, `crypto.k`, `re.k`, `sys.k`.
-- `lib/` — **not loaded by default**: optional modules loaded explicitly:
-  `dfns` (loads `apl/lib/dfns.gkapl`), `gkapldb`, `sql`, plus user libraries.
+- `lib/` — **not loaded by default**: optional APL packages loaded
+  explicitly: `dfns` (`lib/dfns/dfns.gkapl`, pure APL), `gkapldb`
+  (`lib/gkapldb/gkapldb.gkapl` + auto-loaded `gkapldb.k`), `sql`
+  (`lib/sql/sql.gkapl` + auto-loaded `sql.k`), plus user packages.
+
+Every library is loaded through its APL package entry: `lib/<name>/<name>.gkapl`
+(or a single `<name>.gkapl`).  If a sibling `<name>.k` exists beside it, the
+loader runs the K backend automatically after the APL entry, so packages can
+be pure APL or APL+K while callers always use `⎕loadlib 'name'`.
 
 ```apl
 ⍝ std/ is already loaded (builtins, crypto, sys, re, assert).
@@ -144,7 +151,7 @@ libraries:
 `std`, `utils`, `sys`, `builtins`, `crypto` and `re` are already loaded and
 are compatibility no-ops for `⎕loadlib`.  In K mode the same loader is
 `gkapl.loadlib["gkapldb"]` (or `.k.gkapl.loadlib`).  Example scripts call
-`⎕loadlib` themselves when they use optional modules.
+`⎕loadlib` themselves when they use optional packages.
 
 ### Loading paths and embedding
 
@@ -162,10 +169,14 @@ are compatibility no-ops for `⎕loadlib`.  In K mode the same loader is
   first (when inside a script), then the working directory.  For saving
   with a relative path, the current script directory is used when inside a
   script, otherwise the working directory.
-- Custom libraries load with `⎕loadlib 'name'` / `gkapl.loadlib["name"]`
-  (`.k` or `.gkapl` files) by searching: the current script directory,
-  working directory, `lib/`, then colon-separated directories from
-  `GKAPLPATH`.  Absolute paths are used directly; names may omit the suffix.
+- Custom packages load with `⎕loadlib 'name'` / `gkapl.loadlib["name"]`.
+  Resolution looks in the current script directory (skipping the currently
+  running script itself), working directory, `lib/`, then colon-separated
+  `GKAPLPATH` directories, trying `<dir>/<name>/<name>.gkapl` first and then
+  `<dir>/<name>.gkapl`.  A `<name>` ending in `.gkapl` is treated as an
+  explicit absolute or script/CWD-relative file path.  The sibling
+  `<base>.k` backend, when present, loads automatically after the `.gkapl`
+  entry.
 
 ## Usage and REPL behaviour
 
@@ -223,13 +234,13 @@ See [`docs/SPEC.md`](docs/SPEC.md) for the complete language reference and
 Tables are ordinary gk dictionaries mapping column names to typed column
 vectors.  The database module is split into its own namespace and APL layer:
 
-- `lib/gkapldb.k` — pure-K core in the `.k.gkapldb` namespace (load with
-  `⎕loadlib 'gkapldb'`): table registry,
+- `lib/gkapldb/gkapldb.k` — pure-K core in the `.k.gkapldb` namespace,
+  auto-loaded with the package: table registry,
   functional query/update/insert/delete, joins, sorting, metadata,
   persistence and partitioning.  Expressions are **functions** over a table
   dictionary (K lambdas in K, dfns in APL with `⍵['col']` indexing).
-- `apl/lib/gkapldb.gkapl` — APL-facing `snake_case` wrappers (loaded by the
-  `gkapldb` module):
+- `lib/gkapldb/gkapldb.gkapl` — APL-facing `snake_case` wrappers (the
+  package entry for `⎕loadlib 'gkapldb'`):
   `gdb_tabs`, `gdb_get`, `gdb_set`, `gdb_rm`, `gdb_save`, `gdb_load`,
   `gdb_mk`/`gdb_mkty`/`gdb_empty` (APL table constructors),
   `gdb_part`, `gdb_sel`, `gdb_exec`, `gdb_upd`, `gdb_dlt`, `gdb_ins`,
@@ -246,7 +257,8 @@ u←{⍵['qty']>15} gdb_where t
 r←t gdb_sel (⍬ ⍬ ('s' 'qty'))
 ```
 
-The standard SQL front end lives in `lib/sql.k` (load with `⎕loadlib 'sql'`;
+The standard SQL front end is the `sql` package: `lib/sql/sql.gkapl` is the
+entry and `lib/sql/sql.k` is the auto-loaded K backend (`⎕loadlib 'sql'`;
 `sys` is already loaded; `⎕sql`, `⎕sqlsave`, `⎕sqlload`, `⎕sqlpart`,
 `⎕sqltabs` become available); `examples/` is split into `data/`, `gkapl/` and `k/`:
 
@@ -368,13 +380,13 @@ std/               K kernel (always loaded by default):
   re.k             pure-K regex NFA matcher exposed as ⎕re / ⎕regex
   sys.k            APL-callable system exposure (files, shell, curl HTTP/WS,
                    timer, IPC, JSON, CSV, time/⎕TS/⎕AI/⎕FRDCI, crypto, ⎕w)
-apl/               APL user libraries (pure APL, no K implementation):
-  lib/dfns.gkapl   classic Dyalog dfns: birthday, days, date, easter,
-                   timestamp, cal, compidn, cmpx, display/displays/displayr
-  lib/gkapldb.gkapl  APL-facing gkapldb layer (snake_case gdb_*)
-lib/               optional K backends (manual ⎕loadlib, not loaded by default):
-  gkapldb.k        pure-K database core in namespace .k.gkapldb
-  sql.k            SQL infrastructure: ⎕sql/⎕sqlsave/⎕sqlload/⎕sqlpart/⎕sqltabs
+lib/               optional APL packages (manual ⎕loadlib, not loaded by default):
+  dfns/dfns.gkapl        classic Dyalog dfns: birthday, days, date, easter,
+                         timestamp, cal, compidn, cmpx, display/displays/displayr
+  gkapldb/gkapldb.gkapl  APL-facing gkapldb layer (snake_case gdb_*)
+  gkapldb/gkapldb.k      pure-K database core in namespace .k.gkapldb
+  sql/sql.gkapl          SQL package entry (public ⎕sql API)
+  sql/sql.k              SQL infrastructure: ⎕sql/⎕sqlsave/⎕sqlload/⎕sqlpart/⎕sqltabs
 t/run_tests        sh shim: core tests + shell checks
 t/run_tests.k      K test runner (whitespace-collapsing comparison)
 t/cases.k          core compatibility cases (156)
@@ -501,8 +513,8 @@ Implemented and covered by the core K test suite (291 core cases):
   unparenthesised inline trains, parenthesised and assigned trains, trains
   mixed with dfns/operators;
 - rectangular `⌹` least-squares / pseudo-inverse and scalar/vector solve;
-- optional APL module (load with `⎕loadlib 'dfns'`): classic dfns utilities
-  in `apl/lib/dfns.gkapl` (`birthday`, `days`, `date`, `easter`, `timestamp`, `cal`,
+- optional APL package (load with `⎕loadlib 'dfns'`): classic dfns utilities
+  in `lib/dfns/dfns.gkapl` (`birthday`, `days`, `date`, `easter`, `timestamp`, `cal`,
   `compidn`, `cmpx`, and boxed display `display`, `displays`, `displayr`);
 - default `std/` exposures: core gk bridge `std/gk.k` (`⎕0`–`⎕6`/`⎕8`,
   `⎕gk`); `std/sys.k` (`⎕TS`, `⎕AI`, `⎕FRDCI`, file/shell/HTTP/WebSocket/JSON/
@@ -511,22 +523,22 @@ Implemented and covered by the core K test suite (291 core cases):
   `.k.crypto`); `std/re.k` (`⎕re`/`⎕regex` NFA regex);
 - REPL mode toggle between APL and K (gk), blank-line tolerant, file/pipe
   execution;
-- optional `lib/` modules: the gkapldb functional database core (`gkapldb.k`,
-  `apl/lib/gkapldb.gkapl`, namespace `.k.gkapldb`) with
+- optional `lib/` packages: the gkapldb functional database core
+  (`lib/gkapldb/gkapldb.gkapl` + `gkapldb.k`, namespace `.k.gkapldb`) with
   joins/grouping/persistence/partitions and emulated q-style date/time/
-  timestamp helpers, and the SQL infrastructure (`lib/sql.k`).
+  timestamp helpers, and the SQL package (`lib/sql/sql.gkapl` + `sql.k`).
 
 Not implemented (some return `NYI` or `DOMAIN ERROR`):
 
 - complex arithmetic, bignum/rational exact arithmetic;
 - full nested-array/box semantics and built-in APL box-drawing `⎕←`
   display (boxed `display`/`displays`/`displayr` utilities live in
-  `dfns.gkapl` and return UTF-8 newline-separated box strings);
+  `lib/dfns/dfns.gkapl` and return UTF-8 newline-separated box strings);
 - **`⎕IO` support**: index origin is always 0 following gk; `⎕IO←0` and
   any other `⎕IO` setting are unsupported (bare `⎕IO` read returns 0);
 - tradfns, namespaces, most classic `⎕` system functions
   (`⎕FIO`, `⎕CR`, `⎕FX`, …) — `⎕←`, `⎕`/`⍎`, `⎕TS`, `⎕AI`, `⎕FRDCI`
-  and the lowercase exposure in §9.1 / `gkapldb.gkapl` and the SQL example
+  and the lowercase exposure in §9.1 / `lib/gkapldb/gkapldb.gkapl` and the SQL package
   (`⎕sql`, file/shell/JSON/CSV/crypto/...) are wired;
 - GNU APL's 1-element `⊤`/`⊥` edge cases, collating-sequence grade, etc.;
 - exact APL display alignment / `⎕PP` precision control;

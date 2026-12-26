@@ -2,8 +2,9 @@
 
 GK is the K3-style interpreter underneath gkapl.  gkapl runs APL on top of
 gk and calls gk primitives directly, so this guide collects gk behavior that
-matters when writing K infrastructure (`std/crypto.k`, `lib/gkapldb.k`,
-`lib/sql.k`, `std/sys.k`, `apl/lib/dfns.gkapl`, loaders) and debugging gkapl internals.
+matters when writing K infrastructure (`std/crypto.k`, `lib/gkapldb/gkapldb.k`,
+`lib/sql/sql.k`, `std/sys.k`, `lib/dfns/dfns.gkapl`, loaders) and debugging
+gkapl internals.
 
 ## Basics
 
@@ -128,16 +129,20 @@ matters when writing K infrastructure (`std/crypto.k`, `lib/gkapldb.k`,
   `q` as `qq`.  dfn-local assignments compile to gk lambda locals
   (`Vname:` inside the dfn lambda), so they are fresh per call and do not
   leak to APL globals.
-- `load.k` loads the standard library `std/` by default; optional modules
-  in `lib/` are loaded manually via `⎕loadlib 'name'` / `gkapl.loadlib`
-  (`'lib'`/`'all'` loads all optional modules).  Namespace-specific modules
-  (`crypto` -> `.k.crypto`, `gkapldb` -> `.k.gkapldb`) use namespace-local
-  loaders, and lib K files use top-level `::` definitions so loading from
-  APL/loader function frames persists globally.  The loader restores
+- `load.k` loads the standard library `std/` by default; optional APL
+  packages in `lib/<name>/<name>.gkapl` are loaded manually via
+  `⎕loadlib 'name'` / `gkapl.loadlib` (`'lib'`/`'all'` loads all optional
+  packages).  A sibling `<name>.k` backend loads automatically after the APL
+  entry.  Namespace-specific backends (`crypto` -> `.k.crypto`, `gkapldb` ->
+  `.k.gkapldb`) use namespace-local loader stubs (`libk`), and K backends use
+  top-level `::` definitions so loading from APL/loader function frames
+  persists globally; avoid `\d` directives inside K backends because
+  dot-eval in a function breaks namespace capture.  The loader restores
   `\d .k.gkapl` as needed.
 - The loader root is derived from `load.k`'s `.z.filepath`; `std/` and
   `lib/` are relative to it, so `GKPATH` and the directory name are not
-  required.  Custom lib search uses current script dir, CWD, `lib/`, then
-  `GKAPLPATH`.  `load.k` is idempotent (repeat loads are no-ops preserving
+  required.  Custom package search uses current script dir (skipping the
+  running script itself), CWD, `lib/`, then `GKAPLPATH`, trying
+  `<dir>/<name>/<name>.gkapl` then `<dir>/<name>.gkapl`.  `load.k` is idempotent (repeat loads are no-ops preserving
   state) and exposes `runfile`/`⎕runfile`; script-relative paths resolve
   against the current script directory first, then CWD.
