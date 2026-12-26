@@ -1,0 +1,256 @@
+/ gkapl runtime: function values, array helpers, primitive pairs
+
+/ ---- system variables ----
+sIO:1
+sCT:1e-14
+sPP:10
+sPW:120
+sML:1
+sRL:0
+emp:0#0j
+
+/ ---- function values: pair (monadic; dyadic) of gk verbs ----
+isfn:{[v] $[((4:v)=0); $[((#v)=2)|((#v)=4); (((4:(v@0))=7)&((4:(v@1))=7)); 0]; 0]}
+ap1:{[f;x] $[isfn f; (f@0)[x]; '"VALUE ERROR"]}
+ap2:{[f;x;y] $[isfn f; (f@1)[x;y]; '"VALUE ERROR"]}
+fnv:{[v] $[isfn v; v; '"VALUE ERROR"]}
+monoerr:{[x] '"VALENCE ERROR"}
+nopair:(monoerr;monoerr)
+nyi:{[x] '"NYI"}
+nyi2:{[x;y] '"NYI"}
+
+/ ---- name mangling & source formatting ----
+men:{[nm] bs:ic nm; o:"v"; i:0; n:#bs; while[i<n; b:bs@i; $[(b=113); o:o,"qq"; ((b>47)&b<58)|((b>64)&b<91)|((b>96)&b<123); o:o,ci b; o:o,"q",hb ,ci b]; i+:1]; o}
+mqn:{[nm] "s",nm}
+escs:{[s] bs:ic s; o:""; i:0; n:#bs; while[i<n; b:bs@i; $[b=34; o:o,"\\\""; b=92; o:o,"\\\\"; b=10; o:o,"\\n"; b=9; o:o,"\\t"; (b>31)&b<127; o:o,ci b; b>127; o:o,ci b; o:o,"\\",hb ,ci b]; i+:1]; "\"",o,"\""}
+nfmt:{[v] t:4:v; s:$v; $[(t=2)|(t=9); $[("." in s)|("e" in s)|("n" in s)|("i" in s); s; s,".0"]; (t=1)|(t=8); s,"j"; s]}
+
+/ ---- array helpers ----
+isat:{[x] (4:x)>0}
+shp:{[x] ^x}
+rnk:{[x] #^x}
+mo:{[f;x] $[isat x; f x; (mo[f])' x]}
+ewy:{[f;x;y] $[((#^y)=1); (f[x;])' y; (ewy[f;x;])' y]}
+ewx:{[f;x;y] $[((#^x)=1); (f[;y])' x; (ewx[f; ;y])' x]}
+ews:{[f;x;y] $[(^x)~^y; $[((#^x)=1); x f' y; (ews[f])'[x;y]]; $[((#^x)=(#^y)); '"LENGTH ERROR"; '"RANK ERROR"]]}
+ew:{[f;x;y] $[(4:x)>0; $[(4:y)>0; f[x;y]; ewy[f;x;y]]; $[(4:y)>0; ewx[f;x;y]; ews[f;x;y]]]}
+fl:{[x] $[isat x; ,x; $[((4:x)<0); x; ,/fl' x]]}
+strand:{[xs] $[1=#xs; xs@0; mksts xs]}
+mksts:{[xs] n:#xs; l:kv(n#0); i:0; while[i<n; l[i]:xs@i; i+:1]; l}
+normsh:{[sh] $[(4:sh)>0; ,sh; sh]}
+cyc:{[n;v] $[n=0; 0#0j; n#v]}
+fillof:{[x] t:4:x; $[(t=-3);" "; (t=-4);`; ((t=-2)|(t=2));0.0; ((t=-8)|(t=8));0j; 0]}
+bildeep:{[s;v] $[1=#s; cyc[s@0;v]; bd2[s;v]]}
+bd2:{[s;v] h:s@0; tail:1_s; w:*/tail; sub:kv(h#0); i:0; while[i<h; sub[i]:bildeep[tail;v@(i*w)+!w]; i+:1]; sub}
+rs:{[sh;x] s:normsh sh; n:*/s; r:0#0j; if[n>0; v:fl x; if[(#v)=0; v:,fillof x]; w:cyc[n;v]; if[1=#s; r:w]; if[1<#s; r:bildeep[s;w]]]; r}
+
+/ ---- atom operations ----
+sgn:{[x] $[x>0;1; $[x<0;-1;0]]}
+fact:{[x] $[x<2;1j; x*fact[x-1]]}
+resat:{[x;y] y-x*(_ (y%x))}
+lcmv:{[x;y] ew[{lcm[x;y]};x;y]}
+gcdv:{[x;y] ew[{gcd[x;y]};x;y]}
+chov:{[x;y] ew[{ $[y<x;0; (fact y)%(fact x)*fact[y-x]] };x;y]}
+
+
+/ ---- array shape / transpose / axis helpers ----
+axn:{[x] $[((#^x)=0); 1; (^x)@0]}
+prodv:{[v] $[((#v)=0); 1; */v]}
+trperm:{[x;p] r:#^x; pv:$[isat p; ,p; p]; os:^x; ns:os@pv; n:prodv ns; xf:fl x; out:kv(n#0); o:0; while[o<n; q:o; oc:kv(r#0); k:r-1; while[~(k<0); oc[k]:q!ns@k; q:q div ns@k; k-:1]; sc:kv(r#0); k:0; while[k<r; sc[pv@k]:oc@k; k+:1]; si:0; j:0; while[j<r; $[(j=(r-1)); stride:1; stride:prodv os@(j+1+!((r-1)-j))]; si+:(sc@j)*stride; j+:1]; out[o]:xf@si; o+:1]; rs[ns;out]}
+invperm:{[p] r:#p; q:kv(r#0); k:0; while[k<r; q[p@k]:k; k+:1]; q}
+axperm:{[r;ai] idx:!r; (idx@&(~(idx=ai))),ai}
+
+/ ---- take / drop on rank-2 arrays ----
+zrows:{[n;w;f] l:kv(n#0); i:0; row:w#f; while[i<n; l[i]:row; i+:1]; l}
+takerows:{[r;x;m;w;f] $[(~(r<0)); $[(~(m<r)); r#x; x,zrows[r-m;w;f]]; $[(~((r*-1)>m)); ((m+r))_x; (zrows[(r*-1)-m;w;f]),x]]}
+droprows:{[r;x;m] $[(~(r<0)); $[(~(r<m)); kv 0#0; r_x]; $[~((r*-1)<m); kv 0#0; ((m+r))#x]]}
+tk2m:{[r;c;x] m:axn x; w:((^x)@1); f:fillof x; rr:takerows[r;x;m;w;f]; out:kv 0#0; i:0; while[i<#rr; out:out,,take1[c;rr@i]; i+:1]; out}
+dr2m:{[r;c;x] m:axn x; rr:droprows[r;x;m]; out:kv 0#0; i:0; while[i<#rr; out:out,,drop1[c;rr@i]; i+:1]; out}
+take2m:{[a;x] aw:$[isat a; ,a; a]; $[((#aw)=1); take1[aw@0;x]; $[((#aw)=2); tk2m[aw@0;aw@1;x]; '"LENGTH ERROR"]]}
+drop2m:{[a;x] aw:$[isat a; ,a; a]; $[((#aw)=1); drop1[aw@0;x]; $[((#aw)=2); dr2m[aw@0;aw@1;x]; '"LENGTH ERROR"]]}
+
+/ ---- reverse / rotate ----
+rotlast2:{[a;x] $[(isat a)&((#^x)=1); rot1[x;a]; $[(isat a); ({rotlast2[a;x]})' x; nyi2[a;x]]]}
+revaxm:{[ax;x] r:rnk x; out:x; if[r<2; out:revlast[x]]; if[~(r<2); ai:ax-sIO; if[ai=(r-1); out:revlast[x]]; if[~(ai=(r-1)); p:axperm[r;ai]; y:trperm[x;p]; y:revlast[y]; out:trperm[y;invperm[p]]]]; out}
+rotaxd:{[ax;a;x] r:rnk x; out:nul; if[r<2; out:rotlast2[a;x]]; if[~(r<2); ai:ax-sIO; if[ai=(r-1); out:rotlast2[a;x]]; if[~(ai=(r-1)); p:axperm[r;ai]; y:trperm[x;p]; y:rotlast2[a;y]; out:trperm[y;invperm[p]]]]; out}
+trans:{[x] r:rnk x; $[(r<2); x; trperm[x;(r-1)-!r]]}
+trans2:{[a;x] pv:$[isat a; ,a; a]; p:pv-sIO; $[((#p)=(rnk x)); trperm[x;p]; '"LENGTH ERROR"]}
+revfirst:{[x] $[isat x; x; |x]}
+
+
+circat:{[c;x] $[(c=0); sqrt[1-x*x]; $[(c=1); sin[x]; $[(c=2); cos[x]; $[(c=3); tan[x]; $[(c=5); sinh[x]; $[(c=6); cosh[x]; $[(c=7); tanh[x]; $[(c=(-1)); asin[x]; $[(c=(-2)); acos[x]; $[(c=(-3)); atan[x]; $[(c=(-5)); asinh[x]; $[(c=(-6)); acosh[x]; $[(c=(-7)); atanh[x]; nyi2[c;x]]]]]]]]]]]]]]}
+pick2:{[a;x] pv:$[isat a; ,a; a]; v:x; k:0; n:#pv; while[k<n; idx:pv@k; j:idx-sIO; if[isat v; '"INDEX ERROR"']; cnt:axn v; if[(j<0)|(~(j<cnt)); '"INDEX ERROR"']; v:v@j; k+:1]; v}
+encl:{[a;x] v:x; n:#a; r:kv(n#0); i:n-1; q:v; while[~(i<0); r[i]:q!a@i; q:q div a@i; i-:1]; prv r}
+
+/ ---- primitive pairs ----
+fasn:{[x] x}
+sgnv:{[x] mo[sgn;x]}
+factv:{[x] mo[fact;x]}
+resv:{[x;y] ew[resat;x;y]}
+mx:{[x;y] ew[{x|y};x;y]}
+mn:{[x;y] ew[{x&y};x;y]}
+add2:{[x;y] x+y}
+mul2:{[x;y] x*y}
+div2:{[x;y] x%y}
+le:{[x;y] ew[{(x<y)|(x=y)};x;y]}
+ge:{[x;y] ew[{(x>y)|(x=y)};x;y]}
+neq:{[x;y] ew[{(x>y)|(x<y)};x;y]}
+lt2:{[x;y] x<y}
+gt2:{[x;y] x>y}
+eq2:{[x;y] x=y}
+nand2:{[x;y] 1-(x&y)}
+nor2:{[x;y] 1-(x|y)}
+
+
+/ match / tally
+depth:{[x] $[isat x; 0; 1+(|/depth' x)]}
+tally:{[x] $[isat x; 1; (^x)@0]}
+
+/ rho
+shp0:{[x] ^x}
+rho2:{[a;x] rs[a;x]}
+
+/ iota / index of
+iota1:{[x] $[(isat x)&(~(x<0)); sIO+!x; nyi x]}
+iota2:{[x;y] sIO+(x?/y)}
+
+/ comma / catenate
+ravel:{[x] fl x}
+cat2:{[x;y] $[(isat x)&(isat y); x,y; $[isat x; x,y; $[isat y; x,y; x,y]]]}
+
+/ reverse / rotate (last axis) and first-axis variants
+revlast:{[x] $[((#^x)<2); |x; (revlast') x]}
+revfirst:{[x] $[isat x; x; |x]}
+rotate2:{[a;x] $[(isat a)&(1=#^x); rot1[x;a]; nyi2[a;x]]}
+rot1:{[x;a] n:#x; $[n=0; x; k:a-(n*_ (a%n)); x@((k+!n)!n)]}
+
+/ take / drop (rank 1)
+take1:{[a;x] n:a; f:fillof x; m:#x; $[(~(n<0)); tkp[x;n;m;f]; tkm[x;-n;m;f]]}
+tkp:{[x;n;m;f] $[(n<m); (n#x); (n=m); x; x,((n-m)#f)]}
+tkm:{[x;n;m;f] $[(n<m); (m-n)_x; (n=m); x; ((n-m)#f),x]}
+drop1:{[a;x] n:#x; $[~(a<0); $[a>n; 0#0j; a_x]; $[(-a)>n; 0#0j; (n+a)#x]]}
+first1:{[x] $[isat x; x; x@0]}
+take2:{[a;x] $[(1=#^x); take1[a;x]; nyi2[a;x]]}
+drop2:{[a;x] $[(1=#^x); drop1[a;x]; nyi2[a;x]]}
+
+/ transpose
+
+/ grade
+
+/ enclose / disclose / pick
+box:{[x] ,x}
+
+/ unique / set ops
+hasit:{[it;y] yy:$[isat y; ,y; y]; n:#yy; r:0; i:0; while[i<n; if[it~yy@i; r:1; i:n]; i+:1]; r}
+nubmask:{[x] n:#x; l:kv 0#0; i:0; while[i<n; hit:0; j:0; while[j<i; if[(x@j)~x@i; hit:1; j:i]; j+:1]; l:l,,$[hit;0;1]; i+:1]; prv l}
+uniq:{[x] n:#x; l:kv 0#0; i:0; while[i<n; if[~hasit[x@i;l]; l:l,,x@i]; i+:1]; $[(isat x)|((4:x)<0); prv l; l]}
+union2:{[x;y] uniq[x,y]}
+inter2:{[x;y] n:#x; l:kv 0#0; i:0; while[i<n; if[hasit[x@i;y]; l:l,,x@i]; i+:1]; $[(isat x)|((4:x)<0); prv l; l]}
+without2:{[x;y] n:#x; l:kv 0#0; i:0; while[i<n; if[~hasit[x@i;y]; l:l,,x@i]; i+:1]; $[(isat x)|((4:x)<0); prv l; l]}
+
+/ where / interval
+where1:{[x] sIO+&x}
+
+/ membership / find
+enlist1:{[x] fl x}
+member2:{[x;y] n:#x; r:kv(n#0); i:0; while[i<n; r[i]:hasit[x@i;y]; i+:1]; prv r}
+find2:{[x;y] nyi2[x;y]}
+
+/ encode / decode
+decode2:{[a;x] v:x; r:0; i:0; n:#v; while[i<n; r:(r*a)+v@i; i+:1]; r}
+encode2:{[a;x] $[isat a; x!a; encl[a;x]]}
+
+/ format / execute
+fmt:{[x] 5:x}
+
+/ domino, index, pick
+
+/ power, log, circle, roll
+
+/ left / right
+
+/ display
+disp:{[x] ("/dev/stdout") 6: (5:x),"\n"; nul}
+circ2v:{[x;y] ew[circat;x;y]}
+roll1:{[x] $[isat x; $[x=0; (1?0)@0; sIO+((1?x)@0)]; nyi x]}
+roll2:{[x;y] $[(isat x)&(isat y); sIO+(x?-y); nyi2[x;y]]}
+find2:{[x;y] nx:#x; ny:#y; r:kv(ny#0); if[nx>0; i:0; while[~((i+nx)>ny); if[x~y@(i+!nx); r[i]:1]; i+:1]]; prv r}
+interval2:{[x;y] ny:#y; r:kv(ny#0); i:0; while[i<ny; vi:y@i; c:0; j:0; while[j<#x; if[~(vi<(x@j)); c+:1]; j+:1]; r[i]:c; i+:1]; prv r}
+dom1:{[x] $[isat x; %x; $[((#^x)=2); inv x; nyi x]]}
+dom2:{[x;y] $[isat x; y%x; ap2[opinner[fplus;ftimes];dom1 x;y]]}
+execstr:{[s] ts:lex s; c:mctx[1;.()]; r:pe[ts;c]; $[(#(r@1))=0; . (r@0); '"SYNTAX ERROR"]}
+index2:{[a;x] pick2[a;x]}
+lam2:{[x;y] $[((rnk x)<2)&((rnk y)<2); x,y; $[(((#^x)=2)&((#^y)=2)&((((^x)@1)=((^y)@1)))); x,y; nyi2[x;y]]]}
+/ ---- pair table ----
+fplus:(fasn;add2)
+fminus:(-;-)
+ftimes:(sgnv;mul2)
+fdivide:(%;div2)
+fceil:(ceil;mx)
+ffloor:(floor;mn)
+fabs:(abs;resv)
+fbinom:(factv;chov)
+fand:(monoerr;lcmv)
+for:(monoerr;gcdv)
+fnand:(monoerr;nand2)
+fnor:(monoerr;nor2)
+flt:(monoerr;lt2)
+fle:(monoerr;le)
+feq:(monoerr;eq2)
+fge:(monoerr;ge)
+fgt:(monoerr;gt2)
+fneq:(nubmask;neq)
+fmatch:(depth;{x~y})
+ftally:(tally;{~(x~y)})
+frho:(shp0;rho2)
+fiota:(iota1;iota2)
+fcomma:(ravel;cat2)
+fcomma1:(fasn;lam2)
+frev:(revlast;rotate2)
+frev1:(revfirst;rotate2)
+ftake:(first1;take2)
+fdrop:(monoerr;drop2)
+ftrans:(trans;nyi2)
+fgrade:({[x] sIO+<x};nyi2)
+fgraded:({[x] sIO+>x};nyi2)
+fbox:(box;nyi2)
+fdisclose:(first1;pick2)
+funion:(uniq;union2)
+finter:(monoerr;inter2)
+fwithout:(monoerr;without2)
+fwhere:(where1;monoerr)
+finterval:(where1;interval2)
+fmember:(enlist1;member2)
+ffind:(monoerr;find2)
+fdecode:(monoerr;decode2)
+fencode:(monoerr;encode2)
+fformat:({[x] fmtval x};nyi2)
+fexecute:(execstr;nyi2)
+fdomino:(dom1;dom2)
+findex:(monoerr;index2)
+fpower:(monoerr;{[x;y] x^y})
+floga:({[x] mo[log;x]};{[x;y] (mo[log;y])%mo[log;x]})
+fcircle:({[x] x*3.141592653589793};circ2v)
+froll:(roll1;roll2)
+fleft:(fasn;{x})
+fright:(fasn;{y})
+fdisplay:(disp;monoerr)
+/ aliases matching glyph canonical names
+fceiling:fceil
+fless:flt
+fequal:feq
+fgreater:fgt
+fnotmatch:ftally
+ftranspose:ftrans
+fenclose:fbox
+fpick:fdisclose
+fgradeup:fgrade
+fgradedown:fgraded
+
+/ axis-capable overrides (must come after helper definitions)
+rotfirst2:{[a;x] $[isat a; rot1[x;a]; nyi2[a;x]]}
+frev:(revlast;rotlast2;revaxm;rotaxd)
+frev1:(revfirst;rotfirst2;revaxm;rotaxd)
+ftranspose:(trans;trans2;nyi2;nyi2)
+ftake:(first1;take2m;nyi2;nyi2)
+fdrop:(monoerr;drop2m;nyi2;nyi2)

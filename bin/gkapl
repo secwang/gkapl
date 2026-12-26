@@ -1,0 +1,8 @@
+#!/bin/sh
+# gkapl launcher: all logic lives in gkapl.k (K); this shim only locates gk.
+DIR=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
+GK=${GK:-$DIR/../gk/gk}
+[ -x "$GK" ] || GK=$(command -v gk) || { echo "gkapl: cannot find gk (set GK=/path/to/gk)" >&2; exit 1; }
+GKPATH=$(dirname "$DIR")${GKPATH:+:$GKPATH}
+export GKPATH
+exec "$GK" -q "$DIR/gkapl.k" -- "$@"

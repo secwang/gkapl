@@ -1,0 +1,16 @@
+/ gkapl top-level runner: lex -> parse -> compile -> eval -> print
+send:{[s] ("/dev/stdout") 6: s}
+does:{[s] . s}
+ct:{[a] pstmt[a@0;a@1]}
+lr:{[s] lex s}
+emsg:{[e] $[(e~"type");"DOMAIN ERROR"; $[(e~"length");"LENGTH ERROR"; $[(e~"rank");"RANK ERROR"; $[(e~"domain");"DOMAIN ERROR"; $[(e~"value");"VALUE ERROR"; $[(e~"parse");"SYNTAX ERROR"; $[(e~"index");"INDEX ERROR"; $[(e~"valence");"VALENCE ERROR"; $[(e~"reserved");"SYNTAX ERROR"; $[(e~"int");"DOMAIN ERROR"; $[(e~"stack");"LIMIT ERROR"; $[(e~"wsfull");"WS FULL"; e]]]]]]]]]]]]}
+fmtsc:{[x] r:nul; if[((4:x)=3); r:,x]; if[~((4:x)=3); if[x=0; r:"0"]; if[~(x=0); s:$x; r:s; if[(#s)>0; if[(ic s@0)=45; r:"¯",1_s]]]]; r}
+fmtatom:{[x] fmtsc x}
+fmtvec:{[x] $[((#x)=0); ""; joins[" ";({[v] fmtsc v})' x]]}
+fmtrow:{[r] $[((4:r)=-3); r; $[((#^r)=0); fmtsc r; joins[" ";({[v] fmtsc v})' r]]]}
+fmtr:{[x] joins["\n"; fmtrow' x]}
+fmtall:{[x] sh:^x; r:#sh; w:sh@(r-1); f:fl x; n:#f; nr:n div w; l:kv(nr#0); i:0; while[i<nr; l[i]:joins[" ";({[v] fmtsc v})' f@((i*w)+!w)]; i+:1]; joins["\n"; l]}
+fmtval:{[x] t:4:x; $[(t=6); ""; (t=7); 5:x; (t=3); ,x; (t=-3); x; (t=-4); 5:x; (((4:x)<0)|(t=1)|(t=2)|(t=8)|(t=9)); $[((#^x)=0); fmtatom x; fmtvec x]; (((4:x)=0)&((#^x)=2)); fmtr x; fmtall x]}
+run:{[s] send runstr s}
+runstr:{[s] lr0:@[lr;s;:]; $[((lr0@0)=1); (emsg lr0@1),"\n"; runs[lr0@1]]}
+runs:{[ts] stmts:splitby[ts;`diamond]; ctx:mctx[1;.()]; i:0; n:#stmts; bad:0; out:""; while[(i<n)&(~bad); st:stmts@i; if[((#st))>0; asg:0; if[assignstart[st;ctx]; asg:1]; cr:@[ct;(st;ctx);:]; if[(cr@0)=1; out:out,(emsg cr@1),"\n"; bad:1]; if[(cr@0)=0; src:cr@1; ev:@[does;src;:]; if[(ev@0)=1; out:out,(emsg ev@1),"\n"; bad:1]; if[(ev@0)=0; vres:ev@1; if[(asg=0)&(~(nul~vres)); out:out,(fmtval vres),"\n"]]]]; i+:1]; out}
