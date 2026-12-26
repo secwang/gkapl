@@ -315,7 +315,8 @@ reserved builtin from `.r` as `⎕<name>` (for example `⎕sin`, `⎕sqrt`,
   `⎕sleep ms`.
 - JSON / CSV: `⎕json text` parses JSON (gk `kj`);
   `indent ⎕json value` formats JSON (gk `jk`); `⎕csv text` parses CSV text
-  into nested rows; `delimiter ⎕csv rows` formats rows as CSV.
+  into nested rows (a character vector or a list of lines from `⎕fl` is
+  accepted); `delimiter ⎕csv rows` formats rows as CSV.
 - Timer: `interval ⎕timer fn` sets, `⎕timer ⍬` queries, `⎕timeroff ⍬`
   disables.  gk timer ticks require gk's top-level poll loop; see service
   mode below.
@@ -421,6 +422,16 @@ repository root:
   (filter/group/sort/join/fby/asof/wj timings via gk `\t`)
 - `./t/bench_compare.sh` — runs gkapldb and DuckDB (`t/duckdb_bench.sql`)
   on the same 100k-row workload and prints side-by-side timings
+
+**Other examples / tests**: `utils.gkapl` (auto-loaded) provides the J-style
+`assert` utility (`assert cond`, optional left message).  `examples/web.gkapl`
+demonstrates HTTP/HTTPS/POST/WebSocket via `⎕http`/`⎕ws` against httpbin.org
+and echo.websocket.org; `t/run_web_tests.sh` runs `t/web_cases.gkapl`.
+`examples/hkex_matching.gkapl` ports the HKEX matching engine in APL style on
+top of gkapldb tables, reads the attached `dummydata.csv` through `⎕csv`, and
+`t/run_hkex_tests.sh` runs its separate regression cases
+(`t/hkex_matching_cases.gkapl`).  See `docs/GK.md` for gk language/runtime
+quirks used by the implementation.
 
 The SQL example supports `create/drop table`, `insert`, `update`, `delete`,
 `select` with `distinct`, `where`, `group by`, `having`, `order by`,

@@ -1,0 +1,19 @@
+⍝ Web capabilities demo — HTTP, HTTPS, JSON POST and WebSocket.
+⍝ Uses external httpbin.org and echo.websocket.org (network required).
+⍝ Run: bin/gkapl examples/web.gkapl
+
+⍝ HTTP GET (⎕http uses curl)
+h←⎕http 'http://httpbin.org/get'
+'HTTP GET bytes: ',⍕≢h
+
+⍝ HTTPS GET (certificate verification via curl)
+s←⎕http 'https://httpbin.org/get'
+'HTTPS GET bytes: ',⍕≢s
+
+⍝ HTTP/HTTPS POST with JSON body (dyadic ⎕http)
+p←'https://httpbin.org/post' ⎕http '{"hello":"gkapl"}'
+'POST echo has payload: ',⍕∨/,(('gkapl'⍷p))
+
+⍝ WebSocket send/receive (⎕ws sends payload and returns echoed bytes)
+w←'wss://echo.websocket.org' ⎕ws 'hello gkapl'
+'WebSocket echo has payload: ',⍕∨/,(('hello gkapl'⍷w))

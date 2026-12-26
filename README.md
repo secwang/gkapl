@@ -73,7 +73,7 @@ cd gkapl
 ./bin/gkapl                  # interactive APL REPL
 ./bin/gkapl script.gkapl     # run an APL file
 printf '2 3⍴⍳6\n' | ./bin/gkapl   # pipe mode (auto-quiet, no prompts)
-./t/run_tests                # run the test suite (255 cases)
+./t/run_tests                # run the test suite (256 cases)
 ```
 
 APL source files use the default extension `.gkapl`.
@@ -265,12 +265,13 @@ gkapldb.k          pure-K database core in namespace .k.gkapldb: tables,
                    functional sel/exec/upd/dlt/ins, lj/ij/rj/aj joins,
                    xasc/xdesc/xcols/meta/fby, persistence and partitions
 gkapldb.gkapl      APL-facing gkapldb layer (auto-loaded, snake_case gdb_*)
+utils.gkapl        APL utilities (auto-loaded): assert from J stdlib
 sql.k              SQL infrastructure (auto-loaded): ⎕sql/⎕sqlsave/⎕sqlload/
                    ⎕sqlpart/⎕sqltabs and classic SQL execution
 builtins.k         auto-exposed gk reserved builtins as ⎕<name>
 t/run_tests        sh shim: set GKPATH and run t/run_tests.k
 t/run_tests.k      K test runner (whitespace-insensitive comparison)
-t/cases.k          core compatibility cases (159)
+t/cases.k          core compatibility cases (160)
 t/cases_tacit.k    dfn + dop + tacit/train cases (60)
 t/cases_db.k       SQL example cases (14)
 t/cases_gkapldb.k  gkapldb core/APL API + time/typed-table/wj cases (22)
@@ -278,6 +279,10 @@ t/gkapldb_queries.k   KDB/q-style gkapldb functional query demo (K script)
 t/gkapldb_bench.k     100k-row gkapldb benchmark (K script, gk \t)
 t/duckdb_bench.sql    equivalent DuckDB single-thread benchmark SQL
 t/bench_compare.sh    runs both benchmarks and prints comparison table
+t/web_cases.gkapl       external HTTP/HTTPS/WebSocket tests
+t/run_web_tests.sh      runs web tests (httpbin.org, echo.websocket.org)
+t/hkex_matching_cases.gkapl  HKEX matching engine tests
+t/run_hkex_tests.sh      runs HKEX matching tests
 examples/aplutils.gkapl  APLUtils utilities ported to dfns (runnable demo)
 examples/sys.gkapl       system exposure demo (file / HTTP / JSON / sign)
 examples/sys_service.gkapl  service-mode timer + IPC server demo
@@ -286,6 +291,9 @@ examples/sql.gkapl       SQL demo: DDL/DML/save/load/partition
 examples/sql_queries.gkapl  classic SQL query patterns
 examples/ipcdb_server.gkapl  KDB-style IPC database server (service mode)
 examples/ipcdb_client.gkapl  IPC database client (SQL, :save/:load/:part)
+examples/web.gkapl       HTTP/HTTPS/POST/WebSocket demo (httpbin + echo.websocket.org)
+examples/hkex_matching.gkapl  HKEX-style matching engine demo (gkapldb-backed)
+dummydata.csv      attached HKEX dummy order-flow CSV used by matching example/tests
 crypto.k        pure-K Keccak-256 + secp256k1 + Hyperliquid signer
                    (its own .k.crypto namespace)
 docs/SPEC.md       language specification / reference
@@ -345,7 +353,7 @@ and evaluates it in gk's `gkapl` namespace via dot-eval.  This gives:
 
 ## Status / known limitations
 
-Implemented and covered by the K test suite (255 cases):
+Implemented and covered by the K test suite (256 cases):
 
 - core arithmetic, comparisons, match/tally/depth, residue/log/power/circle,
   factorial/binomial, lcm/gcd, nand/nor, nub sieve (`≠`);
@@ -391,10 +399,11 @@ Not implemented (some return `NYI` or `DOMAIN ERROR`):
 
 ```sh
 ./t/run_tests        # sh shim + K runner: sets GKPATH, runs gk -q t/run_tests.k
-# => passed 255/255
+# => passed 256/256
 ```
 
-- `t/cases.k` (159): core primitives, operators, axis, indexing, system
+- `t/cases.k` (160): core primitives, operators, axis, indexing, system,
+  `utils.gkapl` `assert`
   variables, comment handling, plus a small set of GNU APL compatibility
   examples (`tc:...`).
 - `t/cases_tacit.k` (60): Dyalog dfn/dop examples (Mean, factorial,

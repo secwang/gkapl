@@ -21,7 +21,10 @@ write tests for the language, or use APL's array notation for computation.
 - Settings / precision / gk basics: `docs/SETTINGS.md`.
 - Benchmarks: `docs/BENCHMARK.md`.
 - Tests: `./t/run_tests` (loads `t/cases.k`, `t/cases_tacit.k`,
-  `t/cases_db.k` and `t/cases_gkapldb.k`).
+  `t/cases_db.k` and `t/cases_gkapldb.k`).  Extra integration suites:
+  `./t/run_web_tests.sh` (httpbin.org + echo.websocket.org) and
+  `./t/run_hkex_tests.sh` (HKEX matching engine).  See `docs/GK.md` for gk
+  runtime quirks.
 - Requires `gk`; locate via `../gk/gk`, `gk` on `PATH`, or `GK=/path/to/gk`.
 
 ## 2. Agent invocation contract
@@ -81,7 +84,7 @@ Important details for agents:
   facilities; quad names are resolved case-insensitively:
   `⎕fr`/`path ⎕fw`/`path ⎕fa`/`⎕fl`/`path ⎕fwl`/`⎕fdel`/`⎕fren`/`⎕0`
   (files), `⎕sh`/`⎕curl`/`⎕http`/`⎕ws`/`⎕sleep`,
-  `⎕json`/`⎕csv`, `⎕timer`/`⎕timeroff`, `⎕ipc`, `⎕keccak`/`⎕md5`/`⎕sha1`/`⎕sha2`,
+  `⎕json`/`⎕csv` (text or line list), `⎕timer`/`⎕timeroff`, `⎕ipc`, `⎕keccak`/`⎕md5`/`⎕sha1`/`⎕sha2`,
   `⎕enc`/`⎕dec`, and `⎕sign` (pure-K Hyperliquid EIP-712/secp256k1 signing). All gk
   reserved builtins are also exposed as `⎕<name>` via `builtins.k`, with raw
   colon verbs `⎕0`..`⎕8` and `⎕gk` for arbitrary gk expressions.
@@ -91,6 +94,8 @@ Important details for agents:
   `r←'a' ⎕ipc h 'select * from s'`; gk IPC serializes K values, so table
   dictionaries cross directly.  See `examples/ipcdb_server.gkapl`,
   `examples/ipcdb_client.gkapl` and `docs/SPEC.md` §9.1.
+- **Utilities (`utils.gkapl`):** auto-loaded J-style `assert`
+  (`assert cond`, `'msg' assert cond`, fails if any element is 0).
 - **Database core (`gkapldb.k`, `gkapldb.gkapl`):** tables are gk
   dictionaries of column vectors; code lives in namespace `.k.gkapldb` with
   auto-loaded `snake_case` APL wrappers `gdb_*`: `gdb_get`/`gdb_set`/
@@ -120,7 +125,9 @@ Important details for agents:
   by/limit/distinct, comma/inner/left/right joins, aggregates,
   in/between/like.  `examples/` contains only `.gkapl` demos:
   `examples/sql.gkapl`, `examples/sql_queries.gkapl`,
-  `examples/gkapldb.gkapl`.  q-style core query demo:
+  `examples/gkapldb.gkapl`, `examples/web.gkapl` (HTTP/HTTPS/WS via
+  httpbin.org/echo.websocket.org), `examples/hkex_matching.gkapl` (HKEX
+  matching engine ported in APL style over gkapldb, with `dummydata.csv`).  q-style core query demo:
   `GKPATH=.. ../gk/gk -q t/gkapldb_queries.k`; benchmark:
   `GKPATH=.. ../gk/gk -q t/gkapldb_bench.k`, or `./t/bench_compare.sh`
   for gkapldb vs DuckDB (`t/duckdb_bench.sql`).  See `docs/SPEC.md` §9.2
@@ -171,7 +178,8 @@ dfns/dops and trains; high-minus output `¯`).
    rerun.  Use `⍴` or reduce to scalars for compact checks.
 4. For language changes add a case to `t/cases.k` (core),
    `t/cases_tacit.k` (dfns + tacit), `t/cases_db.k` (SQL example) or
-   `t/cases_gkapldb.k` (gkapldb core/API) in the K format:
+   `t/cases_gkapldb.k` (gkapldb core/API) or separate suites
+  `t/web_cases.gkapl` / `t/hkex_matching_cases.gkapl` in the K format:
    `cs:cs,,("name";"APL source";"expected output")` (or `cs2`/`cs3`/`cs4`
    in the dedicated files), then run `./t/run_tests` — expected/actual are
    compared after removing whitespace and normalising `¯` to `-`.

@@ -1,0 +1,10 @@
+⍝ Web integration tests — external servers: httpbin.org and echo.websocket.org.
+h←⎕http 'http://httpbin.org/get'
+z←assert (0<≢h)∧(∨/,('httpbin.org/get'⍷h))
+s←⎕http 'https://httpbin.org/get'
+z←assert (0<≢s)∧(∨/,('https://httpbin.org/get'⍷s))
+p←'https://httpbin.org/post' ⎕http '{"hello":"gkapl"}'
+z←assert (0<≢p)∧(∨/,('gkapl'⍷p))∧(∨/,('"hello"'⍷p))
+w←'wss://echo.websocket.org' ⎕ws 'ping gkapl'
+z←assert (0<≢w)∧(∨/,('ping gkapl'⍷w))
+'PASS web http/https/websocket'
