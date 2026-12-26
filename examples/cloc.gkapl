@@ -32,21 +32,37 @@ sortperm←{
 paths←paths[sortperm paths]
 
 isk←{((-2)↑⍵)≡'.k'}¨paths
-lead←{
-  0=≢⍵: ⍵
-  ⍵↓⍨(' '≠⍵)⍳1
+⍝ per-file stats from the raw byte vector (no per-line dfn calls)
+fstats←{
+  p←⍵
+  raw←⎕fr p
+  n←≢raw
+  n=0: (0 0 0)
+  b←⎕ic raw
+  trail←10=b[n-1]
+  b←b,(1-trail)⍴10
+  nlp←⍸b=10
+  nl←≢nlp
+  ends←nlp
+  starts←0,(1+(-1)↓nlp)
+  nonws←b>32
+  P←0,+\nonws
+  cnt←(P[ends])-P[starts]
+  bl←+/0=cnt
+  nb←cnt>0
+  bb←b,0 0 0
+  nsp←⍸nonws
+  ix←nsp[P[nb/starts]]
+  b0←bb[ix]
+  b1←bb[ix+1]
+  b2←bb[ix+2]
+  cm←+/((b0=47)∨((b0=226)∧(b1=141)∧(b2=157)))
+  (nl bl cm)
 }
-isblank←{0=≢lead ⍵}
-iscom←{
-  t←lead ⍵
-  0=≢t: 0
-  (t[0]='/')∨((3↑t)≡'⍝')
-}
-
-lines←{⎕fl ⍵}¨paths
-totals←{≢⍵}¨lines
-blanks←{+/isblank¨⍵}¨lines
-coms←{+/iscom¨⍵}¨lines
+stats←fstats¨paths
+totals←{⍵[0]}¨stats
+blanks←{⍵[1]}¨stats
+coms←{⍵[2]}¨stats
 
 k←isk
 g←1-isk
