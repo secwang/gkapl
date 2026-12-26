@@ -42,7 +42,7 @@ gk directly, or is host-side tooling:
 | Default system layers | `std/builtins.k`, `std/crypto.k`, `std/re.k`, `std/sys.k` |
 | Optional K backends | `lib/gkapldb/gkapldb.k`, `lib/sql/sql.k` |
 | K benchmarks / K test harnesses | `examples/k/*_bench.k`, `examples/k/exampletests*`, `examples/k/*_cases.k` |
-| Host test runners and test fixture tables | `t/run_tests.k`, `t/cases*.k`, `t/lib/run_tests.k`, `t/lib/cases.k`, `examples/k/exampletests.k`, `examples/k/sql_cases.k`, `examples/k/gkapldb_cases.k` |
+| Host test runners and test fixture tables | `t/run_tests.k`, `t/cases*.k`, `t/run_lib_tests.k`, `t/cases_lib.k`, `examples/k/exampletests.k`, `examples/k/sql_cases.k`, `examples/k/gkapldb_cases.k` |
 
 Rules for `.k`:
 
@@ -116,7 +116,7 @@ Rules for `.gkapl`:
 ## Tests and examples
 
 - `./t/run_tests` — core APL runtime cases (`t/cases*.k` fixtures).
-- `./t/lib/run_tests` — optional lib cases (`t/lib/cases.k` fixtures).
+- `./t/run_lib_tests` — optional package cases (`t/cases_lib.k` fixtures).
 - Test comparison normalizes horizontal whitespace but keeps newlines
   significant, so multiline display or error output must match line breaks.
 - `./examples/k/exampletests` — example tests; K-driven SQL/gkapldb cases plus

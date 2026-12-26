@@ -27,7 +27,7 @@ write tests for the language, or use APL's array notation for computation.
   `t/cases_new.k`; 309 core cases, plus shell checks for redirect, K-mode
   `x`, workspace save/load, optional lib loading/`GKAPLPATH`, embedding and
   reload, and renamed-directory loading).  Companion gk skill:
-  `skills/gk/SKILL.md`.  Optional lib tests: `./t/lib/run_tests`
+  `skills/gk/SKILL.md`.  Optional package tests: `./t/run_lib_tests`
   (58 cases; loads `'all'`).  Example tests: `./examples/k/exampletests` runs
   lib + example tests (SQL, gkapldb, public web endpoints, HKEX).
 - **Standard library `std/` loads by default; optional packages live in `lib/`.**
@@ -257,13 +257,13 @@ dfns/dops and trains; high-minus output `¯`).
    rerun.  Use `⍴` or reduce to scalars for compact checks.
 4. For language changes add a case to `t/cases.k` (core),
    `t/cases_tacit.k` (dfns + tacit) or `t/cases_new.k` (new features/
-   runtime name resolution/bug regressions), or `t/lib/cases.k` for
+   runtime name resolution/bug regressions), or `t/cases_lib.k` for
    lib-dependent features; example tests live in `examples/` and run through
    `./examples/k/exampletests` (`examples/k/sql_cases.k`,
    `examples/k/gkapldb_cases.k`, `examples/gkapl/web_cases.gkapl`,
    `examples/gkapl/hkex_matching_cases.gkapl`).  Cases use the K format:
    `cs:cs,,("name";"APL source";"expected output")` (or `cs2`/`cs3`/`cs4`/`cs5`/`cs6`
-   in the dedicated files), then run `./t/run_tests` or `./t/lib/run_tests` —
+   in the dedicated files), then run `./t/run_tests` or `./t/run_lib_tests` —
    expected/actual are compared after normalising `¯` to `-` and collapsing
    horizontal whitespace runs; newlines remain significant, so multiline
    output must match its line structure.

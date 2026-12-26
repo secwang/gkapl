@@ -7,7 +7,7 @@ gkapl is a lightweight APL implementation built **entirely on top of
 [gk](https://github.com/cmh25/gk) (K)**.  The loader, REPL, lexer,
 parser, compiler, primitives, operators, dfns, tacit trains and tests are
 all written in **K (gk)**.  Small POSIX `sh` launchers/tests (`bin/gkapl`,
-`t/run_tests`, `t/lib/run_tests`, `examples/k/exampletests`) and
+`t/run_tests`, `t/run_lib_tests`, `examples/k/exampletests`) and
 `examples/k/bench_compare.sh` support the K implementation; gk itself stays
 completely exposed and usable as K.
 
@@ -93,7 +93,7 @@ cd gkapl
 ./bin/gkapl script.gkapl     # run an APL file
 printf '2 3⍴⍳6\n' | ./bin/gkapl   # pipe mode (auto-quiet, no prompts)
 ./t/run_tests                # run core APL language tests (309 cases)
-./t/lib/run_tests            # run optional lib module tests (58 cases)
+./t/run_lib_tests            # run optional package tests (58 cases)
 ```
 
 APL source files use the default extension `.gkapl`.
@@ -144,7 +144,7 @@ be pure APL or APL+K while callers always use `⎕loadlib 'name'`.
 ⎕loadlib 'dfns'       ⍝ dates/cal/cmpx + boxed display/displays/displayr
 ⎕loadlib 'gkapldb'    ⍝ gkapldb core + snake_case gdb_* wrappers
 ⎕loadlib 'sql'        ⍝ ⎕sql/⎕sqlsave/⎕sqlload/⎕sqlpart/⎕sqltabs
-⎕loadlib 'lib'        ⍝ all optional lib modules
+⎕loadlib 'lib'        ⍝ all optional packages
 ⎕loadlib 'all'        ⍝ same as 'lib' (std is already loaded)
 ```
 
@@ -333,7 +333,7 @@ first error and exit nonzero; script errors include `file:line:`),
 the REPL `\` APL↔K mode switch,
 language quick card, pitfalls/limitations, and the workflow for adding test
 cases to `t/cases.k` / `t/cases_tacit.k` / `t/cases_new.k` (core) or
-`t/lib/cases.k` (lib modules); example tests use `examples/k/exampletests`.
+`t/cases_lib.k` (optional packages); example tests use `examples/k/exampletests`.
 
 ## How it works
 
@@ -392,9 +392,9 @@ t/run_tests.k      K test runner (whitespace-collapsing comparison)
 t/cases.k          core compatibility cases (156)
 t/cases_tacit.k    dfn + dop + tacit/train cases (60)
 t/cases_new.k      key/stencil/variant/power/trains/domino/branch/jot/bug-regression cases (93)
-t/lib/cases.k      lib module test cases (58)
-t/lib/run_tests    lib module test runner (sh)
-t/lib/run_tests.k  K runner for t/lib cases
+t/cases_lib.k      optional package test cases (58)
+t/run_lib_tests    optional package test runner (sh)
+t/run_lib_tests.k  K runner for t/cases_lib.k
 examples/data/     data and benchmark assets:
   duckdb_bench.sql   equivalent DuckDB single-thread benchmark SQL
   dummydata.csv      HKEX dummy order-flow CSV used by matching example/tests
@@ -552,7 +552,7 @@ Not implemented (some return `NYI` or `DOMAIN ERROR`):
 ./t/run_tests        # K runner plus shell checks (redirect, K-mode x, workspace, lib loading, embedding, renamed loader)
 # => passed 309/309
 # => PASS shell checks (redirect, K mode x, workspace, directives, )off, runfile, recursion, lib loading, package folders, GKAPLPATH, FRDCI mtime, quad W, embedding, renamed loader, error location)
-./t/lib/run_tests    # optional lib modules (loads 'all'): 58 cases
+./t/run_lib_tests    # optional packages (loads 'all'): 58 cases
 ./examples/k/exampletests  # lib + SQL/gkapldb/HKEX/public web/serialization
 ```
 
@@ -573,9 +573,9 @@ Not implemented (some return `NYI` or `DOMAIN ERROR`):
   application, conformability rank/length errors, axis bounds, rank-2
   indexed assignment, scalar membership, factorial overflow, singular `⌹`,
   numeric `≡`).
-- `t/lib/cases.k` (58, run by `./t/lib/run_tests`): system exposure
+- `t/cases_lib.k` (58, run by `./t/run_lib_tests`): system exposure
   (`⎕md5`/`⎕sha2`/`⎕json`), CSV variant, dates/`dfns`, `cmpx`, boxed display,
-  regex and `⎕assert`; `t/lib/run_tests.k` loads `'all'` first.
+  regex and `⎕assert`; `t/run_lib_tests.k` loads `'all'` first.
 - The K runner normalises `¯` to `-` and collapses horizontal whitespace
   runs to one space (so `1 2` and `12` differ) before comparing expected and
   actual output.  Newlines remain significant (spaces adjacent to newlines
@@ -586,7 +586,7 @@ Not implemented (some return `NYI` or `DOMAIN ERROR`):
   embedding, reload and recursion rejection, `⎕FRDCI` file mtime, `⎕w`, and
   loading after renaming the project directory.
 - Example tests are kept in `examples/` and run with `./examples/k/exampletests`,
-  which also runs `t/lib/run_tests` (SQL cases 14, gkapldb cases 22, HKEX
+  which also runs `t/run_lib_tests` (SQL cases 14, gkapldb cases 22, HKEX
   matching cases, public web cases (`httpbin.org` + `wss://` echo services),
   and the binary serialization round-trip example; the web cases require
   network access).
