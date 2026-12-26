@@ -19,6 +19,5 @@ fmtval:{[x] s:dfnfmtsrc x; $[nul~s; fmtval0 x; s]}
 run:{[s] send runstr s}
 runbad:0
 erloc:""
-eraset:{[s] erloc::s}
 runstr:{[s] runbad::0; runemitted::0; lr0:@[lr;s;:]; if[(lr0@0)=1; runbad::1]; $[((lr0@0)=1); erloc,(emsg lr0@1),"\n"; runs[lr0@1]]}
 runs:{[ts] stmts:splitby[ts;`diamond]; ctx:mctx[1;.()]; i:0; n:#stmts; bad:0; out:""; while[(i<n)&(~bad); st:stmts@i; if[((#st))>0; asg:0; if[assignstart[st;ctx]; asg:1]; cr:@[ct;(st;ctx);:]; if[(cr@0)=1; if[runemitted=0; out:out,erloc,(emsg cr@1),"\n"]; bad:1]; if[(cr@0)=0; src:cr@1; ev:@[does;src;:]; if[(ev@0)=1; if[runemitted=0; out:out,erloc,(emsg ev@1),"\n"]; bad:1]; if[(ev@0)=0; vres:ev@1; if[(asg=0)&(~(nul~vres)); out:out,(fmtval vres),"\n"]]]]; i+:1]; runbad::bad; out}

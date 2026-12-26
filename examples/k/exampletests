@@ -11,15 +11,7 @@ GKPATH=$(dirname "$ROOT")${GKPATH:+:$GKPATH}
 export GKPATH
 
 TMP=$(mktemp)
-WTDIR=$(mktemp -d)
-WEBPID=""
-cleanup() {
-  if [ -n "$WEBPID" ]; then
-    kill "$WEBPID" 2>/dev/null || true
-    wait "$WEBPID" 2>/dev/null || true
-  fi
-  rm -rf "$TMP" "$WTDIR"
-}
+cleanup() { rm -f "$TMP"; }
 trap cleanup EXIT
 
 echo "== optional package tests =="

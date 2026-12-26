@@ -96,8 +96,7 @@ Rules for `.gkapl`:
 2. `lib/` packages are optional and manual, loaded through their APL entry.
    Built-in package names are `dfns`, `gkapldb`, `sql`, plus `lib`/`all` to
    load every optional package.  `builtins`, `crypto`, `re`, `sys`, `std`,
-   `utils` and `display` (alias of `dfns`) are already loaded and act as
-   no-ops.
+   `utils` is already loaded and acts as a no-op.
 3. Package resolution tries each search directory for
    `<dir>/<name>/<name>.gkapl` (package folder) first, then
    `<dir>/<name>.gkapl` (single-file package).  Search order: current script
@@ -109,7 +108,7 @@ Rules for `.gkapl`:
    `<base>.k` when it exists.  APL+K packages rely on this: the APL wrapper
    entry runs first, then the K backend defines its namespace and glue
    (e.g. `gkapldb.gkapl` defines `gdb_*`; `gkapldb.k` defines `.k.gkapldb`
-   and its `.k.gkapl.Vgdbq5f*` glue bindings).
+   and its formatting hook `.k.gkapl.dstrip`).
 5. `.gkapl` scripts run through `runfile`/`⎕runfile`/`bin/gkapl`; `std/script.k`
    handles chunking and passes gk directives (`\p`, `\zc`, `\j`) through.
 

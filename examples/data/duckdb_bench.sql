@@ -1,5 +1,5 @@
 -- DuckDB comparison benchmark for gkapldb (100k rows, single-thread, CTAS).
--- Run from repository root: duckdb < examples/duckdb_bench.sql
+-- Run from repository root: duckdb < examples/data/duckdb_bench.sql
 -- Times are printed as "Run Time (s): real ..." by DuckDB's .timer on.
 SET threads=1;
 .timer on

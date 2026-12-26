@@ -264,10 +264,6 @@ frho:(shp0;rho2)
 fiota:(iota1;iota2)
 fcomma:(ravel;cat2)
 fcomma1:(fasn;lam2)
-frev:(revlast;rotate2)
-frev1:(revfirst;rotate2)
-ftake:(first1;take2)
-fdrop:(monoerr;drop2)
 ftrans:(trans;nyi2)
 fgrade:({[x] sIO+<x};nyi2)
 fgraded:({[x] sIO+>x};nyi2)
@@ -299,7 +295,6 @@ fless:flt
 fequal:feq
 fgreater:fgt
 fnotmatch:ftally
-ftranspose:ftrans
 fenclose:fbox
 fpick:fdisclose
 fgradeup:fgrade

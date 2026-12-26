@@ -48,7 +48,6 @@ sqn::0
 sqlmake::{[ks;vls] .+(ks;vls)}
 sqlput::{[d;k;v] d[k]:v; d}
 sqlset::{[nm;t] sqltabs::.[sqltabs;(),nm;:;t]; t}
-sqlhas::{[nm] sqinlist[nm;!sqltabs]}
 sqlget::{[nm] if[~(sqinlist[nm;!sqltabs]); '"SQL NO SUCH TABLE"]; sqltabs[nm]}
 sqldel::{[nm] ks:!sqltabs; vls:sqltabs[]; nk:0#`a; nv:kv 0#0; i:0; while[i<#ks; if[~((ks@i)~nm); nk:nk,,ks@i; nv:nv,,vls@i]; i+:1]; sqltabs::sqlmake[nk;nv]}
 sqlnames::{[] ks:!sqltabs; o:0#`a; i:0; while[i<#ks; o:o,sqdecsym[ks@i]; i+:1]; o}

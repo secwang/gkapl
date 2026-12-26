@@ -58,7 +58,6 @@ setraw::{[k;t] tbls::.[tbls;(),k;:;t]; t}
 slice::{[t;idx] n:nrows[t]; if[(n=0); :t]; if[(#idx)=n; if[(&/(idx=!n)); :t]]; ks:ckeys[t]; if[(#idx)=0; o:.(); i:0; while[i<#ks; ck:ks@i; o[ck]:0#t[ck]; i+:1]; :withsch[o;schof[t]]]; o:.(); i:0; while[i<#ks; ck:ks@i; o[ck]:(t[ck])@idx; i+:1]; withsch[o;schof[t]]}
 isfn::{[v] $[((4:v)=7); 1; $[((4:v)=0)&(((#v)=2)|((#v)=4)); (((4:(v@0))=7)&((4:(v@1))=7)); 0]]}
 call1::{[f;x] $[((4:f)=7); f[x]; .k.gkapl.ap1[f;x]]}
-call2::{[f;x;y] $[((4:f)=7); f[x;y]; .k.gkapl.ap2[f;x;y]]}
 
 / ---- expression / mask helpers ----
 isname::{[e] t:4:e; ((t=4)|(t=3)|(t=(-3)))}
@@ -141,13 +140,11 @@ part::{[path;nm;col0] k:encnm[nm]; col:encnm[col0]; t:getraw[k]; ks:ckeys[t]; if
 / ---- APL bridge dispatcher ----
 opdo::{[op;args] if[(4:args)=0; if[(#args)=2; if[isnone[args@0]; args:args@1]]]; o:`$lc[cvec $[((4:op)=4); $op; op]]; if[o~`tabs; :tabs[]]; if[o~`firstrow; :firstrow[args]]; if[o~`get; :get[args]]; if[o~`set; :set[args@0;args@1]]; if[o~`dtab; :dtab[args]]; if[o~`saveall; :saveall[cvec args]]; if[o~`saveone; :saveone[cvec args@1;args@0]]; if[o~`loadall; :loadall[cvec args]]; if[o~`loadone; :loadone[cvec args@1;args@0]]; if[o~`part; :part[cvec args@2;args@0;args@1]]; if[(o~`sel)|(o~`exec); a:args; if[((4:a)=0)&((#a)=4); t:a@0; w:a@1; b:a@2; e:a@3; if[o~`sel; :sel[t;w;b;e]]; :exec[t;w;b;e]]; if[((4:a)=0)&((#a)=2)&((4:a@1)=0)&((#(a@1))=3); t:a@0; s:a@1; w:s@0; b:s@1; e:s@2; if[o~`sel; :sel[t;w;b;e]]; :exec[t;w;b;e]]; '"GDB ARGS ERROR" ]; if[o~`upd; a:args; if[((4:a)=0)&((#a)=3); t:a@0; w:a@1; pr:a@2; :upd[t;w;pr]]; if[((4:a)=0)&((#a)=2)&((4:a@1)=0)&((#(a@1))=2); t:a@0; s:a@1; :upd[t;s@0;s@1]]; '"GDB ARGS ERROR" ]; if[o~`dlt; :dlt[(args@0);(args@1)]]; if[o~`ins; :ins[(args@0);(args@1)]]; if[(o~`lj)|(o~`ij)|(o~`rj); a:args; if[((4:a)=0)&((#a)=3); t1:a@0; t2:a@1; ks:a@2; if[o~`lj; :lj[t1;t2;ks]]; if[o~`ij; :ij[t1;t2;ks]]; :rj[t1;t2;ks]]; if[((4:a)=0)&((#a)=2)&((4:a@1)=0)&((#(a@1))=2); t1:a@0; s:a@1; ks:s@1; if[o~`lj; :lj[t1;s@0;ks]]; if[o~`ij; :ij[t1;s@0;ks]]; :rj[t1;s@0;ks]]; '"GDB ARGS ERROR" ]; if[o~`aj; a:args; if[((4:a)=0)&((#a)=4); :aj[a@0;a@1;a@2;a@3]]; if[((4:a)=0)&((#a)=2)&((4:a@1)=0)&((#(a@1))=3); s:a@1; :aj[a@0;s@0;s@1;s@2]]; '"GDB ARGS ERROR" ]; if[o~`xasc; :xasc[args@0;args@1]]; if[o~`xdesc; :xdesc[args@0;args@1]]; if[o~`xcols; :xcols[args@0;args@1]]; if[o~`mk; a:args; if[((4:a)=0)&((#a)=2); :mk[mkcolsk[a@0];a@1]]; '"GDB ARGS ERROR" ]; if[o~`emptyty; a:args; if[((4:a)=0)&((#a)=2); :emptyty[mkcolsk[a@0];a@1]]; '"GDB ARGS ERROR" ]; if[o~`mkty; a:args; if[((4:a)=0)&((#a)=3); :mkty[mkcolsk[a@0];a@1;a@2]]; '"GDB ARGS ERROR" ]; if[o~`meta; :meta[args]]; if[o~`fby; a:args; if[((4:a)=0)&((#a)=3); :fby[a@0;a@1;a@2]]; if[((4:a)=0)&((#a)=2)&((4:a@1)=0)&((#(a@1))=2); s:a@1; :fby[a@0;s@0;s@1]]; '"GDB ARGS ERROR" ]; if[o~`date; :date[args]]; if[o~`time; :time[args]]; if[o~`ts; :ts[args]]; if[o~`dfmt; :dfmt[args]]; if[o~`tfmt; :tfmt[args]]; if[o~`tsfmt; :tsfmt[args]]; if[o~`dparts; :dparts[args]]; if[o~`tparts; :tparts[args]]; if[o~`tsparts; :tsparts[args]]; if[o~`tsdate; :tsdate[args]]; if[o~`tstime; :tstime[args]]; if[o~`mkts; :mkts[args@0;args@1]]; if[o~`tsfrom; :tsfrom[args@0;args@1;args@2;args@3;args@4]]; if[o~`addmonths; :addmonths[args@1;args@0]]; if[o~`wj; :wj[args@0;args@1;args@2;args@3;args@4;args@5]]; '"GDB UNKNOWN OP"}
 
-filt::{[fn;t] mt:mask[t;fn]; slice[t;&mt]}
 filtmask::{[t;m] m2:$[isat[m]; (nrows[t])#m; m]; slice[t;&m2]}
 
 / ---- time types (emulated with i64 epochs; q-compatible conventions) ----
 / date: days since 2000-01-01; time: ms since midnight;
 / timestamp: ns since 2000-01-01T00:00:00 UTC.
-dayms::86400000j
 dayns::86400000000000j
 msns::1000000j
 fd::{[a;b] q:a div b; r:a-q*b; corr:((r<0)&(b>0))|((r>0)&(b<0)); q-corr}
@@ -187,13 +184,4 @@ wjout::{[t;qs;oc;nms;ops;cs] out:.(); ks:ckeys[t]; i:0; while[i<#ks; out:putraw[
 wj::{[w;t;q;tc0;sc0;aggs] tc:encnm[tc0]; hs:$[((4:sc0)=6);0;1]; sc:$[hs;encnm[sc0]; `]; wa:wjnorm[aggs]; nms:wa@0; ops:wa@1; cs:wa@2; n1:nrows[t]; qs:$[hs; xasc[q;(sc;tc)]; xasc[q;,tc]]; oc:wjinit[qs;n1;ops;cs]; w0:w@0; w1:w@1; oc:wjrun[t;qs;oc;nms;ops;cs;tc;w0;w1;hs;sc]; wjout[t;qs;oc;nms;ops;cs]}
 
 / ---- direct gk bindings for hot gkapldb APL wrappers ----
-.k.gkapl.Vgdbq5fget::({[x] .k.gkapldb.get[x]}; {[x;y] .k.gkapldb.opdo["get";(x;y)]})
-.k.gkapl.Vgdbq5fset::({[x] .k.gkapldb.opdo["set";x]}; {[x;y] .k.gkapldb.set[x;y]})
-.k.gkapl.Vgdbq5fins::({[x] .k.gkapldb.opdo["ins";x]}; {[t;r] .k.gkapldb.ins[t;r]})
-.k.gkapl.Vgdbq5fsel::({[x] .k.gkapldb.opdo["sel";x]}; {[t;s] .k.gkapldb.sel[t;s@0;s@1;s@2]})
-.k.gkapl.Vgdbq5fxasc::({[x] .k.gkapldb.opdo["xasc";x]}; {[t;c] .k.gkapldb.xasc[t;c]})
-.k.gkapl.Vgdbq5fxdesc::({[x] .k.gkapldb.opdo["xdesc";x]}; {[t;c] .k.gkapldb.xdesc[t;c]})
-.k.gkapl.Vgdbq5fupd::({[x] .k.gkapldb.opdo["upd";x]}; {[t;s] .k.gkapldb.upd[t;s@0;s@1]})
-.k.gkapl.Vgdbq5fdlt::({[x] .k.gkapldb.opdo["dlt";x]}; {[t;m] .k.gkapldb.dlt[t;m]})
-.k.gkapl.Vgdbq5frow0::({[t] .k.gkapldb.firstrow[t]}; {[x;y] '"VALENCE ERROR"})
 .k.gkapl.dstrip::.k.gkapldb.stripmeta

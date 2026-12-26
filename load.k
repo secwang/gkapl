@@ -66,7 +66,7 @@ if[gkskip=0;
   libloaded[`sys]:1
   gkmk:{[k] libloaded::.[libloaded;(),k;:;1]; 1}
   gkmods:("dfns";"gkapldb";"sql")
-  loadone:{[x] nm:$x; simple:1; bs:ic nm; ii:0; while[ii<#bs; b:bs@ii; al:(((b>64)&(b<91))|((b>96)&(b<123))|((b>47)&(b<58))|(b=95)); if[~al; simple:0]; ii+:1]; key:`$nm; if[simple=1; if[~(nul~libloaded[key]); :1]]; if[nm~"std"; :1]; if[nm~"utils"; :1]; if[nm~"display"; loadone "dfns"; if[simple=1; gkmk key]; :1]; if[(nm~"lib")|(nm~"all"); i:0; while[i<#gkmods; loadone[gkmods@i]; i+:1]; if[simple=1; gkmk key]; :1]; p:gkfindpkg nm; if[p~""; '"UNKNOWN LIB"]; gkaload p; kp:gkkpath p; if[~(kp~""); kb:gkbase kp; gkloadkns[((#kb)-2)#kb;kp]]; if[simple=1; gkmk key]; 1}
+  loadone:{[x] nm:$x; simple:1; bs:ic nm; ii:0; while[ii<#bs; b:bs@ii; al:(((b>64)&(b<91))|((b>96)&(b<123))|((b>47)&(b<58))|(b=95)); if[~al; simple:0]; ii+:1]; key:`$nm; if[simple=1; if[~(nul~libloaded[key]); :1]]; if[nm~"std"; :1]; if[nm~"utils"; :1]; if[(nm~"lib")|(nm~"all"); i:0; while[i<#gkmods; loadone[gkmods@i]; i+:1]; if[simple=1; gkmk key]; :1]; p:gkfindpkg nm; if[p~""; '"UNKNOWN LIB"]; gkaload p; kp:gkkpath p; if[~(kp~""); kb:gkbase kp; gkloadkns[((#kb)-2)#kb;kp]]; if[simple=1; gkmk key]; 1}
   loadlib:{[x] tx:4:x; if[((tx=3)|(tx=(-3))|(tx=4)); loadone x; :nul]; i:0; while[i<#x; loadone[x@i]; i+:1]; nul}
   Qloadlib:({[x] loadlib x};monoerr)
   gkloaded:1
