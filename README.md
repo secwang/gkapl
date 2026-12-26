@@ -92,6 +92,19 @@ printf '2 3⍴⍳6\n' | ./bin/gkapl   # pipe mode (auto-quiet, no prompts)
 
 APL source files use the default extension `.gkapl`.
 
+Classic APL workspace commands are supported:
+
+```apl
+)save mysession       ⍝ writes mysession.gkws (gk binary 1: format)
+)load mysession       ⍝ restores APL globals/functions/operators + dfn metadata
+```
+
+If no extension is given, `.gkws` is appended.  Bare `)save`/`)load` use
+the current workspace id (initially `gkws`, i.e. `gkws.gkws`).  Loading a
+workspace replaces the current APL globals/dfn workspace; K-mode variables
+and optional `lib/` K modules are unaffected (reload needed modules with
+`⎕loadlib` if the saved functions call them).  See `docs/SPEC.md` §14.
+
 Install the command globally (make `gkapl` available from any directory):
 
 ```sh
@@ -311,6 +324,7 @@ prim.k             runtime: function objects, array helpers, primitive pairs
 ops.k              operators, rank, axis wrappers, indexing, inner/outer,
                    trains, dfn-operator runtime, fast reduce/scan/each paths
 run.k              run chunks: split on ⋄/newline, compile, evaluate, format
+ws.k               classic workspace )save / )load (gk binary 1: .gkws files)
 lib/               optional modules (manual ⎕loadlib):
   builtins.k       gk reserved builtins exposed as ⎕<name>
   crypto.k         pure-K Keccak-256 + secp256k1 + Hyperliquid signer
@@ -488,7 +502,7 @@ Not implemented (some return `NYI` or `DOMAIN ERROR`):
 ```sh
 ./t/run_tests        # K runner plus shell checks (redirect, K-mode x, renamed loader)
 # => passed 272/272
-# => PASS shell checks (redirect, K mode x, renamed loader, error location)
+# => PASS shell checks (redirect, K mode x, workspace save/load, renamed loader, error location)
 ./lib/run_tests      # optional lib modules (loads 'all'): 58 cases
 ./examples/exampletests  # lib + SQL/gkapldb/HKEX/local web
 ```
@@ -512,7 +526,8 @@ Not implemented (some return `NYI` or `DOMAIN ERROR`):
 - The K runner collapses whitespace runs to single spaces (so `1 2` and `12`
   differ) and normalises `¯` to `-` before comparing expected and actual
   output.  `t/run_tests` also checks stdout redirection to a regular file,
-  K-mode variable `x`, and loading after renaming the project directory.
+  K-mode variable `x`, workspace `)save`/`)load` round-trips, and
+  loading after renaming the project directory.
 - Example tests are kept in `examples/` and run with `./examples/exampletests`,
   which also runs `lib/run_tests` (SQL cases 14, gkapldb cases 22, HKEX
   matching cases, local web cases using `examples/web_test_server.py`, and

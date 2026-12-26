@@ -66,6 +66,11 @@ Important details for agents:
   reduce to a scalar, `⊃` to take first) instead of printing huge vectors.
 - **Newlines and `⋄` separate statements**; each line/file is one session;
   global APL variables persist across lines and dfn calls within it.
+- **Workspace commands**: `)save name` writes `name.gkws` (gk binary `1:`
+  format; default extension `.gkws`, bare command uses workspace id `gkws`)
+  and `)load name` restores APL globals/functions/operators and dfn metadata,
+  replacing existing APL globals.  K-mode variables and optional lib K files
+  are not part of the workspace; reload libs with `⎕loadlib` when needed.
 - **Name classes are resolved at execution time**: names can hold
   functions, operators or arrays and are classified when evaluated.  Self
   recursion, mutual/forward calls and changing a name between array and
@@ -180,6 +185,7 @@ Important details for agents:
 x←1 2 3                      ⍝ assignment (quiet)
 x[0]  x[0 2]  x[2]←99        ⍝ indexing, indexed assignment (origin 0; no ⎕IO)
 ⎕loadlib 'all'               ⍝ optional modules (sys/dfns/re/sql/gkapldb/...)
+)save session                ⍝ write session.gkws (binary); )load session restores
 2 3⍴⍳6                       ⍝ shape 2 3, values 0..5 row-major
 +/⍳5   +\⍳5   +⌿m   +/[1]m   ⍝ reduce/scan/axis (always 0-based)
 -¨1 2 3                      ⍝ each of primitive (fast path = whole-array -)

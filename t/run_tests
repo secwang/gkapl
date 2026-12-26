@@ -77,7 +77,7 @@ printf '\n\n\n' > "$TMP/eof.in"
 # the loader must work when the project directory is renamed
 mkdir "$TMP/renamed"
 mkdir "$TMP/renamed/bin"
-for f in gkapl.k load.k tab.k lex.k prim.k ops.k comp.k run.k; do
+for f in gkapl.k load.k tab.k lex.k prim.k ops.k comp.k run.k ws.k; do
   cp "$ROOT/$f" "$TMP/renamed/$f"
 done
 cp "$ROOT/bin/gkapl" "$TMP/renamed/bin/gkapl"
@@ -96,4 +96,35 @@ if [ "$OUT" != "900150983cd24fb0d6963f7d28e17f72" ]; then
   exit 1
 fi
 
-echo "PASS shell checks (redirect, K mode x, renamed loader, error location)"
+# workspace )save / )load (binary gkws files)
+printf 'fact←{⍵≤1:1 ⋄ ⍵×fact ⍵-1}\nmean←+/÷≢\nop←{⍺⍺/⍵}\nv←2 3⍴⍳6\n)save %s\n' "$TMP/ws1" > "$TMP/wssave.gkapl"
+"$ROOT/bin/gkapl" "$TMP/wssave.gkapl" > "$TMP/wssave.out"
+if [ ! -f "$TMP/ws1.gkws" ]; then
+  echo "FAIL workspace save file missing" >&2
+  exit 1
+fi
+printf ')load %s\nfact 5\nmean 1 2 3 4\n+op 1 2 3\nv\n' "$TMP/ws1" > "$TMP/wsload.gkapl"
+OUT=$("$ROOT/bin/gkapl" "$TMP/wsload.gkapl" 2>&1)
+for want in 120 2.5 6 "0 1 2" "3 4 5"; do
+  if ! printf '%s\n' "$OUT" | grep -qx "$want"; then
+    echo "FAIL workspace load missing [$want]: $OUT" >&2
+    exit 1
+  fi
+done
+printf 'old←99\n)load %s\nold\n' "$TMP/ws1" > "$TMP/wsclr.gkapl"
+if "$ROOT/bin/gkapl" "$TMP/wsclr.gkapl" > "$TMP/wsclr.out" 2>&1; then
+  echo "FAIL workspace load did not clear old variables" >&2
+  exit 1
+fi
+if ! grep -q 'VALUE ERROR' "$TMP/wsclr.out"; then
+  echo "FAIL workspace load clear error: $(cat "$TMP/wsclr.out")" >&2
+  exit 1
+fi
+printf 'x←7\n)save %s\n)off\n' "$TMP/wsint" | "$ROOT/bin/gkapl" > "$TMP/wsint1.out" 2>&1
+printf ')load %s\nx\n)off\n' "$TMP/wsint" | "$ROOT/bin/gkapl" > "$TMP/wsint2.out" 2>&1
+if ! grep -qx '7' "$TMP/wsint2.out"; then
+  echo "FAIL interactive workspace roundtrip: $(cat "$TMP/wsint2.out")" >&2
+  exit 1
+fi
+
+echo "PASS shell checks (redirect, K mode x, workspace save/load, renamed loader, error location)"

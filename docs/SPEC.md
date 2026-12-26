@@ -613,3 +613,24 @@ f 10                     ⍝ 55
 - `bin/gkapl` is a `/bin/sh` shim that sets `GKPATH`, sets a quiet flag for
   piped stdin, wraps interactive sessions with `rlwrap` when available, and
   execs `gk -q gkapl.k -- "$@"`.
+
+### Workspace commands
+
+Classic APL session workspaces are saved/loaded with `)save` and `)load`
+(case-insensitive):
+
+- `)save [name]` serializes the active APL workspace to gk binary format via
+  `1:` (K binary data, default extension `.gkws`).  `)save foo` writes
+  `foo.gkws`; `)save foo.gkws` uses that path as-is.  With no argument the
+  current workspace id is used (initially `gkws`, so `gkws.gkws`).
+- `)load [name]` reads the `.gkws` file and restores APL global
+  variables/functions/operators, deferred-dfn metadata (source token lists,
+  scope snapshots and dfn caches reset for lazy recompilation), and the
+  global assignment source map used to rebuild trains/closures in the
+  `gkapl` namespace.  Existing APL globals are cleared first, matching
+  classic APL `)LOAD` workspace replacement.  K-mode variables and optional
+  `lib/` K files are separate; reload modules with `⎕loadlib` when the
+  restored functions depend on them.
+- Workspaces are binary (`1:`); they are not JSON/text.  Saved state includes
+  only APL globals (`V*` in `.k.gkapl`) plus workspace metadata; runtime
+  helpers and K-mode variables are not saved.

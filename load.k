@@ -11,6 +11,7 @@ ldi:$[(ldir~"/"); ""; ldir]
 . "\\l ",(ldi,"/ops.k")
 . "\\l ",(ldi,"/comp.k")
 . "\\l ",(ldi,"/run.k")
+. "\\l ",(ldi,"/ws.k")
 \d .k.gkapl
 cvec:{[x] $[((4:x)=3); ,x; x]}
 dstrip:{[x] x}
