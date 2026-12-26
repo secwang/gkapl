@@ -4,7 +4,7 @@
 [github.com/secwang/gkapl](https://github.com/secwang/gkapl)
 
 gkapl is a lightweight APL implementation built **entirely on top of
-[gk](https://github.com/kevinlawler/gk) (K)**.  The loader, REPL, lexer,
+[gk](https://github.com/cmh25/gk) (K)**.  The loader, REPL, lexer,
 parser, compiler, primitives, operators, dfns, tacit trains and tests are
 all written in **K (gk)**; the only non-K files are two tiny POSIX `sh` shims
 (`bin/gkapl`, `t/run_tests`) that locate the `gk` binary and `exec` it.
@@ -32,6 +32,7 @@ The goal is a pragmatic, **MIT-licensed** compatibility layer:
 | [`docs/SPEC.md`](docs/SPEC.md) | full language reference: syntax, types, dfns, trains, primitive & operator tables, system variables, errors, differences from GNU APL / Dyalog |
 | [`docs/SKILL.md`](docs/SKILL.md) (copy: [`skills/gkapl/SKILL.md`](skills/gkapl/SKILL.md)) | **agent-first skill**: how an AI coding agent should invoke gkapl, write/run APL, interpret errors, and add tests |
 | [`docs/BENCHMARK.md`](docs/BENCHMARK.md) | benchmark method and results vs gk and GNU APL |
+| [`docs/SETTINGS.md`](docs/SETTINGS.md) | display precision (`\p`), gk print settings, environment/paths, gk command line, namespaces and system dictionaries |
 | [`README.md`](README.md) | this file: overview, install, usage, status, license |
 
 ## Requirements
@@ -159,6 +160,7 @@ t/cases_tacit.k    dfn + dop + tacit/train cases (40)
 docs/SPEC.md       language specification / reference
 docs/SKILL.md      agent-first usage skill
 docs/BENCHMARK.md  benchmark method and results
+docs/SETTINGS.md   precision, gk settings, environment and namespaces
 skills/gkapl/SKILL.md  skill-directory copy of docs/SKILL.md
 LICENSE            MIT license
 ```
@@ -178,7 +180,7 @@ and evaluates it in gk's `gkapl` namespace via dot-eval.  This gives:
 - **dfn locals / ⍺ ⍵ ∇** compile to gk lambda parameters and lexical locals;
   recursion uses the self-binding frame pattern.
 - **dfn operators** compile to tagged operator values
-  ``(`dop; lambda; arity)``; the lambda takes the two operand function pairs
+  a tagged 3-item list (first item is the symbol `dop`, then the lambda and arity); the lambda takes the two operand function pairs
   and returns a derived function pair.
 - **trains** compile to `tralist[(f0;f1;…)]` (atop for 2, fork for 3, nested
   forks/atops from the right for longer trains), recognised only in isolated

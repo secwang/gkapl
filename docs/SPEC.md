@@ -107,7 +107,7 @@ spellings accepted by the lexer:
 | numeric/character array | gk vector or nested list; shape via `⍴`, rank from shape |
 | nested array | gk nested list (APL nesting distinction approximated) |
 | function | gk list `(monadic; dyadic)`; axis-capable functions are `(m;d;axm;axd)` |
-| operator (dop) | tagged list ``(`dop; lambda; arity)`` |
+| operator (dop) | tagged list: symbol `dop`, a lambda, and an arity integer |
 
 Scalar extension applies in conformable dyadic scalar functions; shapes must
 otherwise be equal, with `RANK ERROR` for rank mismatch and `LENGTH ERROR`
@@ -295,6 +295,9 @@ REPL/script runner execution stops at the first error in a chunk.
 - Scalars/vectors print with spaces between items; matrices print one row
   per line; rank > 2 prints rows row-major; `¯` is used for negatives;
   negative zero prints as `0`.
+- Numeric display precision follows gk's print precision setting (`\p n`,
+  default 7, max 17); see [`SETTINGS.md`](SETTINGS.md).  `⎕PP` is currently
+  a placeholder variable and does not drive formatting.
 - Functions (when displayed) print as gk source/values.
 - Box drawing for nested arrays is not implemented (nested arrays print via
   gk's generic representation).

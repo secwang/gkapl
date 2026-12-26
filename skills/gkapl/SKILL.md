@@ -18,6 +18,7 @@ write tests for the language, or use APL's array notation for computation.
 - Direct K entry: `gk -q gkapl.k -- script.apl` with `GKPATH` pointing at
   the project's parent directory.
 - Language reference: `docs/SPEC.md`.
+- Settings / precision / gk basics: `docs/SETTINGS.md`.
 - Benchmarks: `docs/BENCHMARK.md`.
 - Tests: `./t/run_tests` (loads `t/cases.k` and `t/cases_tacit.k`).
 - Requires `gk`; locate via `../gk/gk`, `gk` on `PATH`, or `GK=/path/to/gk`.
@@ -59,6 +60,16 @@ Important details for agents:
   APL globals from K.
 - **No line editing**; blank lines are ignored; EOF/Ctrl-D or `)OFF`/`\\`
   exits.
+- **Display precision and gk settings:** in either mode, lines starting
+  with `\p`, `\zc`, or `\j` are passed to gk.  `\p n` sets numeric print
+  precision (default 7, range 0..17; `\p` prints the current value; `\p 4`
+  makes `○1` print `3.142`, `\p 17` round-trips f64).  `⎕PP` is currently
+  only a placeholder variable, so use `\p`, not `⎕PP`, for output
+  precision.  `\zc n` zero-clamps near-zero floats; `\j n` sets gk JSON
+  (`jk`) indentation.  Environment: `GK` picks the gk binary, `GKPATH` must
+  point at the parent of this project for package loading, and the loader
+  sets `GKAPL_QUIET` for piped stdin; `bin/gkapl` sets these
+  automatically.  Full details in `docs/SETTINGS.md`.
 - **Trains only in isolated function contexts**: assignment RHS or a fully
   parenthesised function sequence.  `f g h x` without parentheses is ordinary
   right-to-left application, not a fork; write `(f g h) x`.

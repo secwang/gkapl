@@ -1,0 +1,181 @@
+# gkapl settings, display precision and gk basics
+
+This document collects the knobs that control gkapl's output and the
+underlying gk interpreter, including how to change display precision.
+It complements [`SPEC.md`](SPEC.md) (language) and [`SKILL.md`](SKILL.md)
+(agent usage).
+
+## 1. Display precision (`\p`)
+
+gkapl formats numbers through gk's own number/print formatter (`$` and
+`5:`), so the gk **print precision** setting directly controls displayed
+precision of APL results, `⍕`, and `⎕←`.
+
+In the gkapl REPL (APL or K mode) the gk commands `\p`, `\zc` and `\j`
+are passed through to gk:
+
+```text
+      ○1              ⍝ default precision (gk default: 7 significant digits)
+3.141593
+      \p 4
+      ○1
+3.142
+      \p 17
+      ○1
+3.141592653589793
+      \p
+17
+      \p 7
+```
+
+Details:
+
+- `\p n` sets print precision, clamped to `0..17`.  `∘` real values
+  round-trip at `\p 17` (f64; f32 at 9).  `\p` with no argument prints the
+  current value (gk prints it directly to stdout).
+- The default at gk startup is **7**.  gkapl does not change it on load.
+- Precision affects scalar/vector/matrix output of reals, `⍕`, `⎕←`, and
+  gk `$`/`5:` formatting.  Integers are unaffected.
+- Inside a gkapl script (non-interactive file), put gk system commands on
+  their own lines; the loader passes `\p ...` through the same way:
+
+  ```text
+  \p 4
+  ○1
+  ```
+
+- In K mode (toggled with a line containing just `\`) the same commands
+  work, and `."\\p 4"` sets the same precision from K code.
+- `⎕PP` (the classic APL print-precision system variable) currently exists
+  as a variable (`gkapl.sPP`, default 10) but **does not** drive the
+  formatter yet — use `\p n` for display precision.  `⎕PW`, `⎕CT`, `⎕ML`,
+  `⎕RL` are likewise placeholders; `⎕IO` is the only system variable whose
+  value changes behaviour (index origin, default 1).
+
+### Other gk print settings
+
+| command | default | meaning |
+|---|---:|---|
+| `\p n` | 7 | number print precision (0..17) |
+| `\zc n` | 0 | zero-clamp: print near-zero floats as `0.0` (uses `\zc`; query `\zc`) |
+| `\j n` | 0 | indentation for gk JSON (`jk`/`kj`) text: n spaces per level |
+
+These are gk settings, not APL variables.  They affect all K code running in
+the same gk process (including the gkapl helper runtime).
+
+## 2. Environment and launching
+
+| variable | used by | purpose |
+|---|---|---|
+| `GK` | `bin/gkapl` shim | explicit path to the `gk` binary (otherwise `../gk/gk`, then `gk` on `PATH`) |
+| `GKPATH` | gk, `bin/gkapl`, `t/run_tests` | colon-separated load path for `\l` packages; gkapl needs the **parent directory** of the project so `\l gkapl/load.k` resolves |
+| `GKAPL_QUIET` | `gkapl.k` | if set, suppresses the REPL prompts (the `bin/gkapl` shim sets it automatically when piped stdin is not a terminal) |
+| `PATH` | shell | where `gkapl` / `gk` are found; install with `ln -sf .../bin/gkapl ~/bin/gkapl` |
+
+The `bin/gkapl` launcher is only a `/bin/sh` shim: it resolves symlinks,
+locates gk, sets `GKPATH` to the project's parent directory, sets
+`GKAPL_QUIET` for piped input, and runs `gk -q gkapl.k -- "$@"`.
+
+Equivalent direct invocation without the shim (from the project root):
+
+```sh
+GKPATH="$(cd .. && pwd)" gk -q gkapl.k                  # REPL
+GKPATH="$(cd .. && pwd)" gk -q gkapl.k -- script.apl    # script
+```
+
+## 3. gk basics relevant to gkapl
+
+### 3.1 Loading and namespaces
+
+- `\l gkapl/load.k` loads the whole APL layer into the `gkapl` namespace.
+- Root namespace is `.k`; the APL layer lives in `.k.gkapl`:
+  - APL global `x` is gk variable `gkapl.vx` (mangled: `v` prefix, names
+    are ASCII letters/digits with escapes; quad `⎕IO` is `gkapl.sIO`).
+  - Helper functions are `gkapl.lex`, `gkapl.pe`, `gkapl.runstr`,
+    `gkapl.oprank`, `gkapl.tralist`, etc.
+- From K mode you can inspect APL globals: type `\` then
+  `gkapl.vx`.
+- `\d ns` changes the current namespace; avoid changing it inside the
+  gkapl REPL because the APL layer expects to evaluate in the root scope.
+- gk names cannot contain `_` (it is the drop verb); APL names containing
+  `_`/`∆` are mangled by `gkapl.men`.
+
+### 3.2 gk system commands
+
+| command | effect | available in gkapl REPL? |
+|---|---|---|
+| `\p n` | set print precision (`\p` queries) | yes (passed through) |
+| `\zc n` | zero-clamp near-zero floats | yes (passed through) |
+| `\j n` | JSON indentation for `jk`/`kj` | yes (passed through) |
+| `\l file` | load gk script/package (searches `GKPATH`) | use K mode? no — use plain gk or load a K helper |
+| `\t expr` | time a K expression | use plain gk or a gk helper |
+| `\d ns` | change namespace | not recommended in gkapl |
+| `\v` / `\V` | list variables | use plain gk |
+| `\e n` | error debug flag | use plain gk |
+| `\\` | exit gk | `)OFF` / `)\off` / `\\` in gkapl |
+
+A line containing **only** `\` in gkapl toggles APL ↔ K mode (like q/k);
+`\p ...`, `\zc ...`, `\j ...` are intercepted as gk settings commands in
+either mode.  Other gk commands can be run in plain gk or through K mode
+helpers.
+
+### 3.3 gk command line
+
+```text
+gk [-q] [-i PORT] [-f PORT] [script] [-- args...]
+```
+
+- `-q` suppresses the gk banner.
+- `-i PORT` / `-f PORT` start an IPC listener.
+- The first non-flag token is the script; later tokens become user arguments
+  in `.z.i`; `--` ends flag parsing (this is how `bin/gkapl script.apl`
+  passes the file to `gkapl.k` via `.z.i`).
+- Exit status: `\\` / EOF exit 0; `exit n` exits n; a script that cannot be
+  opened or input ending in an open error console exits 1.
+
+### 3.4 `.z` system dictionary
+
+`.z` is available in K code (also in K mode):
+
+| key | contents |
+|---|---|
+| `.z.i` | command-line user arguments (list of strings; `bin/gkapl` passes the script path here) |
+| `.z.filepath` | path of the currently executing script |
+| `.z.h` | host name |
+| `.z.P` | process id |
+| `.z.t` | timestamp |
+| `.z.T` | time |
+| `.z.f` | file |
+| `.z.w` | IPC handle |
+
+### 3.5 gk values and formatting
+
+- gk numeric atoms are i32, i64 (`5j`), f32, f64 (`2.5`); APL literals
+  compile to i64 integers and f64 reals.  i32/i64 arithmetic wraps.
+- `$x` gives a printable string for a scalar (vectors give a list of
+  per-item strings); `5:x` is gk's printable form and uses `\p` precision.
+  gkapl's formatter (`fmtval` in `run.k`) uses `$'`/`$` and converts `-` to
+  APL high minus `¯` and `¯0` to `0`.
+- `jk`/`kj` convert to/from JSON (K only; indentation set with `\j n`).
+- `\p` precision changes are process-wide in gk.
+
+## 4. Quick reference
+
+```sh
+# precision in an interactive or piped APL session
+printf '\\p 4\n○1\n' | gkapl          # -> 3.142 (plus prompt-free output)
+# settings inside a script
+cat > s.apl <<'APL'
+\p 5
+○1
+APL
+gkapl s.apl                            # -> 3.1416
+
+# K mode (enter a line with just \)
+#   gkapl.vx     → value of APL variable x
+#   \p 17        → full f64 precision
+#   . "\\p 4"    → set precision from K
+```
+
+See [`SKILL.md`](SKILL.md) for the agent-oriented short version and
+[`BENCHMARK.md`](BENCHMARK.md) for performance notes.
