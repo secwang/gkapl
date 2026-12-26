@@ -5,4 +5,5 @@ GK=${GK:-$DIR/../gk/gk}
 [ -x "$GK" ] || GK=$(command -v gk) || { echo "gkapl: cannot find gk (set GK=/path/to/gk)" >&2; exit 1; }
 GKPATH=$(dirname "$DIR")${GKPATH:+:$GKPATH}
 export GKPATH
+if [ "$#" -eq 0 ] && [ ! -t 0 ]; then GKAPL_QUIET=1; export GKAPL_QUIET; fi
 exec "$GK" -q "$DIR/gkapl.k" -- "$@"

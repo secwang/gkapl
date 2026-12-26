@@ -1,5 +1,7 @@
 \l gkapl
 \l t/cases.k
+\l t/cases_tacit.k
+cs:cs,cs2
 tov:{[s] $[(4:s)=3; ,s; s]}
 stripws:{[s] s:tov s; bs:ic s; m:bs=32; m:m|(bs=10); m:m|(bs=9); m:m|(bs=13); ci bs@(&(~m))}
 nrm:{[s] s:tov s; stripws ssr[s;"¯";"-"]}

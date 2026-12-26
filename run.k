@@ -1,5 +1,5 @@
 / gkapl top-level runner: lex -> parse -> compile -> eval -> print
-send:{[s] ("/dev/stdout") 6: s}
+send:{[s] s:$[(4:s)=3; ,s; s]; ("/dev/stdout") 6: s}
 does:{[s] . s}
 ct:{[a] pstmt[a@0;a@1]}
 lr:{[s] lex s}

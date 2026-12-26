@@ -91,3 +91,8 @@ setix1:{[v;ii;rhs] j:ii-sIO; n:axn v; $[(|/ (j<0))|(|/ (~(j<n))); '"INDEX ERROR"
 
 / ---- user-defined operator application ----
 doprun:{[o;f;g] l:o@1; l[f;g]}
+
+/ ---- trains (Dyalog tacit programming) ----
+traatop:{[f;g] mf:{[x] ap1[f;ap1[g;x]]}; df:{[x;y] ap1[f;ap2[g;x;y]]}; (mf;df)}
+trafork:{[f;g;h] mf:{[x] ap2[g;ap1[f;x];ap1[h;x]]}; df:{[x;y] ap2[g;ap2[f;x;y];ap2[h;x;y]]}; (mf;df)}
+tralist:{[fs] n:#fs; $[(n=1); fs@0; $[(n=2); traatop[fs@0;fs@1]; $[(n=3); trafork[fs@0;fs@1;fs@2]; $[((n!2)=0); traatop[fs@0;tralist 1_fs]; trafork[fs@0;fs@1;tralist 2_fs]]]]]}
