@@ -25,6 +25,21 @@ The goal is a pragmatic, **MIT-licensed** compatibility layer:
 - Classic APL interaction (tradfns, `)`-command zoo, `⎕`-family bloat,
   line-edited REPL) is deliberately out of scope.
 
+## About gk
+
+gkapl stands on **[gk](https://github.com/cmh25/gk)** — a remarkably good
+K3-style implementation by [CMH25 (Charles Hall)](https://github.com/cmh25/gk).
+gk is a fast, compact C interpreter for an array language in the K tradition:
+its design is inspired by k3 with additional ideas from Stevan Apter, its
+primitives are excellent, and the whole engine — closures, namespaces,
+package loading, IPC, WASM build, FFI — is packaged cleanly under the MIT
+license, with a tutorial, a complete reference manual, and even a
+[WebAssembly browser REPL](https://cmh25.github.io/gk/).  It is one of the
+nicest K3 implementations around to read, embed, and build on.  gkapl's
+whole approach — writing a complete APL layer in K instead of C — exists
+because gk is such a capable and pleasant engine to work with.  Hats off to
+CMH25 for a superb implementation.
+
 ## Documentation
 
 | document | contents |
