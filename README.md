@@ -6,9 +6,10 @@
 gkapl is a lightweight APL implementation built **entirely on top of
 [gk](https://github.com/cmh25/gk) (K)**.  The loader, REPL, lexer,
 parser, compiler, primitives, operators, dfns, tacit trains and tests are
-all written in **K (gk)**; the only non-K files are two tiny POSIX `sh` shims
-(`bin/gkapl`, `t/run_tests`) that locate the `gk` binary and `exec` it, plus
-gk itself stays completely exposed and usable as K.
+all written in **K (gk)**.  Small POSIX `sh` launchers/tests (`bin/gkapl`,
+`t/run_tests`, `lib/run_tests`, `examples/exampletests`), `examples/bench_compare.sh`,
+and the local Python test server `examples/web_test_server.py` support the K
+implementation; gk itself stays completely exposed and usable as K.
 
 The goal is a pragmatic, **MIT-licensed** compatibility layer:
 
@@ -60,6 +61,7 @@ CMH25 for a superb implementation.
 | [`skills/gk/SKILL.md`](skills/gk/SKILL.md) | **gk agent skill**: cmh25/gk (K interpreter) build, REPL, language syntax, primitives, I/O/IPC/timers |
 | [`docs/BENCHMARK.md`](docs/BENCHMARK.md) | benchmark method and results vs gk, GNU APL and DuckDB |
 | [`docs/SETTINGS.md`](docs/SETTINGS.md) | display precision (`\p`), gk print settings, environment/paths, gk command line, namespaces and system dictionaries |
+| [`docs/GK.md`](docs/GK.md) | gk K runtime notes, quirks and system facilities used by gkapl |
 | [`README.md`](README.md) | this file: overview, install, usage, status, license |
 
 > **Index origin: gkapl is always 0-based, following gk.**  `⎕IO` is
@@ -71,7 +73,7 @@ CMH25 for a superb implementation.
 
 - **gk** — the K interpreter this project is built on.  `bin/gkapl` looks for
   `../gk/gk`, then `gk` on `PATH`; override with `GK=/path/to/gk`.
-- A POSIX `/bin/sh` for the two launcher shims.  You can bypass them:
+- A POSIX `/bin/sh` for the launcher shims.  You can bypass them:
   `gk -q gkapl.k -- script.gkapl` from the project directory (the loader
   resolves its own directory, so it does not require the directory to be
   named `gkapl` or a matching `GKPATH`).  To embed gkapl in another K
@@ -164,8 +166,7 @@ Example scripts call `⎕loadlib` themselves when they use optional modules.
 - Custom libraries load with `⎕loadlib 'name'` / `gkapl.loadlib["name"]`
   (`.k` or `.gkapl` files) by searching: the current script directory,
   working directory, `lib/`, then colon-separated directories from
-  `GKAPLPATH`.  A path containing `/` or ending in `.k`/`.gkapl` is used
-  directly.
+  `GKAPLPATH`.  Absolute paths are used directly; names may omit the suffix.
 
 ## Usage and REPL behaviour
 
@@ -206,10 +207,10 @@ x[0]  x[0 2]  x[2]←99         ⍝ indexing / indexed assignment (index origin 
 +{⍺⍺/⍵}1 2 3                  ⍝ dfn operator → 6
 mean←+/÷≢                     ⍝ tacit 3-train fork
 mean 1 2 3 4                  ⍝ 2.5
-2 (+-×) 3                     ⍝ dyadic fork → ¯5
+2 (+-×) 3                     ⍝ dyadic fork → ¯1
 {≢⍵}⌸'mississippi'            ⍝ Key groups → 1 4 4 2
 {+/,⍵}⌺3 3⊢3 3⍴⍳9            ⍝ Stencil 3×3 moving window
-(⎕csv⍠('Separator' ';')) 'a;b'  ⍝ Variant options on ⎕csv
+(⎕csv⍠('Separator' ';')) 'a;b'  ⍝ Variant options on ⎕csv (after ⎕loadlib 'sys')
 (+\⍣¯1) 1 3 6 10              ⍝ Power inverse of scan → 1 2 3 4
 f←{⍵>0:→0 ⋄ ⍵+10}             ⍝ branch arrow early return
 ```
@@ -250,8 +251,8 @@ benchmarks and assets:
 ./bin/gkapl examples/sql.gkapl            # create/query/save/load/partition demo
 ./bin/gkapl examples/sql_queries.gkapl    # classic SQL query patterns
 ./bin/gkapl examples/gkapldb.gkapl        # gkapldb core API + time types demo
-GKPATH=.. ../gk/gk -q examples/gkapldb_queries.k # q-style gkapldb functional queries
-GKPATH=.. ../gk/gk -q examples/gkapldb_bench.k   # gkapldb 100k-row benchmark
+../gk/gk -q examples/gkapldb_queries.k # q-style gkapldb functional queries
+../gk/gk -q examples/gkapldb_bench.k   # gkapldb 100k-row benchmark
 ./examples/bench_compare.sh               # gkapldb vs DuckDB (needs duckdb)
 ```
 
@@ -284,7 +285,7 @@ uses gk monadic `=`, key joins use adaptive lookup or coordinate-compressed
 composite keys with sorted binary search (single and multi-key), `aj` uses
 grouped binary search, `wj` uses prefix sums and sparse tables, and pure
 projections/full slices share columns without copying.  Run
-`GKPATH=.. ../gk/gk -q examples/gkapldb_bench.k` for the 100k-row benchmark, or
+`../gk/gk -q examples/gkapldb_bench.k` for the 100k-row benchmark, or
 `./examples/bench_compare.sh` to compare gkapldb with DuckDB on the same workload.
 
 ### IPC database (KDB-style client/server)
@@ -331,7 +332,7 @@ gkapl.k            pure-K loader / REPL:
                    - default APL mode; `\` toggles K (gk) mode; blank lines
                      are skipped; three consecutive empty reads = EOF
                    - script mode reads the file named after `--` with 0:
-bin/gkapl          17-line /bin/sh shim: resolve symlinks, locate gk, set
+bin/gkapl          /bin/sh shim: resolve symlinks, locate gk, set
                    GKPATH, set quiet flag for piped stdin, exec gk gkapl.k
 load.k             entry/loader: resolves std/ and lib/, loads std/ by default,
                    is idempotent, provides `⎕loadlib` / `gkapl.loadlib`,
@@ -375,7 +376,8 @@ lib/               optional modules (manual ⎕loadlib, not loaded by default):
                    timestamp, cal, compidn, cmpx, display/displays/displayr
   sql.k            SQL infrastructure: ⎕sql/⎕sqlsave/⎕sqlload/⎕sqlpart/⎕sqltabs
   cases.k          lib module test cases (58)
-  run_tests        lib module test runner
+  run_tests        lib module test runner (sh)
+  run_tests.k      K test runner (whitespace-collapsing comparison)
 t/run_tests        sh shim: core tests + shell checks
 t/run_tests.k      K test runner (whitespace-collapsing comparison)
 t/cases.k          core compatibility cases (156)
@@ -408,10 +410,12 @@ examples/exampletests        runs all example tests (lib/SQL/gkapldb/HKEX/web/se
 examples/exampletests.k      K runner for the SQL/gkapldb example cases
 examples/cloc.gkapl          count lines in project .k and .gkapl files
 docs/SPEC.md       language specification / reference
+docs/GK.md         gk runtime notes and quirks relevant to gkapl
 docs/SKILL.md      agent-first usage skill
 docs/BENCHMARK.md  benchmark method and results
 docs/SETTINGS.md   precision, gk settings, environment and namespaces
 skills/gkapl/SKILL.md  skill-directory copy of docs/SKILL.md
+skills/gk/SKILL.md     cmh25/gk agent skill
 LICENSE            MIT license
 ```
 
@@ -534,11 +538,11 @@ Not implemented (some return `NYI` or `DOMAIN ERROR`):
 ## Tests
 
 ```sh
-./t/run_tests        # K runner plus shell checks (redirect, K-mode x, renamed loader)
+./t/run_tests        # K runner plus shell checks (redirect, K-mode x, workspace, lib loading, embedding, renamed loader)
 # => passed 272/272
-# => PASS shell checks (redirect, K mode x, workspace save/load, renamed loader, error location)
+# => PASS shell checks (redirect, K mode x, workspace, directives, )off, runfile, lib loading, GKAPLPATH, embedding, renamed loader, error location)
 ./lib/run_tests      # optional lib modules (loads 'all'): 58 cases
-./examples/exampletests  # lib + SQL/gkapldb/HKEX/local web
+./examples/exampletests  # lib + SQL/gkapldb/HKEX/local web/serialization
 ```
 
 - `t/cases.k` (156): core primitives, operators, axis, indexing,
@@ -556,12 +560,13 @@ Not implemented (some return `NYI` or `DOMAIN ERROR`):
   membership, factorial overflow, singular `⌹`, numeric `≡`).
 - `lib/cases.k` (58, run by `./lib/run_tests`): system exposure
   (`⎕md5`/`⎕sha2`/`⎕json`), CSV variant, dates/`dfns`, `cmpx`, boxed display,
-  regex and `assert`; these cases explicitly load `lib/` first.
+  regex and `assert`; `lib/run_tests.k` loads `'all'` first.
 - The K runner collapses whitespace runs to single spaces (so `1 2` and `12`
   differ) and normalises `¯` to `-` before comparing expected and actual
   output.  `t/run_tests` also checks stdout redirection to a regular file,
-  K-mode variable `x`, workspace `)save`/`)load` round-trips, and
-  loading after renaming the project directory.
+  K-mode variable `x`, workspace `)save`/`)load` round-trips, optional lib
+  loading (`'all'`, `GKAPLPATH`), `gkapl.runfile`/`⎕runfile` embedding and
+  reload, and loading after renaming the project directory.
 - Example tests are kept in `examples/` and run with `./examples/exampletests`,
   which also runs `lib/run_tests` (SQL cases 14, gkapldb cases 22, HKEX
   matching cases, local web cases using `examples/web_test_server.py`, and

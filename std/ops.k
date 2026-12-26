@@ -56,13 +56,11 @@ axn:{[x] $[((#^x)=0); 1; (^x)@0]}
 prv:{[l] r:@[{vk x};l;:]; $[((r@0)=0); r@1; l]}
 
 / ---- reduce ----
-fdr:{[f;x;n;i] $[(i=(n-1)); x@i; ap2[f;x@i;fdr[f;x;n;i+1]]]}
 redid:{[f] $[(f~fplus); 0j; (f~ftimes); 1j; (f~fand); 1j; (f~for); 0j; (f~fcomma); emp; '"DOMAIN ERROR"]}
 redfast:{[f;x] $[(f~fplus); +/x; $[(f~ftimes); */x; $[(f~ffloor); &/x; $[(f~fceil); |/x; $[(f~fand); lcm/x; $[(f~for); gcd/x; nul]]]]]]}
 rgo:{[f;x;n] i:n-2; acc:x@(n-1); while[~(i<0); acc:ap2[f;x@i;acc]; i-:1]; acc}
 redgen:{[f;x] n:axn x; $[(n=0); redid f; rgo[f;x;n]]}
 red1:{[f;x] out:nul; if[isat x; out:x]; if[~isat x; if[(axn x)=0; out:redid f]; if[(axn x)>0; rf:redfast[f;x]; if[nul~rf; out:redgen[f;x]]; if[~(nul~rf); out:rf]]]; out}
-redgo:{[f;x] n:axn x; $[n=0; redid f; fdr[f;x;n;0]]}
 redlast:{[f;x] $[((#^x)<2); red1[f;x]; (redlast[f;])' x]}
 redfirst:{[f;x] red1[f;x]}
 
@@ -132,7 +130,6 @@ oppow:{[f;r]
 
 shapesame:{[res] n:#res; s:^res@0; ok:1; if[depth[res@0]>1; ok:0]; i:1; while[i<n; if[~((^res@i)~s); ok:0]; if[depth[res@i]>1; ok:0]; i+:1]; ok}
 mixresf:{[res;fsh] n:#res; $[(n=0); 0#0j; $[shapesame[res]; joinres[res;fsh]; res]]}
-mixres:{[res] n:#res; mixresf[res;,n]}
 
 keyone:{[f;x;y]
   xs:$[isat x; ,x; x];
@@ -270,7 +267,6 @@ ix1:{[x;i] if[((4:x)=5); :ixd1[x;i]]; if[isat i; t:4:x; if[((t=(-1))|(t=(-2))|(t
 ix2:{[x;i;j] s:^x; r1:ixrow[x;i]; $[(nul~j); r1; ixcol[r1;j]]}
 ixrow:{[x;i] $[(nul~i); x; ix1[x;i]]}
 ixcol:{[x;j] jj:$[isat j; ,j; j]; js:jj-sIO; n:((^x)@1); $[(|/ (js<0))|(|/ (~(js<n))); '"INDEX ERROR"; ({[r;jj] r@jj}[;js])' x]}
-ixn:{[x;i] n:axn x; ii:$[isat i; ,i; i]; j:ii-sIO; $[(|/ (j<0))|(|/ (~(j<n))); '"INDEX ERROR"; $[(isat i); x@(j@0); (x@j)]]}
 ix:{[v;ax] if[((#ax)=2)&((ax@0)~`ax); if[~isfn v; :ix1[v;ax@1]]]; args:1_ax; $[isfn v; bap[v;args]; ixarr[v;args]]}
 ixarr:{[v;args] n:#args; if[((4:v)=5); :ixd1[v;args@0]]; $[(rnk v)=1; ix1[v;args@0]; $[(rnk v)=2; $[(n=1); ixrow[v;args@0]; ix2[v;args@0;args@1]]; nyi v]]}
 selidx:{[sel;n] if[nul~sel; :!n]; if[isat sel; j:sel-sIO; if[(j<0)|(~(j<n)); '"INDEX ERROR"]; :,j]; j:sel-sIO; if[(|/ (j<0))|(|/ (~(j<n))); '"INDEX ERROR"]; j}

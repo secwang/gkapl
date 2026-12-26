@@ -1,17 +1,17 @@
-\d gkapl
+\d .k.gkapl
 / gkapl loader: standard library (std/) loads by default; optional lib/ modules
 / are loaded explicitly with ⎕loadlib / gkapl.loadlib.  Safe to load at any
-/ time (including repeatedly) from a K session: once loaded, subsequent loads
-/ are no-ops and existing APL state is preserved.
+/ time (including repeatedly, and from any namespace) from a K session: once
+/ loaded, subsequent loads are no-ops and existing APL state is preserved.
 glr:@[.;".k.gkapl.gkloaded";:]
 gkskip:0
 if[(glr@0)=0; if[(glr@1)=1; gkskip:1]]
 if[gkskip=0;
   gklp:.z.filepath
-  gi:0; i:0; while[i<#gklp; if[(gklp@i)="/"; gi:i]; i+:1]
-  gd:$[gi>0; gi#gklp; $[((#gklp)>0)&((gklp@0)="/"); "/"; "."]]
-  gd:$[(gd~"/"); ""; gd]
-  gkroot:gd
+  gkgi:0; i:0; while[i<#gklp; if[(gklp@i)="/"; gkgi:i]; i+:1]
+  gkgd:$[gkgi>0; gkgi#gklp; $[((#gklp)>0)&((gklp@0)="/"); "/"; "."]]
+  gkgd:$[(gkgd~"/"); ""; gkgd]
+  gkroot:gkgd
   stddir:gkroot,"/std"
   libdir:gkroot,"/lib"
   . "\\l ",(stddir,"/tab.k")
@@ -35,8 +35,8 @@ if[gkskip=0;
   gktrydir:{[d;nm] sufs:("";".k";".gkapl"); j:0; while[j<#sufs; fn:nm,sufs@j; p:gkjoin[d;fn]; if[gkexists p; :p]; j+:1]; ""}
   gkfindlib:{[nm] if[gkisabs nm; if[gkexists nm; :nm]; :""]; if[~((gkcur~"")); q:gktrydir[gkcur;nm]; if[~(q~""); :q]]; q:gktrydir[".";nm]; if[~(q~""); :q]; q:gktrydir[libdir;nm]; if[~(q~""); :q]; ed:gkenvdirs[]; i:0; while[i<#ed; q:gktrydir[ed@i;nm]; if[~(q~""); :q]; i+:1]; ""}
   gkreadtext:{[p] ljoin[0:cvec p]}
-  gkloadk:{[p] . "\\l ",p; . "\\d .k.gkapl"; 1}
-  gkaload:{[p] r:runstr[gkreadtext p]; if[runbad=1; '"load error"]; 1}
+  gkloadk:{[p] ls:0:cvec p; hd:0; i:0; while[i<#ls; l:gkstrim ls@i; if[(#l)>0; if[(((ic l)@0)=92); hd:1]]; i+:1]; if[hd=1; . "\\l ",p; :1]; src:gkreadtext p; r:@[.;src;:]; if[(r@0)=1; ' ("load error: ",p,": ",r@1)]; 1}
+  gkaload:{[p] old:erloc; erloc::p,": "; r:runstr[gkreadtext p]; erloc::old; if[runbad=1; send r; ' ("load error: ",p)]; 1}
   . "\\l ",(stddir,"/script.k")
   / standard APL utility library (assert)
   gkaload (stddir,"/utils.gkapl")
@@ -46,13 +46,14 @@ if[gkskip=0;
   libloaded[`utils]:1
   kload:{[fn] gkloadk[(libdir,"/",fn)]}
   aload:{[fn] gkaload[(libdir,"/",fn)]}
-  loadone:{[x] nm:$x; simple:1; bs:ic nm; ii:0; while[ii<#bs; b:bs@ii; al:(((b>64)&(b<91))|((b>96)&(b<123))|((b>47)&(b<58))|(b=95)); if[~al; simple:0]; ii+:1]; key:`$nm; if[simple=1; if[~(nul~libloaded[key]); :1]; libloaded::.[libloaded;(),key;:;1]]; if[nm~"std"; :1]; if[nm~"utils"; :1]; if[nm~"builtins"; kload "builtins.k"; :1]; if[nm~"crypto"; .k.crypto.libk[libdir,"/crypto.k"]; :1]; if[nm~"sys"; loadone "builtins"; loadone "crypto"; kload "sys.k"; :1]; if[nm~"display"; loadone "dfns"; :1]; if[nm~"re"; kload "re.k"; :1]; if[nm~"gkapldb"; loadone "sys"; .k.gkapldb.libk[libdir,"/gkapldb.k"]; aload "gkapldb.gkapl"; kload "gkapldb_glue.k"; dstrip::.k.gkapldb.stripmeta; :1]; if[nm~"sql"; loadone "sys"; kload "sql.k"; :1]; if[nm~"dfns"; loadone "sys"; aload "display.gkapl"; aload "dfns.gkapl"; :1]; if[(nm~"lib")|(nm~"all"); loadone "builtins"; loadone "crypto"; loadone "sys"; loadone "re"; loadone "gkapldb"; loadone "sql"; loadone "dfns"; :1]; p:gkfindlib nm; if[p~""; if[simple=1; libloaded::.[libloaded;(),key;:;nul]]; '"UNKNOWN LIB"]; if[gksuffix[p;".gkapl"]; gkaload p; :1]; if[gksuffix[p;".k"]; gkloadk p; :1]; gkloadk p}
-  loadlib:{[x] tx:4:x; if[((tx=(-3))|(tx=3)|(tx=(-4))|(tx=4)); :loadone x]; i:0; while[i<#x; loadone[x@i]; i+:1]; 1}
+  gkmk:{[k] libloaded::.[libloaded;(),k;:;1]; 1}
+  loadone:{[x] nm:$x; simple:1; bs:ic nm; ii:0; while[ii<#bs; b:bs@ii; al:(((b>64)&(b<91))|((b>96)&(b<123))|((b>47)&(b<58))|(b=95)); if[~al; simple:0]; ii+:1]; key:`$nm; if[simple=1; if[~(nul~libloaded[key]); :1]]; if[nm~"std"; :1]; if[nm~"utils"; :1]; if[nm~"builtins"; kload "builtins.k"; if[simple=1; gkmk key]; :1]; if[nm~"crypto"; .k.crypto.libk[libdir,"/crypto.k"]; if[simple=1; gkmk key]; :1]; if[nm~"sys"; loadone "builtins"; loadone "crypto"; kload "sys.k"; if[simple=1; gkmk key]; :1]; if[nm~"display"; loadone "dfns"; if[simple=1; gkmk key]; :1]; if[nm~"re"; kload "re.k"; if[simple=1; gkmk key]; :1]; if[nm~"gkapldb"; loadone "sys"; .k.gkapldb.libk[libdir,"/gkapldb.k"]; aload "gkapldb.gkapl"; kload "gkapldb_glue.k"; dstrip::.k.gkapldb.stripmeta; if[simple=1; gkmk key]; :1]; if[nm~"sql"; loadone "sys"; kload "sql.k"; if[simple=1; gkmk key]; :1]; if[nm~"dfns"; loadone "sys"; aload "display.gkapl"; aload "dfns.gkapl"; if[simple=1; gkmk key]; :1]; if[(nm~"lib")|(nm~"all"); loadone "builtins"; loadone "crypto"; loadone "sys"; loadone "re"; loadone "gkapldb"; loadone "sql"; loadone "dfns"; if[simple=1; gkmk key]; :1]; p:gkfindlib nm; if[p~""; '"UNKNOWN LIB"]; if[gksuffix[p;".gkapl"]; gkaload p; if[simple=1; gkmk key]; :1]; if[gksuffix[p;".k"]; gkloadk p; if[simple=1; gkmk key]; :1]; gkloadk p; if[simple=1; gkmk key]; 1}
+  loadlib:{[x] tx:4:x; if[((tx=3)|(tx=(-3))|(tx=4)); loadone x; :nul]; i:0; while[i<#x; loadone[x@i]; i+:1]; nul}
   Qloadlib:({[x] loadlib x};monoerr)
   gkloaded:1
 ]
 \d .k.crypto
-libk:{[p] . "\\l ",p; 1}
+libk:{[p] src:.k.gkapl.gkreadtext[p]; r:@[.;src;:]; if[(r@0)=1; ' ("load error: ",p,": ",r@1)]; 1}
 \d .k.gkapldb
-libk:{[p] . "\\l ",p; 1}
+libk:{[p] src:.k.gkapl.gkreadtext[p]; r:@[.;src;:]; if[(r@0)=1; ' ("load error: ",p,": ",r@1)]; 1}
 \d .k.gkapl

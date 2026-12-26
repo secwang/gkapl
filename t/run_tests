@@ -74,6 +74,38 @@ printf '\n\n\n' > "$TMP/eof.in"
   exit 1
 }
 
+
+# piped runs stop at the first error
+if printf '1+\n99\n' | "$ROOT/bin/gkapl" > "$TMP/pipeerr.out" 2>&1; then
+  echo "FAIL piped error exit status" >&2
+  exit 1
+fi
+if grep -qx '99' "$TMP/pipeerr.out"; then
+  echo "FAIL piped run continued after error: $(cat "$TMP/pipeerr.out")" >&2
+  exit 1
+fi
+grep -q 'SYNTAX ERROR' "$TMP/pipeerr.out"
+
+# gk directives pass through in script and runfile modes; )off stops cleanly
+printf '\\p 3\n○1\n' > "$TMP/prec.gkapl"
+OUT=$("$ROOT/bin/gkapl" "$TMP/prec.gkapl" 2>&1)
+if [ "$OUT" != "3.14" ]; then
+  echo "FAIL script directive: got [$OUT]" >&2
+  exit 1
+fi
+printf "⎕runfile '%s'\n" "$TMP/prec.gkapl" > "$TMP/precrun.gkapl"
+OUT=$("$ROOT/bin/gkapl" "$TMP/precrun.gkapl" 2>&1)
+if [ "$OUT" != "3.14" ]; then
+  echo "FAIL runfile directive: got [$OUT]" >&2
+  exit 1
+fi
+printf "'before off'\n)off\n'after off'\n" > "$TMP/off.gkapl"
+OUT=$("$ROOT/bin/gkapl" "$TMP/off.gkapl" 2>&1)
+if [ "$OUT" != "before off" ]; then
+  echo "FAIL script )off: got [$OUT]" >&2
+  exit 1
+fi
+
 # the loader must work when the project directory is renamed
 mkdir "$TMP/renamed"
 mkdir "$TMP/renamed/bin"
@@ -145,6 +177,56 @@ if ! grep -qx '7' "$TMP/wsint2.out"; then
   exit 1
 fi
 
+
+# script-relative workspace save/load
+mkdir "$TMP/wssub"
+printf "wv←123\n)save relws\n" > "$TMP/wssub/wssave.gkapl"
+"$ROOT/bin/gkapl" "$TMP/wssub/wssave.gkapl" > "$TMP/wssave2.out" 2>&1
+if [ ! -f "$TMP/wssub/relws.gkws" ]; then
+  echo "FAIL script-relative workspace save: $(cat "$TMP/wssave2.out")" >&2
+  exit 1
+fi
+printf ')load relws\nwv\n' > "$TMP/wssub/wsload.gkapl"
+OUT=$("$ROOT/bin/gkapl" "$TMP/wssub/wsload.gkapl" 2>&1)
+if ! printf '%s\n' "$OUT" | grep -qx '123'; then
+  echo "FAIL script-relative workspace load: $OUT" >&2
+  exit 1
+fi
+
+# bare ⎕loadlib prints no value; failed custom lib is not cached; bad .k lib fails
+printf "⎕loadlib 're'\n1\n" > "$TMP/bareload.gkapl"
+OUT=$("$ROOT/bin/gkapl" "$TMP/bareload.gkapl" 2>&1)
+if [ "$OUT" != "1" ]; then
+  echo "FAIL bare loadlib output: got [$OUT]" >&2
+  exit 1
+fi
+printf '1+\n' > "$TMP/extlib/broken.gkapl"
+printf '\\l %s/load.k\nr1:@[{gkapl.loadlib["%s/extlib/broken.gkapl"]};0;:]\nr1\nr2:@[{gkapl.loadlib["%s/extlib/broken.gkapl"]};0;:]\nr2\n' "$ROOT" "$TMP" "$TMP" > "$TMP/badretry.k"
+OUT=$("$GK" -q "$TMP/badretry.k" 2>&1)
+if [ "$(printf '%s\n' "$OUT" | grep -c 'load error:')" -lt 2 ]; then
+  echo "FAIL failed lib cached or wrong error: $OUT" >&2
+  exit 1
+fi
+printf 'x:\n' > "$TMP/extlib/badk.k"
+printf "⎕loadlib 'badk'\n'after badk'\n" > "$TMP/usebadk.gkapl"
+if GKAPLPATH="$TMP/extlib" "$ROOT/bin/gkapl" "$TMP/usebadk.gkapl" > "$TMP/usebadk.out" 2>&1; then
+  echo "FAIL invalid .k library accepted" >&2
+  exit 1
+fi
+grep -q 'load error' "$TMP/usebadk.out"
+if grep -q 'after badk' "$TMP/usebadk.out"; then
+  echo "FAIL invalid .k library continued: $(cat "$TMP/usebadk.out")" >&2
+  exit 1
+fi
+
+# scalar principal variant option on ⎕csv
+printf "z←⎕loadlib 'sys'\n⍴(⎕csv⍠';') 'a;b;c'\n" > "$TMP/csvprinc.gkapl"
+OUT=$("$ROOT/bin/gkapl" "$TMP/csvprinc.gkapl" 2>&1)
+if [ "$OUT" != "1 3 1" ]; then
+  echo "FAIL scalar variant csv: got [$OUT]" >&2
+  exit 1
+fi
+
 # loader can be loaded at any time from K, run other scripts, and reload safely
 mkdir "$TMP/subtree"
 printf "'from runfile'\n" > "$TMP/subtree/other.gkapl"
@@ -164,4 +246,61 @@ if ! printf '%s\n' "$OUT" | grep -q '900150983cd24fb0d6963f7d28e17f72'; then
   exit 1
 fi
 
-echo "PASS shell checks (redirect, K mode x, workspace save/load, embedding, renamed loader, error location)"
+
+# nested runfile: success has no status output; errors and missing files propagate
+printf "z←⎕runfile 'other.gkapl'\n'outer ok'\n" > "$TMP/subtree/okmain.gkapl"
+OUT=$("$ROOT/bin/gkapl" "$TMP/subtree/okmain.gkapl" 2>&1)
+if [ "$OUT" != "from runfile
+outer ok" ]; then
+  echo "FAIL nested runfile success: got [$OUT]" >&2
+  exit 1
+fi
+printf '1+\n' > "$TMP/subtree/bad.gkapl"
+printf "z←⎕runfile 'bad.gkapl'\n'after bad'\n" > "$TMP/subtree/badmain.gkapl"
+if "$ROOT/bin/gkapl" "$TMP/subtree/badmain.gkapl" > "$TMP/badmain.out" 2>&1; then
+  echo "FAIL nested runfile error status" >&2
+  exit 1
+fi
+grep -q 'SYNTAX ERROR' "$TMP/badmain.out"
+if grep -q 'after bad' "$TMP/badmain.out"; then
+  echo "FAIL nested runfile continued: $(cat "$TMP/badmain.out")" >&2
+  exit 1
+fi
+printf "z←⎕runfile 'missing.gkapl'\n'after missing'\n" > "$TMP/subtree/miss.gkapl"
+if "$ROOT/bin/gkapl" "$TMP/subtree/miss.gkapl" > "$TMP/miss.out" 2>&1; then
+  echo "FAIL missing runfile status" >&2
+  exit 1
+fi
+grep -q 'runfile' "$TMP/miss.out"
+if grep -q 'after missing' "$TMP/miss.out"; then
+  echo "FAIL missing runfile continued: $(cat "$TMP/miss.out")" >&2
+  exit 1
+fi
+
+# load.k works from a non-root namespace and repeated loads are idempotent
+printf '\\d .k.other\n. "\\\\l %s/load.k"\n\\d .k.other\n. "\\\\l %s/load.k"\n\\d .k.other\nx: .k.gkapl.gkloaded\nr: .k.gkapl.runfile["%s/subtree/other.gkapl"]\nx\nr\n' "$ROOT" "$ROOT" "$TMP" > "$TMP/nsembed.k"
+if ! OUT=$("$GK" -q "$TMP/nsembed.k" 2>&1); then
+  echo "FAIL non-root namespace embedding: $OUT" >&2
+  exit 1
+fi
+if ! printf '%s\n' "$OUT" | grep -qx '1'; then
+  echo "FAIL non-root namespace loader state: $OUT" >&2
+  exit 1
+fi
+if ! printf '%s\n' "$OUT" | grep -qx '0'; then
+  echo "FAIL non-root namespace runfile status: $OUT" >&2
+  exit 1
+fi
+
+# K-side symbol vector loadlib
+printf '\\l %s/load.k\ngkapl.loadlib[`sys`re]\na:gkapl.runstr["⎕md5 '\''abc'\''\\n"]\na\n' "$ROOT" > "$TMP/symload.k"
+if ! OUT=$("$GK" -q "$TMP/symload.k" 2>&1); then
+  echo "FAIL symbol-vector loadlib: $OUT" >&2
+  exit 1
+fi
+if ! printf '%s\n' "$OUT" | grep -q '900150983cd24fb0d6963f7d28e17f72'; then
+  echo "FAIL symbol-vector loadlib result: $OUT" >&2
+  exit 1
+fi
+
+echo "PASS shell checks (redirect, K mode x, workspace, directives, )off, runfile, lib loading, GKAPLPATH, embedding, renamed loader, error location)"

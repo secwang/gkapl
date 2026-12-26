@@ -207,12 +207,12 @@ functions) forms a train:
 
 Accepted contexts:
 
-- assignment RHS: `mean←+/÷≢`; then `mean 1 2 3 4` → `2` (0-based);
+- assignment RHS: `mean←+/÷≢`; then `mean 1 2 3 4` → `2.5`;
 - parenthesised function expression applied or assigned:
   `(+/÷≢) 1 2 3 4`, `f←(⊢-≢)`, `(1=×) 13.4`, `(2 / ⍳) 3`;
 - leading inline trains: `+/÷≢ 1 2 3` → `2`, `-+÷ 4` → `¯3.75`;
 - trains may contain operators (`+/` is one function unit), dfns, and named
-  functions; e.g. `(+⌈⌊) 2.5` → `2.5`, `2 (+-×) 3` → `¯5`.
+  functions; e.g. `(+⌈⌊) 2.5` → `2.5`, `2 (+-×) 3` → `¯1`.
 
 Because a leading function sequence is parsed as a train, write parentheses
 for nested leading composition: `⍕(⍴x)` rather than `⍕⍴x`.
@@ -330,13 +330,12 @@ Operators bind tighter than trains; operators may be chained (`+/¨`,
   mode, and `⎕IO←0` or any other assignment to `⎕IO` is a syntax error
   (a bare `⎕IO` read is only a read-only compatibility stub returning
   `0`).
-- `⎕TS` — local timestamp as a 7-vector `(year month day hour minute second
-  millisecond)` (millisecond resolution via the host clock).
-- `⎕AI` — 4-vector account/session info `(0; elapsed_ms; elapsed_ms; 0)`
-  used by `cmpx` timing.
-- `⎕FRDCI file` (or `(file;component)`) — 3-vector `(size; 0; mtime×60)`
-  giving file size and last-update time in 60ths of a second since 1970
-  (used by `compidn`).
+- Optional system functions `⎕TS`, `⎕AI` and `⎕FRDCI` come from `lib/sys.k`
+  (load with `⎕loadlib 'sys'`): `⎕TS` is the local timestamp as a 7-vector
+  `(year month day hour minute second millisecond)`; `⎕AI` is account/session
+  info `(0; elapsed_ms; elapsed_ms; 0)` used by `cmpx`; `⎕FRDCI file` (or
+  `(file;component)`) returns `(size; 0; mtime×60)`, the file size and
+  last-update time in 60ths of a second since 1970 (used by `compidn`).
 - `⎕←` — display value via gk's `5:` representation; returns `nul` so the
   REPL does not print it twice.
 - `⎕` / `⍎` (monadic) — execute an APL string in the current session.
@@ -482,15 +481,15 @@ would require a gk core change.
 **SQL front end**: `lib/sql.k` is optional source infrastructure; load it
 with `⎕loadlib 'sql'` (which also loads `sys`).  It exposes quad functions
 `⎕sql`, `⎕sqlsave`, `⎕sqlload`, `⎕sqlpart`, `⎕sqltabs`.  `examples/` contains
-only `.gkapl` demos (each calls `⎕loadlib` explicitly).  Run from the
-repository root:
+`.gkapl` demos (each calls `⎕loadlib` explicitly), `.k` demos/benchmarks and
+test runners.  Run from the repository root:
 
 - `./bin/gkapl examples/sql.gkapl` — DDL/DML/select/save/load/partition demo
 - `./bin/gkapl examples/sql_queries.gkapl` — classic SQL query patterns
 - `./bin/gkapl examples/gkapldb.gkapl` — gkapldb core API + time types demo
-- `GKPATH=.. ../gk/gk -q examples/gkapldb_queries.k` — q-style functional
+- `../gk/gk -q examples/gkapldb_queries.k` — q-style functional
   queries on gkapldb
-- `GKPATH=.. ../gk/gk -q examples/gkapldb_bench.k` — 100k-row benchmark
+- `../gk/gk -q examples/gkapldb_bench.k` — 100k-row benchmark
   (filter/group/sort/join/fby/asof/wj timings via gk `\t`)
 - `./examples/bench_compare.sh` — runs gkapldb and DuckDB (`examples/duckdb_bench.sql`)
   on the same 100k-row workload and prints side-by-side timings
@@ -590,11 +589,12 @@ with `file:line: ` so the failing APL source location is visible.
 ⌽[0]2 3⍴⍳6               ⍝ axis reverse (0-based)
 2 3⍴⍳6 +.× 1 2 3         ⍝ reshape/apply right-to-left
 mean←+/÷≢                 ⍝ tacit 3-train fork
-mean 1 2 3 4             ⍝ 2
+mean 1 2 3 4             ⍝ 2.5
 +/÷≢ 1 2 3               ⍝ inline leading train: 2
 2 (+-×) 3                ⍝ ¯1 (dyadic fork)
 {≢⍵}⌸'banana'            ⍝ Key counts: 1 3 2
 {⍵+1}⍣{⍺>10} 0           ⍝ Power function operand: 11
+⎕loadlib 'sql'           ⍝ optional SQL front end
 ⎕sql 'select city,sum(qty) as total from s group by city'
 f←{⍵≤1:1 ⋄ ⍵×∇⍵-1}
 f 6                      ⍝ 720
@@ -642,10 +642,12 @@ Classic APL session workspaces are saved/loaded with `)save` and `)load`
 - **Loading paths**: `load.k` derives the root from its own path;
   `std/` is loaded by default and `lib/` on demand.  Custom library names
   search the current script directory, CWD, `lib/`, and `GKAPLPATH`
-  (colon-separated); paths containing `/` or ending `.k`/`.gkapl` are used
-  directly.  Script runs (`runfile`/`⎕runfile`, `bin/gkapl script`) push the
-  script's directory as the current script directory: relative `runfile`,
-  `)load`, and `)save` paths resolve against it first, then CWD; interactive
-  sessions use CWD.  `load.k` can be loaded repeatedly from another K
-  process; only the first load executes, preserving APL state, and
-  `gkapl.runfile[path]` / `⎕runfile 'path'` execute further scripts.
+  (colon-separated); absolute paths are used directly, and names may omit
+  the `.k`/`.gkapl` suffix.  Script runs (`runfile`/`⎕runfile`,
+  `bin/gkapl script`) push the script's directory as the current script
+  directory: relative `runfile`, `)load`, and `)save` paths resolve against
+  it first, then CWD; interactive sessions use CWD.  `load.k` can be loaded
+  repeatedly from another K process; only the first load executes, preserving
+  APL state, and `gkapl.runfile[path]` / `⎕runfile 'path'` execute further
+  scripts.  Script and `runfile` execution passes gk directives (`\p`,
+  `\zc`, `\j`) through and honours `)off` as a clean stop.

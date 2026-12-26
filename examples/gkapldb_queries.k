@@ -1,6 +1,6 @@
 / Classic KDB/q-style query patterns with the gkapldb core namespace.
 / Run from repository root:
-/   GKPATH=.. ../gk/gk -q examples/gkapldb_queries.k
+/   ../gk/gk -q examples/gkapldb_queries.k
 fp:.z.filepath
 pli:0; i:0; while[i<#fp; if[(fp@i)="/"; pli:i]; i+:1]
 d1:$[pli>0; pli#fp; $[((#fp)>0)&((fp@0)="/"); "/"; "."]]

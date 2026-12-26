@@ -54,7 +54,7 @@ admin←{
 
 handle←{
   s←,⍵
-  s[1]≡':': admin 1↓s
+  s[0]≡':': admin 1↓s
   ⎕sql s
 }
 

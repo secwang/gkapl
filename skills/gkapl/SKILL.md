@@ -17,13 +17,16 @@ write tests for the language, or use APL's array notation for computation.
 - CLI: `gkapl` (if installed on `PATH`), or `./bin/gkapl` inside the repo.
 - Direct K entry: `gk -q gkapl.k -- script.gkapl` from the project
   directory (the loader resolves its own directory; directory name and
-  `GKPATH` are not required).
+  `GKPATH` are not required; set `GKAPL_QUIET=1` when piping stdin directly
+  to `gk -q gkapl.k` to suppress APL prompts).
 - Language reference: `docs/SPEC.md`.
 - Settings / precision / gk basics: `docs/SETTINGS.md`.
 - Benchmarks: `docs/BENCHMARK.md`.
 - Tests: `./t/run_tests` (loads `t/cases.k`, `t/cases_tacit.k`,
   `t/cases_new.k`; 272 core cases, plus shell checks for redirect, K-mode
-  `x`, and renamed-directory loading).  Companion gk skill: `skills/gk/SKILL.md`.  Optional lib tests: `./lib/run_tests`
+  `x`, workspace save/load, optional lib loading/`GKAPLPATH`, embedding and
+  reload, and renamed-directory loading).  Companion gk skill:
+  `skills/gk/SKILL.md`.  Optional lib tests: `./lib/run_tests`
   (58 cases; loads `'all'`).  Example tests: `./examples/exampletests` runs
   lib + example tests (SQL, gkapldb, local web server, HKEX).
 - **Standard library `std/` loads by default; optional modules live in `lib/`.**
@@ -111,9 +114,11 @@ Important details for agents:
   and the loader
   sets `GKAPL_QUIET` for piped stdin; `bin/gkapl` sets these
   automatically.  Full details in `docs/SETTINGS.md`.
-- **Trains only in isolated function contexts**: assignment RHS or a fully
-  parenthesised function sequence.  `f g h x` without parentheses is ordinary
-  right-to-left application, not a fork; write `(f g h) x`.
+- **Trains**: leading trains are accepted inline (`+/÷≢ 1 2 3` → `2`,
+  `-+÷ 4` → `¯3.75`), and parenthesised or assigned trains are common
+  (`mean←+/÷≢`, `(f g h) x`).  A three-train is a fork; remember that
+  application is right-to-left and use parentheses when nesting leading
+  trains.
 - **Numeric array operands to `⍤` can be ambiguous** (`f⍤0 1 2` lexes the
   digits as one rank vector).  Prefer variables or parentheses:
   `r←0 ⋄ f⍤r y`, or `(f⍤0) (1 2 3)`.
@@ -162,8 +167,9 @@ Important details for agents:
   `⎕sqlsave`, `⎕sqlload`, `⎕sqlpart`, `⎕sqltabs`.  Supports
   create/drop/insert/update/delete/select, where/group by/having/order
   by/limit/distinct, comma/inner/left/right joins, aggregates,
-  in/between/like.  `examples/` contains only `.gkapl` demos:
-  `examples/sql.gkapl`, `examples/sql_queries.gkapl`,
+  in/between/like.  `examples/` contains `.gkapl` demos (plus `.k` demos,
+  benchmarks and test runners): `examples/sql.gkapl`,
+  `examples/sql_queries.gkapl`,
   `examples/gkapldb.gkapl`, `examples/web.gkapl` (HTTP/HTTPS/WS against the
   local `examples/web_test_server.py`), `examples/serialization.gkapl` (gk
   `⎕1` binary serialization round-trip), `examples/hkex_matching.gkapl` (HKEX
@@ -206,16 +212,17 @@ x[0]  x[0 2]  x[2]←99        ⍝ indexing, indexed assignment (origin 0; no �
 {⍵≤1:⍵ ⋄ (∇⍵-1)+∇⍵-2} 10     ⍝ Fibonacci: 55
 +{⍺⍺/⍵}1 2 3                 ⍝ dfn operator (reduce): 6
 mean←+/÷≢                    ⍝ tacit 3-train fork (atop/fork)
-mean 1 2 3 4                 ⍝ 2
-(+/÷≢) 1 2 3 4               ⍝ 2
+mean 1 2 3 4                 ⍝ 2.5
+(+/÷≢) 1 2 3 4               ⍝ 2.5
 {≢⍵}⌸'banana'                ⍝ Key: 1 3 2
-display 'ABC'                ⍝ Boxed display
-'[0-9]+' ⎕re '12345'          ⍝ Regex full-string match: 1
+display 'ABC'                ⍝ Boxed display (after ⎕loadlib 'dfns')
+'[0-9]+' ⎕re '12345'          ⍝ Regex full-string match: 1 (after ⎕loadlib 're')
 {+/,⍵}⌺3 3⊢3 3⍴⍳9           ⍝ Stencil 3×3 sums
-(⎕csv⍠('Separator' ';')) 'a;b' ⍝ Variant option on ⎕csv
+(⎕csv⍠('Separator' ';')) 'a;b' ⍝ Variant option on ⎕csv (after ⎕loadlib 'sys')
 (+\⍣¯1) 1 3 6 10             ⍝ Power inverse: 1 2 3 4
-2 (+-×) 3                    ⍝ dyadic fork: (2+3)-(2×3) = ¯5
+2 (+-×) 3                    ⍝ dyadic fork: (2+3)-(2×3) = ¯1
 2 (≢,) 3                     ⍝ dyadic 2-train atop: 2
+⎕loadlib 'sql'               ⍝ optional SQL front end
 ⎕sql 'create table s(qty int)'
 ⎕sql 'insert into s values(10),(20)'
 ⎕sql 'select sum(qty) as total from s' ⍝ → {"total":[30]}
@@ -258,7 +265,7 @@ dfns/dops and trains; high-minus output `¯`).
 1 2 3∘.+4 5       → 5 6 6 7 7 8
 ⍋3 1 2            → 1 2 0
 'abc'⍳'b'         → 1
-mean←+/÷≢ ⋄ mean 1 2 3 4 → 2
+mean←+/÷≢ ⋄ mean 1 2 3 4 → 2.5
 +/÷≢ 1 2 3        → 2
 {≢⍵}⌸'banana'     → 1 3 2
 ```

@@ -17,7 +17,6 @@ gvbump:{[v] gz::gz+1; v}
 isfn:{[v] $[((4:v)=0); $[((#v)=2)|((#v)=4); (((4:(v@0))=7)&((4:(v@1))=7)); 0]; 0]}
 ap1:{[f;x] $[isfn f; (f@0)[x]; '"VALUE ERROR"]}
 ap2:{[f;x;y] $[isfn f; (f@1)[x;y]; '"VALUE ERROR"]}
-fnv:{[v] $[isfn v; v; '"VALUE ERROR"]}
 monoerr:{[x] '"VALENCE ERROR"}
 bmap:ci !256
 nopair:(monoerr;monoerr)
@@ -26,13 +25,10 @@ nyi2:{[x;y] '"NYI"}
 
 / ---- name mangling & source formatting ----
 men:{[nm] bs:ic nm; o:"V"; i:0; n:#bs; while[i<n; b:bs@i; $[(b=113); o:o,"qq"; ((b>47)&b<58)|((b>64)&b<91)|((b>96)&b<123); o:o,ci b; o:o,"q",hb ,ci b]; i+:1]; o}
-mqn:{[nm] "s",nm}
 escs:{[s] bs:ic s; o:""; i:0; n:#bs; while[i<n; b:bs@i; $[b=34; o:o,"\\\""; b=92; o:o,"\\\\"; b=10; o:o,"\\n"; b=9; o:o,"\\t"; (b>31)&b<127; o:o,ci b; b>127; o:o,ci b; o:o,"\\",hb ,ci b]; i+:1]; "\"",o,"\""}
-nfmt:{[v] t:4:v; s:$v; $[(t=2)|(t=9); $[("." in s)|("e" in s)|("n" in s)|("i" in s); s; s,".0"]; (t=1)|(t=8); s,"j"; s]}
 
 / ---- array helpers ----
 isat:{[x] (4:x)>0}
-shp:{[x] ^x}
 rnk:{[x] #^x}
 mo:{[f;x] $[isat x; f x; (mo[f])' x]}
 ewy:{[f;x;y] $[((#^y)=1); (f[x;])' y; (ewy[f;x;])' y]}

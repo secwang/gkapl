@@ -1,6 +1,6 @@
 / HKEX matching engine benchmark (in-process, gk \t timing in ms).
 / Run from repository root:
-/   GKPATH=.. ../gk/gk -q examples/hkex_matching_bench.k
+/   ../gk/gk -q examples/hkex_matching_bench.k
 / Workloads:
 /   inserts : limit bids below the best ask (BidCond1 -> AddBid)
 /   matches : crossing bids at the best ask, 20 qty each (BidCond2 ->
@@ -17,7 +17,6 @@ root:$[pli>0; pli#d1; $[((#d1)>0)&((d1@0)="/"); "/"; "."]]
 root:$[(root~"/"); ""; root]
 . "\\l ",(root,"/load.k")
 .k.gkapl.loadlib["gkapldb"]
-.k.gkapl.loadlib["utils"]
 
 pr:{[s] "" 0: s,"\n"}
 eng:6:"examples/hkex_matching.gkapl"

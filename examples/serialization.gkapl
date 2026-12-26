@@ -3,7 +3,6 @@
 ⍝ Run: bin/gkapl examples/serialization.gkapl
 
 z←⎕loadlib 'sys'
-z←⎕loadlib 'utils'
 
 z←⎕sh 'rm -f /tmp/gkapl_serialization_test.bin'
 
