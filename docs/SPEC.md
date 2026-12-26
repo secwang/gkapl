@@ -388,7 +388,7 @@ Quad names resolve case-insensitively and are written in lowercase APL style.
   `[abc]`/`[^a-z]` classes, escapes `\d \D \w \W \s \S \n \t \r`,
   groups `(...)`, alternation `|`, and quantifiers `* + ? {m} {m,} {m,n}`
   (use `.*pat.*` for substring search).
-- Classic dfns utilities (`lib/dfns.gkapl` + `lib/display.gkapl`, load with `⎕loadlib 'dfns'`): `birthday`, `days`,
+- Classic dfns utilities (`apl/lib/dfns.gkapl` + `apl/lib/display.gkapl`, load with `⎕loadlib 'dfns'`): `birthday`, `days`,
   `date`, `easter`, `timestamp`, `cal`, `compidn`, `cmpx`, `display`,
   `displays`, `displayr` (0-based; `cal` renders month/year cards, `cmpx`
   supports raw/cpu/cols/secs options; the display utilities return
@@ -420,7 +420,7 @@ Quad names resolve case-insensitively and are written in lowercase APL style.
 ### 9.2 Database core (`gkapldb`) and SQL example
 
 The database core lives in its own gk namespace `.k.gkapldb` (`lib/gkapldb.k`);
-load it with `⎕loadlib 'gkapldb'`.  `lib/gkapldb.gkapl` provides
+load it with `⎕loadlib 'gkapldb'`.  `apl/lib/gkapldb.gkapl` provides
 `snake_case` APL wrappers prefixed
 `gdb_`.  Tables are ordinary gk dictionaries mapping column-name symbols to
 typed column vectors (i64, f64, symbol).  Identifiers are encoded to valid gk
@@ -497,14 +497,14 @@ test runners.  Run from the repository root:
 - `./bin/gkapl examples/sql.gkapl` — DDL/DML/select/save/load/partition demo
 - `./bin/gkapl examples/sql_queries.gkapl` — classic SQL query patterns
 - `./bin/gkapl examples/gkapldb.gkapl` — gkapldb core API + time types demo
-- `../gk/gk -q examples/gkapldb_queries.k` — q-style functional
+- `../gk/gk -q examples/k/gkapldb_queries.k` — q-style functional
   queries on gkapldb
-- `../gk/gk -q examples/gkapldb_bench.k` — 100k-row benchmark
+- `../gk/gk -q examples/k/gkapldb_bench.k` — 100k-row benchmark
   (filter/group/sort/join/fby/asof/wj timings via gk `\t`)
 - `./examples/bench_compare.sh` — runs gkapldb and DuckDB (`examples/duckdb_bench.sql`)
   on the same 100k-row workload and prints side-by-side timings
 
-**Other examples / tests**: `std/utils.gkapl` (loaded by default with the standard library)
+**Other examples / tests**: `apl/std/utils.gkapl` (loaded by default with the standard library)
 provides the J-style `assert` utility (`assert cond`, optional left message).
 `examples/serialization.gkapl` demonstrates and tests gk binary serialization
 round-trips with `⎕1` for scalars, arrays, nested values, strings, i64,
@@ -555,7 +555,7 @@ with `file:line: ` so the failing APL source location is visible.
   arrays print one item per line (e.g. `(1 2)(3 4 5)` prints `1 2` then
   `3 4 5`), while equal-shape nested items print via the normal row
   formatter.  The optional utilities
-  `display`, `displays`, and `displayr` in `lib/display.gkapl` (loaded by
+  `display`, `displays`, and `displayr` in `apl/lib/display.gkapl` (loaded by
   `⎕loadlib 'dfns'`) provide Unicode
   boxed views with type/axis markers; they return newline-separated UTF-8
   strings (gk strings are byte vectors, so a rectangular character matrix
@@ -587,7 +587,7 @@ with `file:line: ` so the failing APL source location is visible.
 7. **System**: classic `⎕` family mostly absent; **index origin is always
    0 following gk and `⎕IO` is not supported** (`⎕IO←0` and all `⎕IO`
    assignments are syntax errors; a bare read returns 0), while optional
-   `lib/sys.k`, `lib/gkapldb.gkapl` and `lib/sql.k` expose lowercase quad
+   `lib/sys.k`, `apl/lib/gkapldb.gkapl` and `lib/sql.k` expose lowercase quad
    functions after `⎕loadlib` (§9.1–§9.2).
 8. **Display**: no APL box-drawing/column alignment; `⎕PP` ignored; division
    by zero yields gk infinities.

@@ -33,7 +33,7 @@ write tests for the language, or use APL's array notation for computation.
 - **Standard library `std/` loads by default; optional modules live in `lib/`.**
   `load.k` loads the kernel (`std/tab.k`, `lex.k`, `prim.k`, `gk.k`, `ops.k`,
   `comp.k`, `run.k`, `ws.k`), script engine (`std/script.k` with
-  `runfile`/`⎕runfile`) and standard utilities (`std/utils.gkapl`: `assert`).
+  `runfile`/`⎕runfile`) and standard utilities (`apl/std/utils.gkapl`: `assert`).
   See `docs/CONVENTIONS.md` for where `.k` and `.gkapl` are used.
   Load optional modules explicitly with `⎕loadlib 'sys'`, `'gkapldb'`,
   `'sql'`, `'dfns'` (includes display.gkapl), `'re'`, `'builtins'`,
@@ -138,9 +138,9 @@ Important details for agents:
   `r←'a' ⎕ipc h 'select * from s'`; gk IPC serializes K values, so table
   dictionaries cross directly.  See `examples/ipcdb_server.gkapl`,
   `examples/ipcdb_client.gkapl` and `docs/SPEC.md` §9.1.
-- **Utilities (`std/utils.gkapl`, loaded by default):** J-style `assert`
+- **Utilities (`apl/std/utils.gkapl`, loaded by default):** J-style `assert`
   (`assert cond`, `'msg' assert cond`, fails if any element is 0).
-- **Database core (`lib/gkapldb.k`, `lib/gkapldb.gkapl`, load with
+- **Database core (`lib/gkapldb.k`, `apl/lib/gkapldb.gkapl`, load with
   `⎕loadlib 'gkapldb'`):** tables are gk dictionaries of column vectors;
   code lives in namespace `.k.gkapldb` with `snake_case` APL wrappers
   `gdb_*`: `gdb_get`/`gdb_set`/
@@ -169,16 +169,16 @@ Important details for agents:
   `⎕sqlsave`, `⎕sqlload`, `⎕sqlpart`, `⎕sqltabs`.  Supports
   create/drop/insert/update/delete/select, where/group by/having/order
   by/limit/distinct, comma/inner/left/right joins, aggregates,
-  in/between/like.  `examples/` contains `.gkapl` demos (plus `.k` demos,
-  benchmarks and test runners): `examples/sql.gkapl`,
+  in/between/like.  `examples/` contains `.gkapl` demos; K benchmarks, queries, case
+  runner/fixtures live in `examples/k/`: `examples/sql.gkapl`,
   `examples/sql_queries.gkapl`,
   `examples/gkapldb.gkapl`, `examples/web.gkapl` (HTTP/HTTPS/POST/WS against
   public `httpbin.org` and `wss://` echo services; requires network),
   `examples/serialization.gkapl` (gk
   `⎕1` binary serialization round-trip), `examples/hkex_matching.gkapl` (HKEX
   matching engine ported in APL style over gkapldb, with `examples/dummydata.csv`).  q-style core query demo:
-  `../gk/gk -q examples/gkapldb_queries.k`; benchmark:
-  `../gk/gk -q examples/gkapldb_bench.k`, or
+  `../gk/gk -q examples/k/gkapldb_queries.k`; benchmark:
+  `../gk/gk -q examples/k/gkapldb_bench.k`, or
   `./examples/bench_compare.sh` for gkapldb vs DuckDB
   (`examples/duckdb_bench.sql`).  See `docs/SPEC.md` §9.2
   and `docs/BENCHMARK.md`.
@@ -191,11 +191,11 @@ Important details for agents:
   read returns 0).  `⎕←`, `⎕`/`⍎`, `⎕TS`, `⎕AI`,
   `⎕FRDCI` (gk-only file size + gk clock minimal compatibility),
   `⎕re`/`⎕regex` and the lowercase `lib/sys.k`/
-  `lib/gkapldb.gkapl`/SQL-example exposures are available after `⎕loadlib`;
+  `apl/lib/gkapldb.gkapl`/SQL-example exposures are available after `⎕loadlib`;
   most classic `⎕` system functions are not.  Classic dfns utilities
   (`birthday`, `days`, `date`, `easter`, `timestamp`, `cal`, `compidn`,
-  `cmpx`, `display`, `displays`, `displayr`) live in `lib/dfns.gkapl` and
-  `lib/display.gkapl` (load with `⎕loadlib 'dfns'`).  See `docs/SPEC.md`
+  `cmpx`, `display`, `displays`, `displayr`) live in `apl/lib/dfns.gkapl` and
+  `apl/lib/display.gkapl` (load with `⎕loadlib 'dfns'`).  See `docs/SPEC.md`
   §12 for the full list.
 
 ## 3. Language quick card
@@ -251,8 +251,8 @@ dfns/dops and trains; high-minus output `¯`).
    `t/cases_tacit.k` (dfns + tacit) or `t/cases_new.k` (new features/
    runtime name resolution/bug regressions), or `lib/cases.k` for
    lib-dependent features; example tests live in `examples/` and run through
-   `./examples/exampletests` (`examples/sql_cases.k`,
-   `examples/gkapldb_cases.k`, `examples/web_cases.gkapl`,
+   `./examples/exampletests` (`examples/k/sql_cases.k`,
+   `examples/k/gkapldb_cases.k`, `examples/web_cases.gkapl`,
    `examples/hkex_matching_cases.gkapl`).  Cases use the K format:
    `cs:cs,,("name";"APL source";"expected output")` (or `cs2`/`cs3`/`cs4`/`cs5`/`cs6`
    in the dedicated files), then run `./t/run_tests` or `./lib/run_tests` —

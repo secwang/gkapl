@@ -84,6 +84,11 @@ hdr←'Language                     files          blank        comment         
 krow←(24 padl 'K'),(10 padr ⍕kfiles),(15 padr ⍕kb),(15 padr ⍕kc),(15 padr ⍕kcode)
 grow←(24 padl 'gkapl'),(10 padr ⍕gfiles),(15 padr ⍕gb),(15 padr ⍕gc),(15 padr ⍕gcode)
 srow←(24 padl 'SUM:'),(10 padr ⍕(kfiles+gfiles)),(15 padr ⍕(kb+gb)),(15 padr ⍕(kc+gc)),(15 padr ⍕(kcode+gcode))
-out←0↑' '
-lines←(⊂sep),(⊂hdr),(⊂sep),(⊂krow),(⊂grow),(⊂sep),(⊂srow),(⊂sep)
-z←out ⎕0 lines
+⎕← sep
+⎕← hdr
+⎕← sep
+⎕← krow
+⎕← grow
+⎕← sep
+⎕← srow
+⎕← sep

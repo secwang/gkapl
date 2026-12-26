@@ -51,7 +51,7 @@ Notes:
 
 Workload: same 100k- and 1M-row synthetic table (`sym`, `grp`, `qty`, `px`,
 `tm`), in-memory, single-threaded (`SET threads=1` for DuckDB).  gkapldb
-timings come from gk `\t` in `examples/gkapldb_bench.k`; DuckDB timings come from
+timings come from gk `\t` in `examples/k/gkapldb_bench.k`; DuckDB timings come from
 `examples/duckdb_bench.sql` (CTAS result materialization, `.timer on`).  Reproduce
 the 100k comparison with `./examples/bench_compare.sh` (requires `duckdb` on PATH).
 The 1M DuckDB 8-thread column is included for context; gkapldb is single
@@ -91,7 +91,7 @@ Notes:
 ## HKEX matching engine
 
 The HKEX-style matching engine in `examples/hkex_matching.gkapl` (ported to
-APL/gkapldb) is benchmarked with `examples/hkex_matching_bench.k` on the same
+APL/gkapldb) is benchmarked with `examples/k/hkex_matching_bench.k` on the same
 Apple Silicon machine, single-threaded, in-process timing via gk `\t`
 (minimum of 3 runs per row).  Timing covers the whole per-run workload
 including `InitBooks` and book seeding (about 1 ms), and excludes gkapl and
@@ -164,5 +164,5 @@ Notes:
   these sizes.
 - The benchmark loops are chunked (20 orders per chunk) to stay below gk's
   recursion limit.
-- Reproduce: `../gk/gk -q examples/hkex_matching_bench.k` from the
+- Reproduce: `../gk/gk -q examples/k/hkex_matching_bench.k` from the
   repository root.

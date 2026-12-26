@@ -1,5 +1,5 @@
 ⍝ gkapldb core demo — tables, functional query, joins, persistence and time types.
-⍝ Loads the optional gkapldb module (lib/gkapldb.k + lib/gkapldb.gkapl).
+⍝ Loads the optional gkapldb module (lib/gkapldb.k + apl/lib/gkapldb.gkapl).
 ⍝ Run from repository root: bin/gkapl examples/gkapldb.gkapl
 
 z←⎕loadlib 'gkapldb'

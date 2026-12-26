@@ -230,7 +230,7 @@ vectors.  The database module is split into its own namespace and APL layer:
   functional query/update/insert/delete, joins, sorting, metadata,
   persistence and partitioning.  Expressions are **functions** over a table
   dictionary (K lambdas in K, dfns in APL with `⍵['col']` indexing).
-- `lib/gkapldb.gkapl` — APL-facing `snake_case` wrappers (loaded by the
+- `apl/lib/gkapldb.gkapl` — APL-facing `snake_case` wrappers (loaded by the
   `gkapldb` module):
   `gdb_tabs`, `gdb_get`, `gdb_set`, `gdb_rm`, `gdb_save`, `gdb_load`,
   `gdb_mk`/`gdb_mkty`/`gdb_empty` (APL table constructors),
@@ -257,8 +257,8 @@ benchmarks and assets:
 ./bin/gkapl examples/sql.gkapl            # create/query/save/load/partition demo
 ./bin/gkapl examples/sql_queries.gkapl    # classic SQL query patterns
 ./bin/gkapl examples/gkapldb.gkapl        # gkapldb core API + time types demo
-../gk/gk -q examples/gkapldb_queries.k # q-style gkapldb functional queries
-../gk/gk -q examples/gkapldb_bench.k   # gkapldb 100k-row benchmark
+../gk/gk -q examples/k/gkapldb_queries.k # q-style gkapldb functional queries
+../gk/gk -q examples/k/gkapldb_bench.k   # gkapldb 100k-row benchmark
 ./examples/bench_compare.sh               # gkapldb vs DuckDB (needs duckdb)
 ```
 
@@ -291,7 +291,7 @@ uses gk monadic `=`, key joins use adaptive lookup or coordinate-compressed
 composite keys with sorted binary search (single and multi-key), `aj` uses
 grouped binary search, `wj` uses prefix sums and sparse tables, and pure
 projections/full slices share columns without copying.  Run
-`../gk/gk -q examples/gkapldb_bench.k` for the 100k-row benchmark, or
+`../gk/gk -q examples/k/gkapldb_bench.k` for the 100k-row benchmark, or
 `./examples/bench_compare.sh` to compare gkapldb with DuckDB on the same workload.
 
 ### IPC database (KDB-style client/server)
@@ -343,10 +343,14 @@ bin/gkapl          /bin/sh shim: resolve symlinks, locate gk, set
 load.k             entry/loader: resolves std/ and lib/, loads std/ by default,
                    is idempotent, provides `⎕loadlib` / `gkapl.loadlib`,
                    path search and embedding helpers
-std/               standard library (always loaded by default):
+std/               K kernel (always loaded by default):
   tab.k            glyph -> token table (includes GNU APL aliases)
   lex.k            UTF-8 APL lexer: numbers (¯, .4, E, J-detection),
                    strings, names, quad names, glyphs, comments, newlines
+  prim.k           runtime: function objects, array helpers, primitive pairs
+  gk.k             core gk bridge: raw 0:..8: verbs, ⎕gk, cvec, shq, jl
+  ops.k            operators, rank, axis wrappers, indexing, inner/outer,
+                   trains, dfn-operator runtime, fast reduce/scan/each paths
   comp.k           parser + compiler: APL tokens -> gk source
                    - right-to-left evaluation, long left scope, strands
                    - runtime name resolution (dfn bodies recompile lazily
@@ -360,27 +364,24 @@ std/               standard library (always loaded by default):
                    - operators: ¨ / ⌿ \ ⍀ . ∘. ⍤ ⍣ ∘ ⍨ ⌸ ⌺ ⍠, user-defined
                      operators, axis brackets
                    - checked arithmetic/comparison shape conformance
-  prim.k           runtime: function objects, array helpers, primitive pairs
-  gk.k             core gk bridge: raw 0:..8: verbs, ⎕gk, cvec, shq, jl
-  ops.k            operators, rank, axis wrappers, indexing, inner/outer,
-                   trains, dfn-operator runtime, fast reduce/scan/each paths
   run.k            run chunks: split on ⋄/newline, compile, evaluate, format
   ws.k             classic workspace )save / )load (gk binary 1: .gkws files)
   script.k         script chunking + runfile/⎕runfile
-  utils.gkapl      standard APL utilities: assert from J stdlib
-lib/               optional modules (manual ⎕loadlib, not loaded by default):
+apl/               APL user libraries (pure APL, no K implementation):
+  std/utils.gkapl  default APL utilities: assert from J stdlib
+  lib/display.gkapl  Unicode boxed display/displays/displayr in APL (dfns lib)
+  lib/dfns.gkapl   classic Dyalog dfns: birthday, days, date, easter,
+                   timestamp, cal, compidn, cmpx, display/displays/displayr
+  lib/gkapldb.gkapl  APL-facing gkapldb layer (snake_case gdb_*)
+lib/               optional K backends (manual ⎕loadlib, not loaded by default):
   builtins.k       gk reserved builtins exposed as ⎕<name>
   crypto.k         pure-K Keccak-256 + secp256k1 + Hyperliquid signer
                    (its own .k.crypto namespace)
   sys.k            APL-callable system exposure (files, shell, curl HTTP/WS,
                    timer, IPC, JSON, CSV, time/⎕TS/⎕AI/⎕FRDCI, crypto)
-  display.gkapl    Unicode boxed display/displays/displayr in APL (dfns lib)
   re.k             pure-K regex NFA matcher exposed as ⎕re / ⎕regex
   gkapldb.k        pure-K database core in namespace .k.gkapldb
-  gkapldb.gkapl    APL-facing gkapldb layer (snake_case gdb_*)
   gkapldb_glue.k   direct gk bindings for hot gkapldb APL wrappers
-  dfns.gkapl       classic Dyalog dfns: birthday, days, date, easter,
-                   timestamp, cal, compidn, cmpx, display/displays/displayr
   sql.k            SQL infrastructure: ⎕sql/⎕sqlsave/⎕sqlload/⎕sqlpart/⎕sqltabs
   cases.k          lib module test cases (58)
   run_tests        lib module test runner (sh)
@@ -390,31 +391,32 @@ t/run_tests.k      K test runner (whitespace-collapsing comparison)
 t/cases.k          core compatibility cases (156)
 t/cases_tacit.k    dfn + dop + tacit/train cases (60)
 t/cases_new.k      key/stencil/variant/power/trains/domino/branch/jot/bug-regression cases (75)
-examples/exampletests creates/uses lib modules explicitly; see examples/.
-examples/gkapldb_cases.k  gkapldb core/APL API + time/typed-table/wj cases (22)
-examples/gkapldb_queries.k   KDB/q-style gkapldb functional query demo (K script)
-examples/gkapldb_bench.k     100k-row gkapldb benchmark (K script, gk \t)
+examples/exampletests  runs all example tests (lib/SQL/gkapldb/HKEX/web/serialization)
+examples/*.gkapl   APL demos and executable APL tests:
+  aplutils.gkapl         APLUtils utilities ported to dfns (runnable demo)
+  sys.gkapl              system exposure demo (file / HTTP / JSON / sign)
+  sys_service.gkapl      service-mode timer + IPC server demo
+  gkapldb.gkapl          gkapldb core API + time types demo
+  sql.gkapl              SQL demo: DDL/DML/save/load/partition
+  sql_queries.gkapl      classic SQL query patterns
+  ipcdb_server.gkapl     KDB-style IPC database server (service mode)
+  ipcdb_client.gkapl     IPC database client (SQL, :save/:load/:part)
+  web.gkapl              public HTTP/HTTPS/POST/WebSocket demo (httpbin.org)
+  web_cases.gkapl        public HTTP/HTTPS/WebSocket tests (network)
+  hkex_matching.gkapl    HKEX-style matching engine demo (gkapldb-backed)
+  hkex_matching_cases.gkapl  HKEX matching engine tests
+  serialization.gkapl    gk ⎕1 binary serialization round-trip tests
+  cloc.gkapl             cloc-style summary of project .k and .gkapl files
+examples/k/        K-only benchmarks, queries and test harnesses:
+  exampletests.k         K runner for SQL/gkapldb example cases
+  sql_cases.k            SQL example cases
+  gkapldb_cases.k        gkapldb core/APL API + time/typed-table/wj cases (22)
+  gkapldb_queries.k      KDB/q-style gkapldb functional query demo (K script)
+  gkapldb_bench.k        100k-row gkapldb benchmark (K script, gk \t)
+  hkex_matching_bench.k  HKEX matching engine throughput benchmark (K script, gk \t)
 examples/duckdb_bench.sql    equivalent DuckDB single-thread benchmark SQL
 examples/bench_compare.sh    runs both benchmarks and prints comparison table
-examples/aplutils.gkapl  APLUtils utilities ported to dfns (runnable demo)
-examples/sys.gkapl       system exposure demo (file / HTTP / JSON / sign)
-examples/sys_service.gkapl  service-mode timer + IPC server demo
-examples/gkapldb.gkapl   gkapldb core API + time types demo
-examples/sql.gkapl       SQL demo: DDL/DML/save/load/partition
-examples/sql_queries.gkapl  classic SQL query patterns
-examples/ipcdb_server.gkapl  KDB-style IPC database server (service mode)
-examples/ipcdb_client.gkapl  IPC database client (SQL, :save/:load/:part)
-examples/web.gkapl       public HTTP/HTTPS/POST/WebSocket demo (httpbin.org)
-examples/web_cases.gkapl     public HTTP/HTTPS/WebSocket tests (network)
-examples/hkex_matching.gkapl  HKEX-style matching engine demo (gkapldb-backed)
-examples/hkex_matching_cases.gkapl  HKEX matching engine tests
-examples/serialization.gkapl  gk ⎕1 binary serialization round-trip tests
-examples/hkex_matching_bench.k  HKEX matching engine throughput benchmark (K script, gk \t)
 examples/dummydata.csv       HKEX dummy order-flow CSV used by matching example/tests
-examples/sql_cases.k         SQL example cases
-examples/exampletests        runs all example tests (lib/SQL/gkapldb/HKEX/web/serialization)
-examples/exampletests.k      K runner for the SQL/gkapldb example cases
-examples/cloc.gkapl          cloc-style summary of project .k and .gkapl files
 docs/SPEC.md       language specification / reference
 docs/CONVENTIONS.md  .k vs .gkapl layout and language conventions
 docs/GK.md         gk runtime notes and quirks relevant to gkapl
@@ -509,7 +511,7 @@ Implemented and covered by the core K test suite (291 core cases):
   mixed with dfns/operators;
 - rectangular `⌹` least-squares / pseudo-inverse and scalar/vector solve;
 - optional `lib/` modules (load with `⎕loadlib`): classic dfns utilities
-  in `lib/dfns.gkapl` (`birthday`, `days`, `date`, `easter`, `timestamp`, `cal`,
+  in `apl/lib/dfns.gkapl` (`birthday`, `days`, `date`, `easter`, `timestamp`, `cal`,
   `compidn`, `cmpx`, and boxed display `display`, `displays`, `displayr`);
 - core gk bridge `std/gk.k` exposes raw `⎕0`–`⎕6`/`⎕8` verbs, `⎕gk`, and
   shared K helpers; optional `lib/sys.k` adds `⎕TS`, `⎕AI`, `⎕FRDCI`

@@ -110,8 +110,10 @@ fi
 mkdir "$TMP/renamed"
 mkdir "$TMP/renamed/bin"
 mkdir "$TMP/renamed/std"
+mkdir -p "$TMP/renamed/apl/std"
 cp "$ROOT/gkapl.k" "$ROOT/load.k" "$TMP/renamed/"
 for f in "$ROOT/std"/*; do cp "$f" "$TMP/renamed/std/"; done
+cp "$ROOT/apl/std/utils.gkapl" "$TMP/renamed/apl/std/"
 cp "$ROOT/bin/gkapl" "$TMP/renamed/bin/gkapl"
 printf '1+2\n' > "$TMP/simple.gkapl"
 OUT=$(GK="$GK" "$TMP/renamed/bin/gkapl" "$TMP/simple.gkapl" 2>&1)

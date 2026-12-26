@@ -26,7 +26,7 @@ echo "== lib module tests =="
 GK="$GK" "$ROOT/lib/run_tests"
 
 echo "== example cases (SQL + gkapldb) =="
-"$GK" -q "$ROOT/examples/exampletests.k"
+"$GK" -q "$ROOT/examples/k/exampletests.k"
 
 echo "== HKEX matching example tests =="
 cat examples/hkex_matching.gkapl examples/hkex_matching_cases.gkapl > "$TMP"
