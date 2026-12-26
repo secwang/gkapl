@@ -26,7 +26,7 @@ idend:{[bs;i] n:#bs; j:i; go:1; while[(j<n)&go; b:bs@j; ascii:(alpb b)|(digb b);
 lxs:{[bs;i] n:#bs; j:i+1; out:""; done:0; while[(j<n)&~done; b:bs@j; dbl:(b=39)&((j+1)<n)&((gbt[bs;j+1])=39); quo:(b=39)&~dbl; if[dbl; out:out,ci 39; j+:2]; if[quo; done:1; j+:1]; if[(~dbl)&(~quo); out:out,ci b; j+:1]]; ((,(`str;out));j)}
 
 / number starting at i -> (tokens; next)
-lxn:{[bs;i] n:#bs; nb:""; go:1; while[(i<n)&go; b:bs@i; isdig:digb b; isdot:(b=46); isexp:(b=69)|(b=101); ismin:(b=194)&((i+1)<n)&((gbt[bs;i+1])=175); isJ:(b=74)|(b=106); if[isdig|isdot; nb:apc[nb;b]; i+:1]; if[isexp; nb:apc[nb;101]; i+:1]; if[ismin; nb:apc[nb;45]; i+:2]; if[isJ; nb:apc[nb;74]; i+:1]; if[~(isdig|isdot|isexp|ismin|isJ); go:0]]; ((,(`num;pnum nb));i)}
+lxn:{[bs;i] n:#bs; nb:""; go:1; while[(i<n)&go; b:bs@i; isdig:digb b; isdot:(b=46); isexp:(b=69)|(b=101); ismin:(b=194)&((i+1)<n)&((gbt[bs;i+1])=175); isj:(b=74)|(b=106); if[isdig|isdot; nb:apc[nb;b]; i+:1]; if[isexp; nb:apc[nb;101]; i+:1]; if[ismin; nb:apc[nb;45]; i+:2]; if[isj; nb:apc[nb;74]; i+:1]; if[~(isdig|isdot|isexp|ismin|isj); go:0]]; ((,(`num;pnum nb));i)}
 
 / identifier starting at i -> (tokens; next)
 lxi:{[bs;i] j:idend[bs;i]; ((,(`name;ci bs[i+!j-i]));j)}

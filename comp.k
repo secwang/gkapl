@@ -29,7 +29,7 @@ getspec:{[ctx;k] sp:ctx@2; v:sp[k]; $[nul~v; $[(k=`alpha);'"VALUE ERROR"; $[(k=`
 
 / global variable lookup (eval inside gkapl namespace)
 qlc:{[s] bs:ic s; o:""; i:0; n:#bs; while[i<n; b:bs@i; if[(b>64)&(b<91); b+:32]; o:o,ci b; i+:1]; o}
-qsrc:{[v] q:qlc v; $[q~"io";"sIO"; $[q~"ct";"sCT"; $[q~"pp";"sPP"; $[q~"pw";"sPW"; $[q~"ml";"sML"; $[q~"rl";"sRL"; "Q",q]]]]]]}
+qsrc:{[v] q:qlc v; $[q~"io";"sIO"; $[q~"ct";"sCT"; $[q~"pp";"sPP"; $[q~"pw";"sPW"; $[q~"ml";"sML"; $[q~"rl";"sRL"; $[((#q)>2); $[(3#q)~"sql"; ("S",q); ("Q",q)]; ("Q",q)]]]]]]]}
 lkg:{[qn] r:@[{. x};qn;:]; $[((r@0)=1); 0; isfn[r@1]]}
 lkgv:{[qn] r:@[{. x};qn;:]; $[((r@0)=1); nul; r@1]}
 isopv:{[v] $[((4:v)=0)&((#v)=3); ((v@0)~`dop)&((4:(v@1))=7); 0]}

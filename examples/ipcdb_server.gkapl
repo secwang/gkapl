@@ -1,0 +1,62 @@
+⍝ gkapl IPC database server — KDB-style client/server over gk IPC.
+⍝ Run (keep stdin open so gk's poll loop serves requests):
+⍝   sleep 120 | ./bin/gkapl examples/ipcdb_server.gkapl
+⍝ Then run examples/ipcdb_client.gkapl in another terminal.
+⍝
+⍝ Requests are APL strings; gk IPC serializes the request and the result
+⍝ (table dictionaries, strings, etc.) over its binary K wire protocol.
+⍝   'select ...'        -> ⎕sql result (table dict)
+⍝   ':tabs'             -> registered table names
+⍝   ':save' / ':load'   -> gk 1: binary serialization round trip
+⍝   ':part'             -> partition sp by s on disk
+
+dbdir←'/tmp/gkapl_ipcdb'
+
+savecmd←{
+  r←⎕sqlsave '/tmp/gkapl_ipcdb'
+  'saved'
+}
+
+loadcmd←{
+  r←⎕sqlload '/tmp/gkapl_ipcdb'
+  'loaded'
+}
+
+tabscmd←{
+  'tables: ',(0 ⎕json (⎕sqltabs ⍬))
+}
+
+partcmd←{
+  z←'sp' 's' '/tmp/gkapl_ipcdb_part'
+  r←⎕sqlpart z
+  'partitioned sp by s'
+}
+
+init←{
+  ok←0<≢⎕sh 'if [ -d /tmp/gkapl_ipcdb ]; then printf yes; fi'
+  ok: loadcmd ⍬
+  r←⎕sql 'create table s(s varchar(5),name varchar(20),status int,city varchar(15))'
+  r←⎕sql 'insert into s values(''s1'',''smith'',20,''london''),(''s2'',''jones'',10,''paris''),(''s3'',''adam'',30,''london'')'
+  r←⎕sql 'create table sp(s varchar(5),p varchar(6),qty int)'
+  r←⎕sql 'insert into sp values(''s1'',''p1'',300),(''s2'',''p1'',100),(''s3'',''p2'',200)'
+  'initialized'
+}
+
+admin←{
+  c←,⍵
+  c≡'save': savecmd ⍬
+  c≡'load': loadcmd ⍬
+  c≡'tabs': tabscmd ⍬
+  c≡'part': partcmd ⍬
+  'unknown command: ',c
+}
+
+handle←{
+  s←,⍵
+  s[1]≡':': admin 1↓s
+  ⎕sql s
+}
+
+r←init ⍬
+5612 ⎕ipc handle
+⎕service ⍬

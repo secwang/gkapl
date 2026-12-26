@@ -88,7 +88,8 @@ GKPATH="$(cd .. && pwd)" gk -q gkapl.k -- script.gkapl  # script
 ### 3.1 Loading and namespaces
 
 - `\l gkapl/load.k` loads the whole APL layer into the `gkapl` namespace.
-- Root namespace is `.k`; the APL layer lives in `.k.gkapl`:
+- Root namespace is `.k`; the APL layer lives in `.k.gkapl`, crypto in
+  `.k.crypto`, gkapldb in `.k.gkapldb`:
   - APL global `x` is gk variable `gkapl.Vx` (mangled: `V` prefix, names
     are ASCII letters/digits with escapes; quad `⎕IO` is `gkapl.sIO`).
   - Helper functions are `gkapl.lex`, `gkapl.pe`, `gkapl.runstr`,

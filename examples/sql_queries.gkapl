@@ -1,0 +1,33 @@
+⍝ Classic SQL query patterns over the gkapl SQL example engine.
+⍝ Run from repository root: bin/gkapl examples/sql_queries.gkapl
+
+r←⎕sql 'create table trade(id int,sym varchar(8),price real,size int)'
+r←⎕sql 'insert into trade values(1,''aapl'',10.5,100),(2,''aapl'',10.7,200),(3,''msft'',20.0,50),(4,''msft'',20.2,150),(5,''goog'',30.0,80),(6,''aapl'',10.6,120),(7,''goog'',30.5,60),(8,''msft'',20.1,90)'
+r←⎕sql 'create table ref(sym varchar(8),name varchar(20),sector varchar(20))'
+r←⎕sql 'insert into ref values(''aapl'',''apple'',''tech''),(''msft'',''microsoft'',''tech''),(''goog'',''alphabet'',''tech'')'
+
+⍝ 1. group by with count/sum/avg/min/max + order by aggregate alias
+⎕sql 'select sym,count(*) as n,sum(size) as total,avg(price) as avgp,min(price) as lo,max(price) as hi from trade group by sym order by total desc'
+
+⍝ 2. top-n by aggregate with limit
+⎕sql 'select sym,sum(size) as total from trade group by sym order by total desc limit 2'
+
+⍝ 3. having filters groups
+⎕sql 'select sym,sum(size) as total from trade group by sym having sum(size)>300 order by sym'
+
+⍝ 4. join aggregate result to a dimension table via subquery-free join
+⎕sql 'select t.sym,sum(t.size) as total from trade t,ref r where t.sym=r.sym and r.sector=''tech'' group by t.sym order by total desc'
+
+⍝ 5. distinct + where + between + in
+⎕sql 'select distinct sym from trade where price between 10.0 and 21.0 and sym in (''aapl'',''msft'') order by sym'
+
+⍝ 6. self join: pair rows of same symbol with increasing price
+⎕sql 'select a.id as loid,b.id as hiid,a.sym,a.price as lop,b.price as hip from trade a,trade b where a.sym=b.sym and a.price<b.price order by a.sym,lop,hip limit 6'
+
+⍝ 7. update then aggregate
+r←⎕sql 'update trade set size=size+10 where sym=''aapl'''
+⎕sql 'select sym,sum(size) as total from trade group by sym order by total desc'
+
+⍝ 8. delete then count
+r←⎕sql 'delete from trade where price<15.0'
+⎕sql 'select count(*) as remaining from trade'

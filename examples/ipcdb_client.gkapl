@@ -1,0 +1,30 @@
+⍝ gkapl IPC database client.
+⍝ Start the server first:
+⍝   sleep 120 | ./bin/gkapl examples/ipcdb_server.gkapl
+⍝ Then run:
+⍝   ./bin/gkapl examples/ipcdb_client.gkapl
+
+h←'c' ⎕ipc ('127.0.0.1' 5612)
+ask←{'a' ⎕ipc h ⍵}
+
+⍝ --- queries over IPC ------------------------------------------
+ask 'select * from s'
+ask 'select a.city,b.qty from s a,sp b where a.s=b.s order by b.qty desc'
+
+⍝ --- CPU-side change + aggregation -----------------------------
+ask 'insert into s values(''s4'',''new'',25,''london'')'
+ask 'select city,count(*) as n,sum(status) as total from s group by city order by city'
+
+⍝ --- serialization and reload over IPC -------------------------
+ask ':tabs'
+ask ':save'
+ask 'update s set status=99 where s=''s1'''
+ask 'delete from s where s=''s2'''
+ask 'select s,status from s order by s'
+ask ':load'
+ask 'select s,status from s order by s'
+
+ask ':part'
+ask ':tabs'
+
+'x' ⎕ipc h

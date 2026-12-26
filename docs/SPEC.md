@@ -290,14 +290,16 @@ Operators bind tighter than trains; operators may be chained (`+/¨`,
 - `⎕` / `⍎` (monadic) — execute an APL string in the current session.
 - `⎕CT`, `⎕PP`, `⎕PW`, `⎕ML`, `⎕RL` exist as variables but do not affect
   behaviour yet.
-- Other `⎕` names (`⎕FIO`, `⎕JSON`, `⎕SQL`, `⎕CR`, `⎕FX`, ...) are not
-  implemented.
+- Classic `⎕` names (`⎕FIO`, `⎕CR`, `⎕FX`, ...) are not implemented; the
+  lowercase exposure layer is described in §9.1 (gk/system facilities) and
+  §9.2 (database/SQL).
 
 ### 9.1 gk system exposure (`sys.k`)
 
 `sys.k` defines lightweight function pairs stored as gk globals
-`Q<lowercase-name>`.  Quad system names resolve case-insensitively and are
-written in lowercase APL style.  `builtins.k` automatically exposes every gk
+`Q<lowercase-name>`; names beginning with `sql` use `S<lowercase-name>`
+(`Ssql`, `Ssqlsave`, ...) so the internal name is not Q followed by `sql`.  Quad system names
+resolve case-insensitively and are written in lowercase APL style.  `builtins.k` automatically exposes every gk
 reserved builtin from `.r` as `⎕<name>` (for example `⎕sin`, `⎕sqrt`,
 `⎕getenv`, `⎕jk`, `⎕kj`); the raw colon verbs are `⎕0` `⎕1` `⎕2` `⎕3` `⎕4`
 `⎕5` `⎕6` `⎕8`, and `⎕gk` evaluates a gk expression:
@@ -321,14 +323,114 @@ reserved builtin from `.r` as `⎕<name>` (for example `⎕sin`, `⎕sqrt`,
   `(host;port)`, `'s'` send `(handle;msg)`, `'a'` ask `(handle;msg)`,
   `'x'` close `handle`, `'q'` stop listener; `port ⎕ipc handler` (or
   `port ⎕ipcl handler`) serves both sync and async messages to APL
-  `handler`.
+  `handler`.  In APL, juxtaposition forms the pair argument: e.g.
+  `h←'c' ⎕ipc ('127.0.0.1' 5612)`, `r←'a' ⎕ipc h 'select * from s'`,
+  `'x' ⎕ipc h`.  gk IPC uses its binary K wire protocol (`bd`-serialized
+  values), so strings, lists and table dictionaries cross the link directly.
+  KDB-style example: `examples/ipcdb_server.gkapl` (service mode, `5612`,
+  SQL plus `:tabs`/`:save`/`:load`/`:part`) and
+  `examples/ipcdb_client.gkapl`.
 - Crypto: `⎕md5`, `⎕sha1`, `⎕sha2` (gk builtins), `keyPair ⎕enc text`,
   `keyPair ⎕dec text`; `⎕keccak text` returns the Keccak-256 hex digest;
   `⎕sign json` signs a Hyperliquid L1 action using the pure-K Keccak-256 +
-  secp256k1 / EIP-712 implementation in `crypto.k`.
+  secp256k1 / EIP-712 implementation in `crypto.k` (its own `.k.crypto` namespace).
 - Service mode: `⎕service ⍬` makes a script return to gk's own REPL poll
   loop instead of exiting, so `⎕timer` callbacks and `⎕ipc` handlers fire.
   Keep stdin open (e.g. `sleep 30 | bin/gkapl service.gkapl`).
+
+### 9.2 Database core (`gkapldb`) and SQL example
+
+The database core lives in its own gk namespace `.k.gkapldb` (`gkapldb.k`);
+`gkapldb.gkapl` is auto-loaded and provides `snake_case` APL wrappers prefixed
+`gdb_`.  Tables are ordinary gk dictionaries mapping column-name symbols to
+typed column vectors (i64, f64, symbol).  Identifiers are encoded to valid gk
+dict keys (`X<hex>` for characters such as `_`); output keys use the same
+encoding, and column names can be aliased when needed.
+
+**Core functional API** (K namespace calls or APL `gdb_*` wrappers):
+
+- Registry / persistence: `tabs`/`gdb_tabs`, `get`/`gdb_get`, `set`/`gdb_set`,
+  `dtab`/`gdb_rm`, `saveall`/`gdb_save`, `loadall`/`gdb_load`,
+  `part`/`gdb_part`.
+- Queries: `sel[t; where; by; agg]` (`gdb_sel`) and `exec` (`gdb_exec`).
+  `where` is a predicate function over the table dictionary (or a boolean
+  mask); `by` is a column name, column-name vector, or grouping function;
+  `agg` is a list of `(outname; expr)` pairs or a dict `outname -> expr`
+  where each expression is either a column name or a **function** applied to
+  the filtered/grouped table.  No expression parser is involved: expressions
+  are K lambdas (in K) or dfns (in APL, using `⍵['col']` dict indexing).
+  `exec` returns the expression value (or a grouped table with an `x`
+  column when `by` is supplied).
+- Updates: `upd[t; where; props]` (`gdb_upd`) evaluates `(col; expr)` pairs;
+  `dlt[t; where]` (`gdb_dlt`) filters rows; `ins[t; row]` (`gdb_ins`)
+  appends rows from a table dictionary or value list.  Symbol/string
+  expressions in expression position denote column names; use `{...}` for
+  constant values.
+- Joins / shaping: `lj`, `ij`, `rj` keyed left/inner/right joins on column
+  names (single-key joins use vectorized lookup); `aj[t1; t2; timecol;
+  symcol]` asof join (grouped binary search); `wj[w; t; q; tc; sc; aggs]`
+  window join (window `t.tc + w[0..1]`, optional sym key, aggregates
+  `sum/avg/count/min/max/first/last` as `(name; op; col)` or `(op; col)`);
+  `xasc`/`xdesc` sorting; `xcols` projection/reorder; `meta` returns column
+  names/types/count; `fby[t; by; expr]` broadcasts a group aggregate back to
+  row alignment.  Single-key and multi-key `lj`/`ij`/`rj` use vectorized
+  lookup (adaptive bitmask for small keys, coordinate-compressed composite
+  keys + sorted binary search for large/multi-key); `slice` returns the
+  original table for full/empty selections, and pure projections share
+  column vectors.  Missing outer-join values use
+  type defaults (0, 0.0, empty symbol).
+- APL extras: `gdb_where` is an APL operator (`pred gdb_where table`);
+  dictionary indexing `d['col']` returns a column, enabling APL dfns over
+  tables.
+
+**Time types / typed tables**: gk has no distinct time atoms, so gkapldb
+emulates q's time types with i64 epoch encodings: `date` = days since
+2000-01-01, `time` = milliseconds since midnight, `timestamp` = nanoseconds
+since 2000-01-01 UTC.  They compare, add/subtract, sort, group and join
+natively as i64 values.  Helpers (`date`/`gdb_date`, `dfmt`/`gdb_dfmt`,
+`dparts`/`gdb_dparts`, `time`/`gdb_time`, `tfmt`/`gdb_tfmt`,
+`tparts`/`gdb_tparts`, `ts`/`gdb_ts`, `tsfmt`/`gdb_tsfmt`,
+`tsparts`/`gdb_tsparts`, `tsdate`/`gdb_tsdate`, `tstime`/`gdb_tstime`,
+`mkts`/`gdb_mkts`, `tsfrom`/`gdb_tsfrom`, `addmonths`/`gdb_addmonths`)
+parse/format ISO strings and perform calendar arithmetic (month-end
+clamped).
+
+Typed tables carry column types in the reserved `zzmeta` metadata dict
+(hidden from APL display, preserved through slice/sel/upd/ins/joins/xcols/
+save/load/partition).  `mkty[names;types;values]` casts input values and
+records types using single-letter codes `i`/`f`/`s`/`d`/`t`/`p`; `meta`
+reports those in its `typ` column.  `upd`/`ins` on typed columns accept ISO
+date/time/timestamp strings and convert them to epoch i64 values; numeric
+values are treated as epoch units.  Numeric date/time/timestamp conversion,
+parts extraction and range helpers (`rmq`/`d2y`/`fd`) are vectorized; ISO
+string parsing/formating runs at ingestion/display boundaries, and typed
+columns keep queries entirely on i64 values.  A distinct time atom type
+would require a gk core change.
+
+**SQL front end**: `sql.k` is source infrastructure loaded by `load.k` and
+exposes quad functions `⎕sql`, `⎕sqlsave`, `⎕sqlload`, `⎕sqlpart`,
+`⎕sqltabs`.  `examples/` contains only `.gkapl` demos.  Run from the
+repository root:
+
+- `./bin/gkapl examples/sql.gkapl` — DDL/DML/select/save/load/partition demo
+- `./bin/gkapl examples/sql_queries.gkapl` — classic SQL query patterns
+- `./bin/gkapl examples/gkapldb.gkapl` — gkapldb core API + time types demo
+- `GKPATH=.. ../gk/gk -q t/gkapldb_queries.k` — q-style functional
+  queries on gkapldb
+- `GKPATH=.. ../gk/gk -q t/gkapldb_bench.k` — 100k-row benchmark
+  (filter/group/sort/join/fby/asof/wj timings via gk `\t`)
+- `./t/bench_compare.sh` — runs gkapldb and DuckDB (`t/duckdb_bench.sql`)
+  on the same 100k-row workload and prints side-by-side timings
+
+The SQL example supports `create/drop table`, `insert`, `update`, `delete`,
+`select` with `distinct`, `where`, `group by`, `having`, `order by`,
+`limit`, aliases, `count/sum/min/max/avg`, `in`, `between`, `like`,
+arithmetic/logical expressions, comma joins and `join`/`left join`/`right
+join ... on`.  SQL identifiers are lowercased; string literals keep case.
+
+Not supported in the SQL example: subqueries, views, `union`/`intersect`/
+`except`, `case`, `is null`, `using`, quoted identifiers, and SQL `null`
+semantics.
 
 ## 10. Errors
 
@@ -367,7 +469,9 @@ REPL/script runner execution stops at the first error in a chunk.
    inline `f g h x` is ordinary application.
 6. **Dfns**: no tradfns, no control-flow keywords, no namespaces, `∇∇` NYI;
    dyadic 2-train/operator operand details follow the implemented rules above.
-7. **System**: `⎕` family mostly absent; `⎕IO` is the main honoured variable.
+7. **System**: classic `⎕` family mostly absent; `⎕IO` is the main honoured
+   system variable, while `sys.k`, `gkapldb.gkapl` and the example SQL layer
+   expose lowercase quad functions (§9.1–§9.2).
 8. **Display**: no APL box-drawing/column alignment; `⎕PP` ignored; division
    by zero yields gk infinities.
 
@@ -382,6 +486,7 @@ REPL/script runner execution stops at the first error in a chunk.
 mean←+/÷≢                 ⍝ tacit 3-train fork
 mean 1 2 3 4             ⍝ 2.5
 2 (+-×) 3                ⍝ ¯1 (dyadic fork)
+⎕sql 'select city,sum(qty) as total from s group by city'
 f←{⍵≤1:1 ⋄ ⍵×∇⍵-1}
 f 6                      ⍝ 720
 f←{⍵≤1:⍵ ⋄ (∇⍵-1)+∇⍵-2}

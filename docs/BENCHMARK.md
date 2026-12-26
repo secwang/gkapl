@@ -43,3 +43,45 @@ Notes:
   and dfn-per-element workloads; GNU APL remains faster on transpose and
   axis sum, which are dominated by its tighter C array loops vs gkapl's
   wrapper layer.
+
+## gkapldb vs DuckDB
+
+Workload: same 100k- and 1M-row synthetic table (`sym`, `grp`, `qty`, `px`,
+`tm`), in-memory, single-threaded (`SET threads=1` for DuckDB).  gkapldb
+timings come from gk `\t` in `t/gkapldb_bench.k`; DuckDB timings come from
+`t/duckdb_bench.sql` (CTAS result materialization, `.timer on`).  Reproduce
+the 100k comparison with `./t/bench_compare.sh` (requires `duckdb` on PATH).
+The 1M DuckDB 8-thread column is included for context; gkapldb is single
+threaded.
+
+| operation (100k rows) | gkapldb | DuckDB 1 thread |
+|---|---:|---:|
+| filter + projection | 1.6–2.0 ms | 1 ms |
+| group by (sum/avg/count) | 6–10 ms | 2 ms |
+| sort desc | 1.0–1.3 ms | 6 ms |
+| left join (10-row dim) | 3.0–3.2 ms | 4 ms |
+| `fby` / window partition sum | 3.7 ms | 4 ms |
+| asof join (x1k quotes) | 3.3 ms | 15 ms |
+| multi-key left join (1k unique dim) | 23–25 ms | 27–29 ms |
+| window join `wj` (range join + group in DuckDB) | 27–29 ms | 22–25 ms |
+
+| operation (1M rows) | gkapldb | DuckDB 1 thread | DuckDB 8 threads |
+|---|---:|---:|---:|
+| filter + projection | 34 ms | 12 ms | 11 ms |
+| group by (sum/avg/count) | 163 ms | 9 ms | 4 ms |
+| sort desc | 19.5 ms | 56 ms | 22 ms |
+| left join (10-row dim) | 40.5 ms | 35 ms | 11 ms |
+| `fby` / window partition sum | 64 ms | 33 ms | 12 ms |
+| asof join (x1k quotes) | 37.4 ms | 179 ms | 71 ms |
+| window join `wj` (range join + group in DuckDB) | 385 ms | 180 ms | 79 ms |
+
+Notes:
+
+- At 100k rows gkapldb is competitive on sort, asof join and keyed joins;
+  DuckDB is faster on filtering and especially group-by.
+- At 1M rows DuckDB's C++ vectorized/multi-threaded engine pulls ahead on
+  aggregation, filtering and window joins; gkapldb remains faster on sort
+  and asof join at this size.
+- `wj` is a native operator in gkapldb; DuckDB has no window-join operator,
+  so the comparison uses an equivalent range join + GROUP BY.
+

@@ -73,13 +73,17 @@ Qipc:(monoerr;{[op;arg] r:nul; t:4:op; if[(t=8)|(t=1)|(t=2)|(t=9); ipccb::arg; .
 Qipcl:(monoerr;{[p;f] ipccb::f; .m.g:{[x] .k.gkapl.ipcg x}; .m.s:{[x] .k.gkapl.ipcg x}; . "\\m i ",$p})
 
 / ---- crypto ----
-Qkeccak:({[x] kkHash x};monoerr)
+Qkeccak:({[x] .k.crypto.kkhash x};monoerr)
 Qmd5:({[x] md5 cvec x};monoerr)
 Qsha1:({[x] sha1 cvec x};monoerr)
 Qsha2:({[x] sha2 cvec x};monoerr)
 Qenc:(monoerr;{[k;x] k encrypt x})
 Qdec:(monoerr;{[k;x] k decrypt x})
-Qsign:({[x] kkHlSignRaw[cvec x]};monoerr)
+Qsign:({[x] .k.crypto.kkhlsignraw[cvec x]};monoerr)
 
 / ---- service mode: let gk's own REPL poll loop run timer/IPC handlers ----
 Qservice:({[u] .k.service::1; nul};monoerr)
+
+/ ── gkapldb API bridge ──
+Qgdbdo:(monoerr;{[op;args] .k.gkapldb.opdo[op;args]})
+Qgdbwhere:(monoerr;{[m;t] .k.gkapldb.filtmask[t;m]})

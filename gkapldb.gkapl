@@ -1,0 +1,132 @@
+⍝ gkapldb APL layer — snake_case wrappers over the gkapldb K namespace.
+⍝ Tables are gk dictionaries of column vectors; expressions/predicates are dfns
+⍝ over a table dictionary (index columns with ⍵['name']).
+
+⍝ ---- table registry / persistence ----
+gdb_tabs←{ 'tabs' ⎕gdbdo ⍵ }
+
+gdb_get←{ 'get' ⎕gdbdo ⍵ }
+
+gdb_set←{ 'set' ⎕gdbdo (⍺ ⍵) }
+
+gdb_rm←{ 'dtab' ⎕gdbdo ⍵ }
+
+gdb_save←{
+  ⍺←⍬
+  0=≢⍺: 'saveall' ⎕gdbdo ⍵
+  'saveone' ⎕gdbdo (⍺ ⍵)
+}
+
+gdb_load←{
+  ⍺←⍬
+  0=≢⍺: 'loadall' ⎕gdbdo ⍵
+  'loadone' ⎕gdbdo (⍺ ⍵)
+}
+
+gdb_part←{ 'part' ⎕gdbdo ⍵ }
+
+⍝ ---- functional query / update / insert / joins ----
+gdb_sel←{
+  ⍺←⍬
+  0=≢⍺: 'sel' ⎕gdbdo ⍵
+  'sel' ⎕gdbdo (⍺ ⍵)
+}
+
+gdb_exec←{
+  ⍺←⍬
+  0=≢⍺: 'exec' ⎕gdbdo ⍵
+  'exec' ⎕gdbdo (⍺ ⍵)
+}
+
+gdb_upd←{
+  ⍺←⍬
+  0=≢⍺: 'upd' ⎕gdbdo ⍵
+  'upd' ⎕gdbdo (⍺ ⍵)
+}
+
+gdb_dlt←{
+  ⍺←⍬
+  0=≢⍺: 'dlt' ⎕gdbdo ⍵
+  'dlt' ⎕gdbdo (⍺ ⍵)
+}
+
+gdb_ins←{
+  ⍺←⍬
+  0=≢⍺: 'ins' ⎕gdbdo ⍵
+  'ins' ⎕gdbdo (⍺ ⍵)
+}
+
+gdb_lj←{
+  ⍺←⍬
+  0=≢⍺: 'lj' ⎕gdbdo ⍵
+  'lj' ⎕gdbdo (⍺ ⍵)
+}
+
+gdb_ij←{
+  ⍺←⍬
+  0=≢⍺: 'ij' ⎕gdbdo ⍵
+  'ij' ⎕gdbdo (⍺ ⍵)
+}
+
+gdb_rj←{
+  ⍺←⍬
+  0=≢⍺: 'rj' ⎕gdbdo ⍵
+  'rj' ⎕gdbdo (⍺ ⍵)
+}
+
+gdb_aj←{
+  ⍺←⍬
+  0=≢⍺: 'aj' ⎕gdbdo ⍵
+  'aj' ⎕gdbdo (⍺ ⍵)
+}
+
+gdb_xasc←{
+  ⍺←⍬
+  0=≢⍺: 'xasc' ⎕gdbdo ⍵
+  'xasc' ⎕gdbdo (⍺ ⍵)
+}
+
+gdb_xdesc←{
+  ⍺←⍬
+  0=≢⍺: 'xdesc' ⎕gdbdo ⍵
+  'xdesc' ⎕gdbdo (⍺ ⍵)
+}
+
+gdb_xcols←{
+  ⍺←⍬
+  0=≢⍺: 'xcols' ⎕gdbdo ⍵
+  'xcols' ⎕gdbdo (⍺ ⍵)
+}
+
+gdb_meta←{ 'meta' ⎕gdbdo ⍵ }
+
+gdb_fby←{
+  ⍺←⍬
+  0=≢⍺: 'fby' ⎕gdbdo ⍵
+  'fby' ⎕gdbdo (⍺ ⍵)
+}
+
+⍝ filter operator: predicate gdb_where table
+gdb_where←{
+  m←⍺⍺ ⍵
+  m ⎕gdbwhere ⍵
+}
+
+
+⍝ ---- time types (i64 epoch emulation of q date/time/timestamp) ----
+gdb_date←{ 'date' ⎕gdbdo ⍵ }
+gdb_time←{ 'time' ⎕gdbdo ⍵ }
+gdb_ts←{ 'ts' ⎕gdbdo ⍵ }
+gdb_dfmt←{ 'dfmt' ⎕gdbdo ⍵ }
+gdb_tfmt←{ 'tfmt' ⎕gdbdo ⍵ }
+gdb_tsfmt←{ 'tsfmt' ⎕gdbdo ⍵ }
+gdb_dparts←{ 'dparts' ⎕gdbdo ⍵ }
+gdb_tparts←{ 'tparts' ⎕gdbdo ⍵ }
+gdb_tsparts←{ 'tsparts' ⎕gdbdo ⍵ }
+gdb_tsdate←{ 'tsdate' ⎕gdbdo ⍵ }
+gdb_tstime←{ 'tstime' ⎕gdbdo ⍵ }
+gdb_mkts←{ 'mkts' ⎕gdbdo ⍵ }
+gdb_tsfrom←{ 'tsfrom' ⎕gdbdo ⍵ }
+gdb_addmonths←{ 'addmonths' ⎕gdbdo (⍺ ⍵) }
+
+gdb_wj←{ 'wj' ⎕gdbdo ⍵ }

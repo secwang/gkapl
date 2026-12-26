@@ -20,7 +20,8 @@ write tests for the language, or use APL's array notation for computation.
 - Language reference: `docs/SPEC.md`.
 - Settings / precision / gk basics: `docs/SETTINGS.md`.
 - Benchmarks: `docs/BENCHMARK.md`.
-- Tests: `./t/run_tests` (loads `t/cases.k` and `t/cases_tacit.k`).
+- Tests: `./t/run_tests` (loads `t/cases.k`, `t/cases_tacit.k`,
+  `t/cases_db.k` and `t/cases_gkapldb.k`).
 - Requires `gk`; locate via `../gk/gk`, `gk` on `PATH`, or `GK=/path/to/gk`.
 
 ## 2. Agent invocation contract
@@ -85,12 +86,50 @@ Important details for agents:
   reserved builtins are also exposed as `⎕<name>` via `builtins.k`, with raw
   colon verbs `⎕0`..`⎕8` and `⎕gk` for arbitrary gk expressions.
   `⎕service ⍬` returns a script to gk's REPL poll loop so timer and IPC
-  server callbacks fire; keep stdin open for service scripts.  See
-  `docs/SPEC.md` §9.1.
+  server callbacks fire; keep stdin open for service scripts.  Client calls
+  look like `h←'c' ⎕ipc ('127.0.0.1' 5612)` then
+  `r←'a' ⎕ipc h 'select * from s'`; gk IPC serializes K values, so table
+  dictionaries cross directly.  See `examples/ipcdb_server.gkapl`,
+  `examples/ipcdb_client.gkapl` and `docs/SPEC.md` §9.1.
+- **Database core (`gkapldb.k`, `gkapldb.gkapl`):** tables are gk
+  dictionaries of column vectors; code lives in namespace `.k.gkapldb` with
+  auto-loaded `snake_case` APL wrappers `gdb_*`: `gdb_get`/`gdb_set`/
+  `gdb_rm`/`gdb_tabs`, functional queries `gdb_sel`/`gdb_exec` (expressions
+  are dfns over the table, indexed with `⍵['col']`), `gdb_upd`/`gdb_dlt`/
+  `gdb_ins`, joins `gdb_lj`/`gdb_ij`/`gdb_rj`/`gdb_aj`, `gdb_xasc`/
+  `gdb_xdesc`/`gdb_xcols`, `gdb_meta`, `gdb_fby`, window join `gdb_wj`/`wj`,
+  predicate operator `gdb_where`, and `gdb_save`/`gdb_load`/`gdb_part`.
+  `d['col']` dict indexing works in APL dfns.  Multi-key joins are
+  vectorized (composite keys + sorted binary search), `aj`/`wj` use grouped
+  binary search/sparse tables, and pure projections/full slices share
+  columns.
+- **Time types (`gkapldb.gkapl`):** q-style i64 epoch values: `date` (days
+  since 2000-01-01), `time` (ms since midnight), `timestamp` (ns since
+  2000-01-01 UTC), with `gdb_date`/`gdb_dfmt`/`gdb_dparts`, `gdb_time`/
+  `gdb_tfmt`/`gdb_tparts`, `gdb_ts`/`gdb_tsfmt`/`gdb_tsparts`, `gdb_mkts`,
+  `gdb_tsfrom`, `gdb_addmonths`; native compare/arithmetic/sort/group work
+  because they are i64 (numeric conversion/parts/range helpers vectorized).
+  Typed table columns are created with
+  `.k.gkapldb.mkty[names;types;values]` (`i f s d t p`), stored under the
+  hidden `zzmeta` slot, reported by `gdb_meta`, and preserved through
+  sel/upd/ins/joins/xcols/save/load/partition; typed upd/ins convert ISO
+  strings to epoch values at ingestion, so query paths stay on i64.
+- **SQL infrastructure (`sql.k`, auto-loaded):** exposes `⎕sql`,
+  `⎕sqlsave`, `⎕sqlload`, `⎕sqlpart`, `⎕sqltabs`.  Supports
+  create/drop/insert/update/delete/select, where/group by/having/order
+  by/limit/distinct, comma/inner/left/right joins, aggregates,
+  in/between/like.  `examples/` contains only `.gkapl` demos:
+  `examples/sql.gkapl`, `examples/sql_queries.gkapl`,
+  `examples/gkapldb.gkapl`.  q-style core query demo:
+  `GKPATH=.. ../gk/gk -q t/gkapldb_queries.k`; benchmark:
+  `GKPATH=.. ../gk/gk -q t/gkapldb_bench.k`, or `./t/bench_compare.sh`
+  for gkapldb vs DuckDB (`t/duckdb_bench.sql`).  See `docs/SPEC.md` §9.2
+  and `docs/BENCHMARK.md`.
 - **No complex, bignum or rational arithmetic**; i64/f64 only.  `⊂`/`⊃` and
   nested arrays are approximations of gk lists; box drawing is not
-  implemented.  `⌸`, `⌺`, `⍣` with function operand/inverse, and most `⎕`
-  system functions are not implemented (`⎕IO`, `⎕←`, `⎕`/`⍎` work).  See
+  implemented.  `⌸`, `⌺`, `⍣` with function operand/inverse, and most
+  classic `⎕` system functions are not implemented (`⎕IO`, `⎕←`, `⎕`/`⍎`
+  and the lowercase `sys.k`/`gkapldb.gkapl`/SQL-example exposures work).  See
   `docs/SPEC.md` §12 for the full list.
 
 ## 3. Language quick card
@@ -114,6 +153,9 @@ mean 1 2 3 4                 ⍝ 2.5
 (+/÷≢) 1 2 3 4               ⍝ 2.5
 2 (+-×) 3                    ⍝ dyadic fork: (2+3)-(2×3) = ¯5
 2 (≢,) 3                     ⍝ dyadic 2-train atop: 2
+⎕sql 'create table s(qty int)'
+⎕sql 'insert into s values(10),(20)'
+⎕sql 'select sum(qty) as total from s' ⍝ → {"total":[30]}
 ```
 
 Primitive/operator coverage and exact meanings are in `docs/SPEC.md` §7–§8
@@ -127,11 +169,12 @@ dfns/dops and trains; high-minus output `¯`).
 2. Run it with `gkapl file.gkapl` (or `./bin/gkapl file.gkapl` in the repo).
 3. Inspect output: errors stop the chunk at the first bad statement; fix and
    rerun.  Use `⍴` or reduce to scalars for compact checks.
-4. For language changes add a case to `t/cases.k` (core) or
-   `t/cases_tacit.k` (dfns + tacit) in the K format:
-   `cs:cs,,("name";"APL source";"expected output")`, then run
-   `./t/run_tests` — expected/actual are compared after removing whitespace
-   and normalising `¯` to `-`.
+4. For language changes add a case to `t/cases.k` (core),
+   `t/cases_tacit.k` (dfns + tacit), `t/cases_db.k` (SQL example) or
+   `t/cases_gkapldb.k` (gkapldb core/API) in the K format:
+   `cs:cs,,("name";"APL source";"expected output")` (or `cs2`/`cs3`/`cs4`
+   in the dedicated files), then run `./t/run_tests` — expected/actual are
+   compared after removing whitespace and normalising `¯` to `-`.
 5. For missing functionality, check `docs/SPEC.md` first; if a primitive is
    genuinely absent, it can be added in K under `prim.k`/`ops.k`, or a gk
    expression can be evaluated via K mode / helper with `gkapl.runstr`.

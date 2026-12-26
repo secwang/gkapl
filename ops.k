@@ -75,20 +75,21 @@ opouter:{[f] mf:{[x] nyi x}; df:{[x;y] outer2[f;x;y]}; (mf;df)}
 repv:{[a;x] n:#a; r:0#x; i:0; while[i<n; c:a@i; if[c>0; r:r,(c#x@i)]; i+:1]; r}
 rep2:{[a;x] $[(isat a)&(isat x); repv[(,a);,x]; $[((#^x)=1); repv[a;x]; reprow[a;x]]]}
 reprow:{[a;x] n:#a; l:kv 0#0; i:0; while[i<n; c:a@i; if[c>0; j:0; while[j<c; l:l,,x@i; j+:1]]; i+:1]; l}
-slashd:{[L;R] $[isfn L; ap1[opred[L];R]; rep2[L;R]]}
-slash1d:{[L;R] $[isfn L; ap1[opred1[L];R]; rep2[L;R]]}
-bslashd:{[L;R] $[isfn L; ap1[opscan[L];R]; nyi2[L;R]]}
-bslash1d:{[L;R] $[isfn L; ap1[opscan1[L];R]; nyi2[L;R]]}
+slashd:{[l;r] $[isfn l; ap1[opred[l];r]; rep2[l;r]]}
+slash1d:{[l;r] $[isfn l; ap1[opred1[l];r]; rep2[l;r]]}
+bslashd:{[l;r] $[isfn l; ap1[opscan[l];r]; nyi2[l;r]]}
+bslash1d:{[l;r] $[isfn l; ap1[opscan1[l];r]; nyi2[l;r]]}
 
 / ---- bracket application / indexing ----
 bap:{[f;args] a:$[((4:args)>0); ,args; args]; n:#a; $[(n=1); ap1[f;a@0]; $[(n=2); ap2[f;a@0;a@1]; '"VALENCE ERROR"]]}
-ix1:{[x;i] n:axn x; ii:$[isat i; ,i; i]; j:ii-sIO; $[(|/ (j<0))|(|/ (~(j<n))); '"INDEX ERROR"; $[(isat i)&((rnk x)=1); (x@j)@0; x@j]]}
+ixd1:{[x;i] t:4:i; k:$[((t=4)|(t=(-4))); i; `$ $[t=3; ,i; i]]; ks:!x; fg:0; j:0; while[j<#ks; if[(ks@j)~k; fg:1]; j+:1]; if[fg=0; '"INDEX ERROR"]; x[k]}
+ix1:{[x;i] if[((4:x)=5); :ixd1[x;i]]; n:axn x; ii:$[isat i; ,i; i]; j:ii-sIO; $[(|/ (j<0))|(|/ (~(j<n))); '"INDEX ERROR"; $[(isat i)&((rnk x)=1); (x@j)@0; x@j]]}
 ix2:{[x;i;j] s:^x; r1:ixrow[x;i]; $[(nul~j); r1; ixcol[r1;j]]}
 ixrow:{[x;i] $[(nul~i); x; ix1[x;i]]}
 ixcol:{[x;j] jj:$[isat j; ,j; j]; js:jj-sIO; n:((^x)@1); $[(|/ (js<0))|(|/ (~(js<n))); '"INDEX ERROR"; ({[r;jj] r@jj}[;js])' x]}
 ixn:{[x;i] n:axn x; ii:$[isat i; ,i; i]; j:ii-sIO; $[(|/ (j<0))|(|/ (~(j<n))); '"INDEX ERROR"; $[(isat i); x@(j@0); (x@j)]]}
 ix:{[v;ax] args:1_ax; $[isfn v; bap[v;args]; ixarr[v;args]]}
-ixarr:{[v;args] n:#args; $[(rnk v)=1; ix1[v;args@0]; $[(rnk v)=2; $[(n=1); ixrow[v;args@0]; ix2[v;args@0;args@1]]; nyi v]]}
+ixarr:{[v;args] n:#args; if[((4:v)=5); :ixd1[v;args@0]]; $[(rnk v)=1; ix1[v;args@0]; $[(rnk v)=2; $[(n=1); ixrow[v;args@0]; ix2[v;args@0;args@1]]; nyi v]]}
 setix:{[v;idx;rhs] s:$[isat idx; ,idx; idx]; $[(rnk v)=1; setix1[v;s;rhs]; nyi2[v;idx]]}
 setix1:{[v;ii;rhs] j:ii-sIO; n:axn v; $[(|/ (j<0))|(|/ (~(j<n))); '"INDEX ERROR"; @[v;j;:;rhs]]}
 

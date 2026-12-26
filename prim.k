@@ -15,6 +15,7 @@ ap1:{[f;x] $[isfn f; (f@0)[x]; '"VALUE ERROR"]}
 ap2:{[f;x;y] $[isfn f; (f@1)[x;y]; '"VALUE ERROR"]}
 fnv:{[v] $[isfn v; v; '"VALUE ERROR"]}
 monoerr:{[x] '"VALENCE ERROR"}
+bmap:ci !256
 nopair:(monoerr;monoerr)
 nyi:{[x] '"NYI"}
 nyi2:{[x;y] '"NYI"}
