@@ -1,6 +1,14 @@
 #!/bin/sh
 # gkapl launcher: all logic lives in gkapl.k (K); this shim only locates gk.
-DIR=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
+SELF=$0
+while [ -L "$SELF" ]; do
+  T=$(readlink "$SELF")
+  case $T in
+    /*) SELF=$T ;;
+    *) SELF=$(dirname "$SELF")/$T ;;
+  esac
+done
+DIR=$(CDPATH= cd -- "$(dirname -- "$SELF")/.." && pwd)
 GK=${GK:-$DIR/../gk/gk}
 [ -x "$GK" ] || GK=$(command -v gk) || { echo "gkapl: cannot find gk (set GK=/path/to/gk)" >&2; exit 1; }
 GKPATH=$(dirname "$DIR")${GKPATH:+:$GKPATH}
