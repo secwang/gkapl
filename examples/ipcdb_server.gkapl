@@ -10,6 +10,7 @@
 ⍝   ':save' / ':load'   -> gk 1: binary serialization round trip
 ⍝   ':part'             -> partition sp by s on disk
 
+z←⎕loadlib 'sql'
 dbdir←'/tmp/gkapl_ipcdb'
 
 savecmd←{

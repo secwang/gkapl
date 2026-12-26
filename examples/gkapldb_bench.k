@@ -1,8 +1,15 @@
 / gkapldb core benchmark: functional query/sort/join/fby on a synthetic table.
 / Run from repository root:
-/   GKPATH=.. ../gk/gk -q t/gkapldb_bench.k
-/   ./t/bench_compare.sh   (same workload vs DuckDB)
-\l gkapl/load.k
+/   GKPATH=.. ../gk/gk -q examples/gkapldb_bench.k
+/   ./examples/bench_compare.sh   (same workload vs DuckDB)
+fp:.z.filepath
+pli:0; i:0; while[i<#fp; if[(fp@i)="/"; pli:i]; i+:1]
+d1:$[pli>0; pli#fp; $[((#fp)>0)&((fp@0)="/"); "/"; "."]]
+pli:0; i:0; while[i<#d1; if[(d1@i)="/"; pli:i]; i+:1]
+root:$[pli>0; pli#d1; $[((#d1)>0)&((d1@0)="/"); "/"; "."]]
+root:$[(root~"/"); ""; root]
+. "\\l ",(root,"/load.k")
+.k.gkapl.loadlib["gkapldb"]
 
 gdb:.k.gkapldb
 md:{[x;y] x-y*x div y}
@@ -11,7 +18,7 @@ i:!n
 syms:`a`b`c`d`e`f`g`h`i`j
 t:gdb.mk[`sym`grp`qty`px`tm;((syms@(md[i;10]));(md[i;100]);(md[i*17;1000]);(10.0+(md[i*37;10000])*0.01);(md[i*13;100000]))]
 
-pr:{[s] ("/dev/stdout") 6: s,"\n"}
+pr:{[s] "" 0: s,"\n"}
 pr["rows: ",$n]
 
 pr["build table"]

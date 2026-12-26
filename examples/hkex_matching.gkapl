@@ -4,6 +4,8 @@
 ⍝ Orders are numeric vectors: oid time sym side otype price qty
 ⍝ Book/trade/reject data is stored in gkapldb registry tables.
 
+z←⎕loadlib 'gkapldb'
+z←⎕loadlib 'utils'
 FDP←1 ⋄ HSBC←2 ⋄ GOOG←3 ⋄ APPL←4 ⋄ REYA←5
 bid←1 ⋄ offer←2
 limit←1 ⋄ enhanced←2 ⋄ special←3

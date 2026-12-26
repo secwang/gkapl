@@ -1,0 +1,29 @@
+⍝ cloc.gkapl — count lines in project .k and .gkapl files.
+⍝ Run from the repository root:
+⍝   bin/gkapl examples/cloc.gkapl
+
+z←⎕loadlib 'sys'
+tmp←'/tmp/gkapl_cloc_paths.txt'
+z←⎕sh ('find . -type f \( -name "*.k" -o -name "*.gkapl" \) | LC_ALL=C sort > ',tmp)
+paths←⎕fl tmp
+counts←{≢⎕fl ⍵}¨paths
+isk←{((-2)↑⍵)≡'.k'}¨paths
+isg←1-isk
+w←⌈/≢¨paths
+fmtcounts←⍕¨counts
+countlens←≢¨fmtcounts
+cw←⌈/countlens
+
+np←≢paths
+rows←{
+  p←paths[⍵]
+  n←⍕counts[⍵]
+  (p),((w-≢p)⍴' '),'  ',(((cw-≢n)⍴' '),n)
+}¨⍳np
+
+z←'/dev/stdout' ⎕fwl rows
+z←'/dev/stdout' ⎕fwl ''
+z←'/dev/stdout' ⎕fwl ('K (.k)    : ',(⍕+/isk×counts),' lines')
+z←'/dev/stdout' ⎕fwl ('gkapl      : ',(⍕+/(1-isk)×counts),' lines')
+z←'/dev/stdout' ⎕fwl ('total      : ',(⍕+/counts),' lines')
+z←⎕sh ('rm -f ',tmp)

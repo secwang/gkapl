@@ -1,9 +1,86 @@
 #!/bin/sh
+set -eu
 DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 ROOT=$(dirname "$DIR")
 GK=${GK:-$ROOT/../gk/gk}
-[ -x "$GK" ] || GK=$(command -v gk) || { echo "gk not found" >&2; exit 1; }
+if [ ! -x "$GK" ]; then
+  GK=$(command -v gk) || { echo "gk not found" >&2; exit 1; }
+fi
 GKPATH=$(dirname "$ROOT")${GKPATH:+:$GKPATH}
 export GKPATH
 cd "$ROOT" || exit 1
-exec "$GK" -q "$DIR/run_tests.k" -- "$@"
+
+"$GK" -q "$DIR/run_tests.k" -- "$@"
+
+TMP=$(mktemp -d)
+trap 'rm -rf "$TMP"' EXIT
+
+# stdout redirection to a regular file must keep every output line
+printf '2\n4\n6\n' > "$TMP/three.gkapl"
+"$ROOT/bin/gkapl" "$TMP/three.gkapl" > "$TMP/out.txt"
+printf '2\n4\n6\n' > "$TMP/expected.txt"
+if ! cmp -s "$TMP/out.txt" "$TMP/expected.txt"; then
+  echo "FAIL stdout redirect: got:" >&2
+  cat "$TMP/out.txt" >&2
+  exit 1
+fi
+printf '⎕←2\n⎕←4\n⎕←6\n' > "$TMP/three_disp.gkapl"
+"$ROOT/bin/gkapl" "$TMP/three_disp.gkapl" > "$TMP/out_disp.txt"
+if [ "$(wc -l < "$TMP/out_disp.txt" | tr -d ' ')" -ne 3 ]; then
+  echo "FAIL display redirect: got:" >&2
+  cat "$TMP/out_disp.txt" >&2
+  exit 1
+fi
+
+# script errors stop execution, report location, and exit nonzero
+printf 'assert 0\n%s\n' "'PASS hidden'" > "$TMP/fail.gkapl"
+if "$ROOT/bin/gkapl" "$TMP/fail.gkapl" > "$TMP/fail.out" 2>&1; then
+  echo "FAIL script error exit status" >&2
+  exit 1
+fi
+if grep -q 'PASS hidden' "$TMP/fail.out"; then
+  echo "FAIL script continued after error" >&2
+  exit 1
+fi
+if ! grep -q "$TMP/fail.gkapl:1:" "$TMP/fail.out"; then
+  echo "FAIL script error lacks location: $(cat "$TMP/fail.out")" >&2
+  exit 1
+fi
+printf '1+\n' > "$TMP/syn.gkapl"
+if "$ROOT/bin/gkapl" "$TMP/syn.gkapl" > "$TMP/syn.out" 2>&1; then
+  echo "FAIL syntax error exit status" >&2
+  exit 1
+fi
+grep -q 'SYNTAX ERROR' "$TMP/syn.out"
+
+# K mode must not shadow a user variable named x
+printf '\\\nx:5\nx\n)OFF\n' > "$TMP/k.in"
+OUT=$("$ROOT/bin/gkapl" < "$TMP/k.in" 2>&1)
+if [ "$OUT" != "5" ]; then
+  echo "FAIL K mode x: got [$OUT]" >&2
+  exit 1
+fi
+
+# the loader must work when the project directory is renamed
+mkdir "$TMP/renamed"
+mkdir "$TMP/renamed/bin"
+for f in gkapl.k load.k tab.k lex.k prim.k ops.k comp.k run.k; do
+  cp "$ROOT/$f" "$TMP/renamed/$f"
+done
+cp "$ROOT/bin/gkapl" "$TMP/renamed/bin/gkapl"
+printf '1+2\n' > "$TMP/simple.gkapl"
+OUT=$(GK="$GK" "$TMP/renamed/bin/gkapl" "$TMP/simple.gkapl" 2>&1)
+if [ "$OUT" != "3" ]; then
+  echo "FAIL renamed loader: got [$OUT]" >&2
+  exit 1
+fi
+mkdir "$TMP/renamed/lib"
+for f in builtins.k crypto.k sys.k; do cp "$ROOT/lib/$f" "$TMP/renamed/lib/$f"; done
+printf "z←⎕loadlib 'sys'\n⎕md5 'abc'\n" > "$TMP/libmod.gkapl"
+OUT=$(GK="$GK" "$TMP/renamed/bin/gkapl" "$TMP/libmod.gkapl" 2>&1)
+if [ "$OUT" != "900150983cd24fb0d6963f7d28e17f72" ]; then
+  echo "FAIL renamed lib load: got [$OUT]" >&2
+  exit 1
+fi
+
+echo "PASS shell checks (redirect, K mode x, renamed loader, error location)"

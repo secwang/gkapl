@@ -15,17 +15,25 @@ write tests for the language, or use APL's array notation for computation.
 ## 1. Where things are
 
 - CLI: `gkapl` (if installed on `PATH`), or `./bin/gkapl` inside the repo.
-- Direct K entry: `gk -q gkapl.k -- script.gkapl` with `GKPATH` pointing at
-  the project's parent directory.
+- Direct K entry: `gk -q gkapl.k -- script.gkapl` from the project
+  directory (the loader resolves its own directory; directory name and
+  `GKPATH` are not required).
 - Language reference: `docs/SPEC.md`.
 - Settings / precision / gk basics: `docs/SETTINGS.md`.
 - Benchmarks: `docs/BENCHMARK.md`.
 - Tests: `./t/run_tests` (loads `t/cases.k`, `t/cases_tacit.k`,
-  `t/cases_gkapldb.k` and `t/cases_new.k`, plus `examples/sql_cases.k`; 330 cases).
-  Extra integration suites:
-  `./examples/run_web_tests.sh` (httpbin.org + echo.websocket.org) and
-  `./examples/run_hkex_tests.sh` (HKEX matching engine).  See `docs/GK.md` for gk
-  runtime quirks.
+  `t/cases_new.k`; 272 core cases, plus shell checks for redirect, K-mode
+  `x`, and renamed-directory loading).  Companion gk skill: `skills/gk/SKILL.md`.  Optional lib tests: `./lib/run_tests`
+  (58 cases; loads `'all'`).  Example tests: `./examples/exampletests` runs
+  lib + example tests (SQL, gkapldb, local web server, HKEX).
+- **Core is the default; optional modules live in `lib/`.**  At startup only
+  the language core (`tab.k`, `lex.k`, `prim.k`, `ops.k`, `comp.k`, `run.k`)
+  is loaded.  Load optional modules explicitly with
+  `⎕loadlib 'sys'`, `'gkapldb'`, `'sql'`, `'dfns'` (includes display.gkapl), `'re'`,
+  `'utils'`, `'builtins'`, `'crypto'` or `'all'` (K mode:
+  `gkapl.loadlib["sys"]`).  Example scripts call `⎕loadlib` themselves.
+  Startup is ~15-20 ms with core only; `'all'` adds the lib load cost.
+  See `docs/GK.md` for gk runtime quirks.
 - Requires `gk`; locate via `../gk/gk`, `gk` on `PATH`, or `GK=/path/to/gk`.
 
 ## 2. Agent invocation contract
@@ -48,22 +56,34 @@ printf '2 3⍴⍳6\n' | ./bin/gkapl
 Important details for agents:
 
 - **Errors are printed as APL error names** (`DOMAIN ERROR`, `RANK ERROR`,
-  `LENGTH ERROR`, `INDEX ERROR`, `VALUE ERROR`, `SYNTAX ERROR`,
-  `VALENCE ERROR`, `NYI`, `COMPLEX`, `LIMIT ERROR`, `WS FULL`).  The process
-  exit code is currently 0 even when an error is printed, so check the output
-  text for error names rather than relying on `$?`.
+  `LENGTH ERROR`, `AXIS ERROR`, `INDEX ERROR`, `VALUE ERROR`, `SYNTAX ERROR`,
+  `VALENCE ERROR`, `NYI`, `COMPLEX`, `LIMIT ERROR`, `WS FULL`).  Script and
+  piped runs stop at the first error and exit nonzero; script errors are
+  prefixed with `file:line:`.  Still check output text for error names when
+  testing.
 - **Assignments are quiet** (no display); expressions display their result.
   Keep outputs small when scripting (`⍴expr` to get a shape, `+/expr` to
   reduce to a scalar, `⊃` to take first) instead of printing huge vectors.
 - **Newlines and `⋄` separate statements**; each line/file is one session;
   global APL variables persist across lines and dfn calls within it.
+- **Name classes are resolved at execution time**: names can hold
+  functions, operators or arrays and are classified when evaluated.  Self
+  recursion, mutual/forward calls and changing a name between array and
+  function behave correctly; dfn bodies compile lazily against current
+  globals and nested closures preserve lexical captures.
+- **Index origin is always 0, following gk; `⎕IO` is not supported.**
+  Do not write `⎕IO←0`: there is no 1-based mode and any `⎕IO` assignment
+  is a syntax error (a bare `⎕IO` read only returns `0`).  Indexing, iota,
+  grade, where, interval, encode/decode, axis numbers, rotate and
+  transpose permutations are all 0-based.
 - **REPL mode toggle:** in an interactive/pipe session a line containing just
   `\` switches to **K (gk) mode** (prompt `k) `); another `\` returns to APL.
   In K mode the line is evaluated as K in the same gk process (output via
   `5:`), and simple leading assignments (`a:...`) are made global.  Use this
   when you need a gk builtin or missing feature, or to inspect `gkapl.V...`
   APL globals from K.
-- **No line editing**; blank lines are ignored; EOF/Ctrl-D or `)OFF`/`\\`
+- Interactive `bin/gkapl` uses `rlwrap` for line editing when available;
+  blank lines are ignored; EOF/Ctrl-D or `)OFF`/`\\`
   exits.
 - **Display precision and gk settings:** in either mode, lines starting
   with `\p`, `\zc`, or `\j` are passed to gk.  `\p n` sets numeric print
@@ -71,8 +91,9 @@ Important details for agents:
   makes `○1` print `3.142`, `\p 17` round-trips f64).  `⎕PP` is currently
   only a placeholder variable, so use `\p`, not `⎕PP`, for output
   precision.  `\zc n` zero-clamps near-zero floats; `\j n` sets gk JSON
-  (`jk`) indentation.  Environment: `GK` picks the gk binary, `GKPATH` must
-  point at the parent of this project for package loading, and the loader
+  (`jk`) indentation.  Environment: `GK` picks the gk binary, `GKPATH` is
+  no longer needed for the project loader (it resolves its own directory),
+  and the loader
   sets `GKAPL_QUIET` for piped stdin; `bin/gkapl` sets these
   automatically.  Full details in `docs/SETTINGS.md`.
 - **Trains only in isolated function contexts**: assignment RHS or a fully
@@ -81,13 +102,14 @@ Important details for agents:
 - **Numeric array operands to `⍤` can be ambiguous** (`f⍤0 1 2` lexes the
   digits as one rank vector).  Prefer variables or parentheses:
   `r←0 ⋄ f⍤r y`, or `(f⍤0) (1 2 3)`.
-- **System exposure (`sys.k`):** lowercase quad system functions wrap gk
-  facilities; quad names are resolved case-insensitively:
+- **System exposure (`lib/sys.k`, load with `⎕loadlib 'sys'`):** lowercase
+  quad system functions wrap gk facilities; quad names are resolved
+  case-insensitively:
   `⎕fr`/`path ⎕fw`/`path ⎕fa`/`⎕fl`/`path ⎕fwl`/`⎕fdel`/`⎕fren`/`⎕0`
   (files), `⎕sh`/`⎕curl`/`⎕http`/`⎕ws`/`⎕sleep`,
   `⎕json`/`⎕csv` (text or line list), `⎕timer`/`⎕timeroff`, `⎕ipc`, `⎕keccak`/`⎕md5`/`⎕sha1`/`⎕sha2`,
   `⎕enc`/`⎕dec`, and `⎕sign` (pure-K Hyperliquid EIP-712/secp256k1 signing). All gk
-  reserved builtins are also exposed as `⎕<name>` via `builtins.k`, with raw
+  reserved builtins are also exposed as `⎕<name>` via `lib/builtins.k`, with raw
   colon verbs `⎕0`..`⎕8` and `⎕gk` for arbitrary gk expressions.
   `⎕service ⍬` returns a script to gk's REPL poll loop so timer and IPC
   server callbacks fire; keep stdin open for service scripts.  Client calls
@@ -95,11 +117,12 @@ Important details for agents:
   `r←'a' ⎕ipc h 'select * from s'`; gk IPC serializes K values, so table
   dictionaries cross directly.  See `examples/ipcdb_server.gkapl`,
   `examples/ipcdb_client.gkapl` and `docs/SPEC.md` §9.1.
-- **Utilities (`utils.gkapl`):** auto-loaded J-style `assert`
-  (`assert cond`, `'msg' assert cond`, fails if any element is 0).
-- **Database core (`gkapldb.k`, `gkapldb.gkapl`):** tables are gk
-  dictionaries of column vectors; code lives in namespace `.k.gkapldb` with
-  auto-loaded `snake_case` APL wrappers `gdb_*`: `gdb_get`/`gdb_set`/
+- **Utilities (`lib/utils.gkapl`, load with `⎕loadlib 'utils'`):** J-style
+  `assert` (`assert cond`, `'msg' assert cond`, fails if any element is 0).
+- **Database core (`lib/gkapldb.k`, `lib/gkapldb.gkapl`, load with
+  `⎕loadlib 'gkapldb'`):** tables are gk dictionaries of column vectors;
+  code lives in namespace `.k.gkapldb` with `snake_case` APL wrappers
+  `gdb_*`: `gdb_get`/`gdb_set`/
   `gdb_rm`/`gdb_tabs`, functional queries `gdb_sel`/`gdb_exec` (expressions
   are dfns over the table, indexed with `⍵['col']`), `gdb_upd`/`gdb_dlt`/
   `gdb_ins`, joins `gdb_lj`/`gdb_ij`/`gdb_rj`/`gdb_aj`, `gdb_xasc`/
@@ -120,28 +143,34 @@ Important details for agents:
   hidden `zzmeta` slot, reported by `gdb_meta`, and preserved through
   sel/upd/ins/joins/xcols/save/load/partition; typed upd/ins convert ISO
   strings to epoch values at ingestion, so query paths stay on i64.
-- **SQL infrastructure (`sql.k`, auto-loaded):** exposes `⎕sql`,
+- **SQL infrastructure (`lib/sql.k`, load with `⎕loadlib 'sql'`):** exposes `⎕sql`,
   `⎕sqlsave`, `⎕sqlload`, `⎕sqlpart`, `⎕sqltabs`.  Supports
   create/drop/insert/update/delete/select, where/group by/having/order
   by/limit/distinct, comma/inner/left/right joins, aggregates,
   in/between/like.  `examples/` contains only `.gkapl` demos:
   `examples/sql.gkapl`, `examples/sql_queries.gkapl`,
-  `examples/gkapldb.gkapl`, `examples/web.gkapl` (HTTP/HTTPS/WS via
-  httpbin.org/echo.websocket.org), `examples/hkex_matching.gkapl` (HKEX
+  `examples/gkapldb.gkapl`, `examples/web.gkapl` (HTTP/HTTPS/WS against the
+  local `examples/web_test_server.py`), `examples/serialization.gkapl` (gk
+  `⎕1` binary serialization round-trip), `examples/hkex_matching.gkapl` (HKEX
   matching engine ported in APL style over gkapldb, with `examples/dummydata.csv`).  q-style core query demo:
-  `GKPATH=.. ../gk/gk -q t/gkapldb_queries.k`; benchmark:
-  `GKPATH=.. ../gk/gk -q t/gkapldb_bench.k`, or `./t/bench_compare.sh`
-  for gkapldb vs DuckDB (`t/duckdb_bench.sql`).  See `docs/SPEC.md` §9.2
+  `../gk/gk -q examples/gkapldb_queries.k`; benchmark:
+  `../gk/gk -q examples/gkapldb_bench.k`, or
+  `./examples/bench_compare.sh` for gkapldb vs DuckDB
+  (`examples/duckdb_bench.sql`).  See `docs/SPEC.md` §9.2
   and `docs/BENCHMARK.md`.
-- **No complex, bignum or rational arithmetic**; i64/f64 only.  `⊂`/`⊃` and
+- **No complex, bignum or rational arithmetic**; i64/f64 only; integer
+  factorial overflow raises `DOMAIN ERROR`; `≡` compares ints/reals by
+  numeric value while keeping shape/rank.  `⊂`/`⊃` and
   nested arrays are approximations of gk lists; box drawing is not
-  implemented.  Index origin is fixed at 0 (`⎕IO` is a read-only alias;
-  configurable `⎕IO` is not planned).  `⎕←`, `⎕`/`⍎`, `⎕TS`, `⎕AI`,
-  `⎕FRDCI` and the lowercase `sys.k`/`gkapldb.gkapl`/SQL-example exposures
-  are implemented; most classic `⎕` system functions are not.  Classic
-  dfns utilities (`birthday`, `days`, `date`, `easter`, `timestamp`, `cal`,
-  `compidn`, `cmpx`, `display`, `displays`, `displayr`) are auto-loaded from
-  `dfns.gkapl`.  See `docs/SPEC.md`
+  implemented.  **Index origin is always 0 following gk; `⎕IO` is not
+  supported** (`⎕IO←0` and any `⎕IO` assignment are syntax errors; a bare
+  read returns 0).  `⎕←`, `⎕`/`⍎`, `⎕TS`, `⎕AI`,
+  `⎕FRDCI`, `⎕re`/`⎕regex` and the lowercase `lib/sys.k`/
+  `lib/gkapldb.gkapl`/SQL-example exposures are available after `⎕loadlib`;
+  most classic `⎕` system functions are not.  Classic dfns utilities
+  (`birthday`, `days`, `date`, `easter`, `timestamp`, `cal`, `compidn`,
+  `cmpx`, `display`, `displays`, `displayr`) live in `lib/dfns.gkapl` and
+  `lib/display.gkapl` (load with `⎕loadlib 'dfns'`).  See `docs/SPEC.md`
   §12 for the full list.
 
 ## 3. Language quick card
@@ -149,9 +178,10 @@ Important details for agents:
 ```apl
 ⍝ comment                    ⋄ / newline = statement separator
 x←1 2 3                      ⍝ assignment (quiet)
-x[0]  x[0 2]  x[2]←99        ⍝ indexing, indexed assignment (index origin 0)
+x[0]  x[0 2]  x[2]←99        ⍝ indexing, indexed assignment (origin 0; no ⎕IO)
+⎕loadlib 'all'               ⍝ optional modules (sys/dfns/re/sql/gkapldb/...)
 2 3⍴⍳6                       ⍝ shape 2 3, values 0..5 row-major
-+/⍳5   +\⍳5   +⌿m   +/[1]m   ⍝ reduce/scan/axis (0-based axes)
++/⍳5   +\⍳5   +⌿m   +/[1]m   ⍝ reduce/scan/axis (always 0-based)
 -¨1 2 3                      ⍝ each of primitive (fast path = whole-array -)
 {⍵+1}¨1 2 3                  ⍝ dfn each
 {⍺+⍵} 2 3                   ⍝ dfn (monadic call with ⍺ → VALUE ERROR)
@@ -164,6 +194,7 @@ mean 1 2 3 4                 ⍝ 2
 (+/÷≢) 1 2 3 4               ⍝ 2
 {≢⍵}⌸'banana'                ⍝ Key: 1 3 2
 display 'ABC'                ⍝ Boxed display
+'[0-9]+' ⎕re '12345'          ⍝ Regex full-string match: 1
 {+/,⍵}⌺3 3⊢3 3⍴⍳9           ⍝ Stencil 3×3 sums
 (⎕csv⍠('Separator' ';')) 'a;b' ⍝ Variant option on ⎕csv
 (+\⍣¯1) 1 3 6 10             ⍝ Power inverse: 1 2 3 4
@@ -186,13 +217,16 @@ dfns/dops and trains; high-minus output `¯`).
 3. Inspect output: errors stop the chunk at the first bad statement; fix and
    rerun.  Use `⍴` or reduce to scalars for compact checks.
 4. For language changes add a case to `t/cases.k` (core),
-   `t/cases_tacit.k` (dfns + tacit), `examples/sql_cases.k` (SQL example),
-   `t/cases_gkapldb.k` (gkapldb core/API) or `t/cases_new.k` (new features/
-   dates/cmpx) or separate suites `examples/web_cases.gkapl` /
-   `examples/hkex_matching_cases.gkapl` in the K format:
-   `cs:cs,,("name";"APL source";"expected output")` (or `cs2`/`cs3`/`cs4`/`cs5`
-   in the dedicated files), then run `./t/run_tests` — expected/actual are
-   compared after removing whitespace and normalising `¯` to `-`.
+   `t/cases_tacit.k` (dfns + tacit) or `t/cases_new.k` (new features/
+   runtime name resolution/bug regressions), or `lib/cases.k` for
+   lib-dependent features; example tests live in `examples/` and run through
+   `./examples/exampletests` (`examples/sql_cases.k`,
+   `examples/gkapldb_cases.k`, `examples/web_cases.gkapl`,
+   `examples/hkex_matching_cases.gkapl`).  Cases use the K format:
+   `cs:cs,,("name";"APL source";"expected output")` (or `cs2`/`cs3`/`cs4`/`cs5`/`cs6`
+   in the dedicated files), then run `./t/run_tests` or `./lib/run_tests` —
+   expected/actual are compared after collapsing whitespace runs and
+   normalising `¯` to `-`.
 5. For missing functionality, check `docs/SPEC.md` first; if a primitive is
    genuinely absent, it can be added in K under `prim.k`/`ops.k`, or a gk
    expression can be evaluated via K mode / helper with `gkapl.runstr`.

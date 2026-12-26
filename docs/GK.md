@@ -2,8 +2,8 @@
 
 GK is the K3-style interpreter underneath gkapl.  gkapl runs APL on top of
 gk and calls gk primitives directly, so this guide collects gk behavior that
-matters when writing K infrastructure (`crypto.k`, `gkapldb.k`, `sql.k`,
-`sys.k`, loaders) and debugging gkapl internals.
+matters when writing K infrastructure (`lib/crypto.k`, `lib/gkapldb.k`,
+`lib/sql.k`, `lib/sys.k`, `lib/display.gkapl`, loaders) and debugging gkapl internals.
 
 ## Basics
 
@@ -87,8 +87,10 @@ matters when writing K infrastructure (`crypto.k`, `gkapldb.k`, `sql.k`,
 - `6:path` reads all bytes; `path 6:data` writes bytes; prepend `,path` to
   append.
 - `2:` reads serialized K data; `f 2:(e;t)` links object code.
-- `5:` prints printable form; `/dev/stdout 6:data` or `"" 4:` are useful for
-  raw output.
+- `5:` prints printable form; `"" 0:data` (and `"" 4:` for shell) writes raw
+  output to stdout.  Avoid `"/dev/stdout" 6:data` for repeated writes: gk's
+  `6:` opens with truncation, so a redirected regular file keeps only the
+  last write (pipes may hide the bug).
 - `getenv`/`setenv` access environment variables; `getenv` returns a quoted
   string in this gk build.
 
@@ -119,10 +121,18 @@ matters when writing K infrastructure (`crypto.k`, `gkapldb.k`, `sql.k`,
   functions are pairs of monadic/dyadic verbs, uppercase `Q<name>`/`S<name>`
   only for APL quad lookup compatibility (`qsrc` maps lowercase quad names;
   names starting with `sql` use `S` prefix).
+- **Index origin is always 0, following gk; gkapl does not support
+  `⎕IO`** (`⎕IO←0` is unsupported/assigning `⎕IO` is a syntax error; a bare
+  `⎕IO` read returns the fixed stub 0).
 - gkapl K bridge functions use `V<name>` pairs; APL name mangling escapes
-  `q` as `qq`.  dfn-local names in gkapl compile to gk globals
-  (`Vname`), so unique prefixes are needed when nested calls could clobber
-  shared locals in complex APL code.
-- Loaded K files that use `\d` can change the namespace; `load.k` restores
-  `\d .k.gkapl` after loading `crypto.k`/`sql.k` and autoloads
-  `gkapldb.gkapl` and `utils.gkapl`.
+  `q` as `qq`.  dfn-local assignments compile to gk lambda locals
+  (`Vname:` inside the dfn lambda), so they are fresh per call and do not
+  leak to APL globals.
+- Core `load.k` loads only the language core; optional modules in `lib/`
+  are loaded manually via `⎕loadlib 'name'` / `gkapl.loadlib`.  Namespace-
+  specific modules (`crypto` -> `.k.crypto`, `gkapldb` -> `.k.gkapldb`) use
+  namespace-local loaders, and lib K files use top-level `::` definitions so
+  loading from APL/loader function frames persists globally.  The loader
+  restores `\d .k.gkapl` after loading lib files.
+- `load.k`/lib files are found relative to `.z.filepath`; `GKPATH` and the
+  directory name are not required for gkapl itself.

@@ -1,7 +1,8 @@
 ⍝ gkapldb core demo — tables, functional query, joins, persistence and time types.
-⍝ The database core is auto-loaded from gkapldb.k / gkapldb.gkapl.
+⍝ Loads the optional gkapldb module (lib/gkapldb.k + lib/gkapldb.gkapl).
 ⍝ Run from repository root: bin/gkapl examples/gkapldb.gkapl
 
+z←⎕loadlib 'gkapldb'
 r←⎕gk '.k.gkapldb.set[`g1; .k.gkapldb.mk[`s`city`qty`day; ((`a`b`c`d);(`london`paris`london`paris);(10j 20j 30j 40j);(.k.gkapldb.date["2026-12-26"]; .k.gkapldb.date["2025-01-15"]; .k.gkapldb.date["2026-12-26"]; .k.gkapldb.date["2025-06-01"]))]]'
 t←gdb_get 'g1'
 

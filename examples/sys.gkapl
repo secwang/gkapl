@@ -2,6 +2,7 @@
 ⍝ File I/O, shell/curl HTTP/WS, JSON/CSV, crypto, Hyperliquid signing.
 
 ⍝ --- file I/O -------------------------------------------------
+z←⎕loadlib 'sys'
 p←'/tmp/gkapl_sys_demo.txt'
 p ⎕fw 'hello world'
 p ⎕fa '!'

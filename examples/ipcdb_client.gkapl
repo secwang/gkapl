@@ -4,6 +4,7 @@
 ⍝ Then run:
 ⍝   ./bin/gkapl examples/ipcdb_client.gkapl
 
+z←⎕loadlib 'sys'
 h←'c' ⎕ipc ('127.0.0.1' 5612)
 ask←{'a' ⎕ipc h ⍵}
 

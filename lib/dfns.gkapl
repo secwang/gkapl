@@ -255,11 +255,6 @@ cmpxhist←{
   ⍵/'#'
 }
 
-⍝ --- boxed display -------------------------------------------------------
-
-display←{⎕display ⍵}
-displays←{⎕displays ⍵}
-displayr←{⎕displayr ⍵}
 
 cmpx←{
   ⍺←⍬

@@ -1,0 +1,84 @@
+#!/bin/sh
+set -eu
+ROOT=$(cd "$(dirname "$0")/.." && pwd)
+cd "$ROOT"
+GK=${GK:-$ROOT/../gk/gk}
+if [ ! -x "$GK" ]; then
+  GK=$(command -v gk 2>/dev/null || true)
+fi
+if [ -z "$GK" ]; then echo "gk not found; set GK=/path/to/gk" >&2; exit 1; fi
+GKPATH=$(dirname "$ROOT")${GKPATH:+:$GKPATH}
+export GKPATH
+
+TMP=$(mktemp)
+WTDIR=$(mktemp -d)
+WEBPID=""
+cleanup() {
+  if [ -n "$WEBPID" ]; then
+    kill "$WEBPID" 2>/dev/null || true
+    wait "$WEBPID" 2>/dev/null || true
+  fi
+  rm -rf "$TMP" "$WTDIR"
+}
+trap cleanup EXIT
+
+echo "== lib module tests =="
+GK="$GK" "$ROOT/lib/run_tests"
+
+echo "== example cases (SQL + gkapldb) =="
+"$GK" -q "$ROOT/examples/exampletests.k"
+
+echo "== HKEX matching example tests =="
+cat examples/hkex_matching.gkapl examples/hkex_matching_cases.gkapl > "$TMP"
+if OUT=$(bin/gkapl "$TMP" 2>&1); then
+  printf '%s\n' "$OUT"
+else
+  ST=$?
+  printf '%s\n' "$OUT"
+  echo "HKEX tests failed (status $ST)" >&2
+  exit 1
+fi
+printf '%s\n' "$OUT" | grep -q 'PASS hkex matching engine'
+if printf '%s\n' "$OUT" | grep -Eq 'ERROR|assertion failure'; then exit 1; fi
+
+echo "== web example tests =="
+if ! command -v python3 >/dev/null 2>&1; then
+  echo "python3 not found; cannot start local web test server" >&2
+  exit 1
+fi
+python3 "$ROOT/examples/web_test_server.py" "$WTDIR" > "$WTDIR/server.log" 2>&1 &
+WEBPID=$!
+TRIES=0
+while ! grep -q '^READY' "$WTDIR/server.log" 2>/dev/null; do
+  TRIES=$((TRIES + 1))
+  if [ "$TRIES" -gt 100 ]; then
+    cat "$WTDIR/server.log" >&2
+    echo "local web test server failed to start" >&2
+    exit 1
+  fi
+  sleep 0.1
+done
+if OUT=$(CURL_CA_BUNDLE="$WTDIR/cert.pem" bin/gkapl "$ROOT/examples/web_cases.gkapl" 2>&1); then
+  printf '%s\n' "$OUT"
+else
+  ST=$?
+  printf '%s\n' "$OUT"
+  echo "web tests failed (status $ST)" >&2
+  exit 1
+fi
+printf '%s\n' "$OUT" | grep -q 'PASS web http/https/websocket'
+if printf '%s\n' "$OUT" | grep -Eq 'ERROR|assertion failure'; then exit 1; fi
+
+echo "== serialization example tests =="
+if OUT=$(bin/gkapl "$ROOT/examples/serialization.gkapl" 2>&1); then
+  printf '%s\n' "$OUT"
+else
+  ST=$?
+  printf '%s\n' "$OUT"
+  echo "serialization tests failed (status $ST)" >&2
+  exit 1
+fi
+printf '%s\n' "$OUT" | grep -q 'PASS serialization roundtrip'
+if printf '%s\n' "$OUT" | grep -Eq 'ERROR|assertion failure'; then exit 1; fi
+
+echo "PASS all example tests"

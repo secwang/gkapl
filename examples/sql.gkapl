@@ -1,6 +1,7 @@
-⍝ gkapl SQL example — SQL frontend (sql.k infrastructure, auto-loaded)
+⍝ gkapl SQL example — loads the optional SQL module (lib/sql.k)
 ⍝ Run: bin/gkapl examples/sql.gkapl
 
+z←⎕loadlib 'sql'
 ⎕sh 'rm -rf /tmp/gkapl_db_demo'
 
 ⍝ --- DDL / DML -------------------------------------------------

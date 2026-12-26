@@ -49,9 +49,10 @@ Details:
 - `⎕PP` (the classic APL print-precision system variable) currently exists
   as a variable (`gkapl.sPP`, default 10) but **does not** drive the
   formatter yet — use `\p n` for display precision.  `⎕PW`, `⎕CT`, `⎕ML`,
-  `⎕RL` are likewise placeholders.  Index origin is fixed at 0 following
-  gk; `⎕IO` is a read-only alias for `0` (assigning to it is a syntax error),
-  and a configurable Dyalog `⎕IO` is not planned.
+  `⎕RL` are likewise placeholders.  **Index origin is always 0, following
+  gk; `⎕IO` is not supported.**  Do not write `⎕IO←0`: any assignment to
+  `⎕IO` is a syntax error (a bare `⎕IO` read only returns the fixed value
+  `0`).  There is no 1-based mode.
 
 ### Other gk print settings
 
@@ -69,30 +70,44 @@ the same gk process (including the gkapl helper runtime).
 | variable | used by | purpose |
 |---|---|---|
 | `GK` | `bin/gkapl` shim | explicit path to the `gk` binary (otherwise `../gk/gk`, then `gk` on `PATH`) |
-| `GKPATH` | gk, `bin/gkapl`, `t/run_tests` | colon-separated load path for `\l` packages; gkapl needs the **parent directory** of the project so `\l gkapl/load.k` resolves |
+| `GKPATH` | gk, `bin/gkapl`, `t/run_tests` | colon-separated load path for gk `\l` packages; optional for gkapl itself (its loader resolves its own directory, so the project directory can have any name) |
 | `GKAPL_QUIET` | `gkapl.k` | if set, suppresses the REPL prompts (the `bin/gkapl` shim sets it automatically when piped stdin is not a terminal) |
 | `PATH` | shell | where `gkapl` / `gk` are found; install with `ln -sf .../bin/gkapl ~/bin/gkapl` |
 
 The `bin/gkapl` launcher is only a `/bin/sh` shim: it resolves symlinks,
-locates gk, sets `GKPATH` to the project's parent directory, sets
-`GKAPL_QUIET` for piped input, and runs `gk -q gkapl.k -- "$@"`.
+locates gk, sets `GKPATH` to the project's parent directory (for convenience
+with other gk packages), sets `GKAPL_QUIET` for piped input, and runs
+`gk -q gkapl.k -- "$@"`.
 
-Equivalent direct invocation without the shim (from the project root):
+Equivalent direct invocation without the shim (from the project root; no
+`GKPATH` or directory name requirement because `gkapl.k` loads `load.k`
+relative to `.z.filepath`):
 
 ```sh
-GKPATH="$(cd .. && pwd)" gk -q gkapl.k                  # REPL
-GKPATH="$(cd .. && pwd)" gk -q gkapl.k -- script.gkapl  # script
+gk -q gkapl.k                  # REPL
+gk -q gkapl.k -- script.gkapl  # script
 ```
 
 ## 3. gk basics relevant to gkapl
 
 ### 3.1 Loading and namespaces
 
-- `\l gkapl/load.k` loads the whole APL layer into the `gkapl` namespace.
-- Root namespace is `.k`; the APL layer lives in `.k.gkapl`, crypto in
-  `.k.crypto`, gkapldb in `.k.gkapldb`:
+- `gkapl.k` dynamically loads `load.k` from its own directory; the directory
+  name does not have to be `gkapl`.  The package form `\l gkapl/load.k`
+  still works when the parent directory is on `GKPATH`.
+- **Default startup loads only the language core** (`tab.k`, `lex.k`,
+  `prim.k`, `ops.k`, `comp.k`, `run.k`) into the `.k.gkapl` namespace.
+  Optional modules live in `lib/` and are loaded explicitly:
+  `⎕loadlib 'sys'` (or `'gkapldb'`, `'sql'`, `'dfns'`, `'re'`,
+  `'utils'`, `'builtins'`, `'crypto'`, `'all'`); K mode:
+  `gkapl.loadlib["sys"]`.  This keeps core startup at roughly 15-20 ms.
+- Root namespace is `.k`; the APL layer lives in `.k.gkapl`; optional
+  crypto lives in `.k.crypto` and gkapldb in `.k.gkapldb` after loading
+  their lib modules:
   - APL global `x` is gk variable `gkapl.Vx` (mangled: `V` prefix, names
-    are ASCII letters/digits with escapes; quad `⎕IO` is `gkapl.sIO`).
+    are ASCII letters/digits with escapes; quad `⎕IO` resolves to the
+    read-only `gkapl.sIO` stub (always 0; `⎕IO` is unsupported and has no
+    settable origin).
   - Helper functions are `gkapl.lex`, `gkapl.pe`, `gkapl.runstr`,
     `gkapl.oprank`, `gkapl.tralist`, etc.
 - From K mode you can inspect APL globals: type `\` then
@@ -109,7 +124,7 @@ GKPATH="$(cd .. && pwd)" gk -q gkapl.k -- script.gkapl  # script
 | `\p n` | set print precision (`\p` queries) | yes (passed through) |
 | `\zc n` | zero-clamp near-zero floats | yes (passed through) |
 | `\j n` | JSON indentation for `jk`/`kj` | yes (passed through) |
-| `\l file` | load gk script/package (searches `GKPATH`) | use K mode? no — use plain gk or load a K helper |
+| `\l file` | load gk script/package (searches `GKPATH`) | use plain gk or load a K helper; APL-side use `⎕loadlib` |
 | `\t expr` | time a K expression | use plain gk or a gk helper |
 | `\d ns` | change namespace | not recommended in gkapl |
 | `\v` / `\V` | list variables | use plain gk |

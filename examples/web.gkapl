@@ -1,19 +1,24 @@
 ⍝ Web capabilities demo — HTTP, HTTPS, JSON POST and WebSocket.
-⍝ Uses external httpbin.org and echo.websocket.org (network required).
-⍝ Run: bin/gkapl examples/web.gkapl
+⍝ Uses the local deterministic test server:
+⍝   python3 examples/web_test_server.py /tmp/gkapl_web &
+⍝   CURL_CA_BUNDLE=/tmp/gkapl_web/cert.pem bin/gkapl examples/web.gkapl
+⍝ No external network is required.
 
 ⍝ HTTP GET (⎕http uses curl)
-h←⎕http 'http://httpbin.org/get'
+z←⎕loadlib 'sys'
+h←⎕http 'http://127.0.0.1:18080/get'
 'HTTP GET bytes: ',⍕≢h
 
-⍝ HTTPS GET (certificate verification via curl)
-s←⎕http 'https://httpbin.org/get'
+⍝ HTTPS GET (certificate verification via curl / CURL_CA_BUNDLE)
+s←⎕http 'https://localhost:18443/get'
 'HTTPS GET bytes: ',⍕≢s
 
 ⍝ HTTP/HTTPS POST with JSON body (dyadic ⎕http)
-p←'https://httpbin.org/post' ⎕http '{"hello":"gkapl"}'
-'POST echo has payload: ',⍕∨/,(('gkapl'⍷p))
+p←'http://127.0.0.1:18080/post' ⎕http '{"hello":"gkapl"}'
+pm←∨/,(('gkapl'⍷p))
+'POST echo has payload: ',⍕pm
 
 ⍝ WebSocket send/receive (⎕ws sends payload and returns echoed bytes)
-w←'wss://echo.websocket.org' ⎕ws 'hello gkapl'
-'WebSocket echo has payload: ',⍕∨/,(('hello gkapl'⍷w))
+w←'ws://127.0.0.1:18081/ws' ⎕ws 'hello gkapl'
+wm←∨/,(('hello gkapl'⍷w))
+'WebSocket echo has payload: ',⍕wm

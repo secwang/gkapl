@@ -7,5 +7,6 @@
 assert←{
   ⍺←'assertion failure'
   (0=+/0=,⍵): ⍬
-  ⎕gk '"',(⍺),'"'
+  e←''''
+  ⎕gk e,'"',(⍺),'"'
 }

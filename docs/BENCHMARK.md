@@ -1,9 +1,11 @@
 # gkapl performance notes
 
 Measurements: Apple Silicon macOS, wall-clock time per process invocation,
-minimum of 3 runs, including process/loader startup.  gkapl startup (loading
-the K package) is about 15 ms; gk alone about 2.5 ms; GNU APL about 4 ms.
-Times below include that startup, so small cases are startup-dominated.
+minimum of 3 runs, including process/loader startup.  Default core startup
+(language core only; optional `lib/` modules are not loaded) is about
+15-20 ms; `⎕loadlib 'all'` adds the lib load cost; gk alone about 2.5 ms;
+GNU APL about 4 ms.  Times below include startup, so small cases are
+startup-dominated.
 
 | case | gkapl | gk (K) | GNU APL |
 |---|---:|---:|---:|
@@ -22,8 +24,9 @@ Times below include that startup, so small cases are startup-dominated.
 
 Notes:
 
-- Results agree with GNU APL where compared (gk uses 0-based iota so its raw
-  sums/axis shapes differ by construction).
+- Results agree with GNU APL where compared, with gkapl/gk always using
+  index origin 0 (gkapl does not support `⎕IO`; do not write `⎕IO←0`), so
+  raw sums/axis shapes differ from 1-based GNU APL by construction.
 - Optimisations added after the first measurement pass:
   - reduce/scan fast paths for associative primitives using gk's C-level
     reduce/scan (`+/`, `*/`, `&/`, `|/`, `lcm/`, `gcd/`, `+\`, `*\`, ...),
@@ -48,9 +51,9 @@ Notes:
 
 Workload: same 100k- and 1M-row synthetic table (`sym`, `grp`, `qty`, `px`,
 `tm`), in-memory, single-threaded (`SET threads=1` for DuckDB).  gkapldb
-timings come from gk `\t` in `t/gkapldb_bench.k`; DuckDB timings come from
-`t/duckdb_bench.sql` (CTAS result materialization, `.timer on`).  Reproduce
-the 100k comparison with `./t/bench_compare.sh` (requires `duckdb` on PATH).
+timings come from gk `\t` in `examples/gkapldb_bench.k`; DuckDB timings come from
+`examples/duckdb_bench.sql` (CTAS result materialization, `.timer on`).  Reproduce
+the 100k comparison with `./examples/bench_compare.sh` (requires `duckdb` on PATH).
 The 1M DuckDB 8-thread column is included for context; gkapldb is single
 threaded.
 

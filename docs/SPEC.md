@@ -11,10 +11,23 @@ supported subset; divergences from GNU APL / Dyalog APL are listed at the end.
   parsed, compiled to gk source, and evaluated inside gk in the `gkapl`
   namespace.
 - APL **global variables** live as gk variables in the `gkapl` namespace
-  (mangled names starting with `V`; `sIO` is fixed at 0, plus `sCT`, ...).
+  (mangled names starting with `V`; `sIO` is a fixed 0 index-origin stub, plus `sCT`, ...).
   They are shared by all APL code in the same gk process, including inside
   dfns (read access), until the gk process exits.
 - **Dfn locals** compile to gk lambda locals: fresh per call, lexical.
+  Scope information lives in one scope stack (top-level vs dfn frame plus
+  local names); local/global assignment and name lookup inspect that same
+  record.
+- **Runtime name resolution**: a name's class (function vs array/operator)
+  is checked at execution time.  Dfn bodies are compiled lazily and cached
+  by a global-assignment generation counter, so recursion, mutual calls,
+  forward references and a name changing between array and function all
+  follow the current global value.  Nested dfns preserve lexical captures.
+- **Core vs optional lib modules**: `load.k` loads only the language core
+  (`tab`, `lex`, `prim`, `ops`, `comp`, `run`).  System exposure, crypto,
+  display, regex, gkapldb, SQL, dfns utilities and `assert` live in `lib/`
+  and are loaded explicitly with `⎕loadlib 'name'` (or `gkapl.loadlib` in K
+  mode; `'all'` loads every module).
 - **K mode** (toggled from the REPL) evaluates K in the root `.k` namespace
   of the same gk process, so K variables, gk builtins and the gkapl package
   helpers are directly reachable.  APL globals are not visible as bare names
@@ -82,15 +95,19 @@ spellings accepted by the lexer:
   is kept as a strand item (nesting is subject to gk's array model, §9).
 - **Assignment** `name←expr`, chained `a←b←expr`, and indexed
   `name[i;j]←expr` are supported.  Assignment is quiet (no display).
-  Assignment returns its value when parenthesised.  `⎕IO` is a read-only
-  alias for `0`; assigning to it is a syntax error.
+  Assignment returns its value when parenthesised.  **Index origin is
+  always 0, following gk; `⎕IO` is not supported.**  Do not write
+  `⎕IO←0`: any assignment to `⎕IO` is a syntax error (a bare `⎕IO` read
+  only returns the fixed value `0`).
 - **Indexing** is postfix: `x[i]`, `x[i;j]`, elided axes `x[;2]`, vector
-  indices `x[1 3]`, and assignment to selected positions.  Index origin is
-  **0** (following gk; there is no configurable origin).
+  indices `x[1 3]`, and assignment to selected positions.  **Index origin
+  is always 0**, following gk; there is no configurable origin and `⎕IO`
+  is not supported.
 - **Function application by brackets**: `f[a]` applies monadically, `f[a;b]`
   dyadically (also used for user functions and derived functions).
 - **Axis brackets** immediately after a primitive/derived function:
-  `+/[0]m`, `+\[1]m`, `⌽[0]m`, `a⌽[1]m`.  Axis numbers are 0-based.
+  `+/[0]m`, `+\[1]m`, `⌽[0]m`, `a⌽[1]m`.  Axis numbers are always
+  0-based (following gk; `⎕IO` is unsupported).
 - **Dfn literals** `{...}` may span lines in scripts and the REPL; inside a
   dfn, newline and `⋄` are equivalent statement separators.
 - **Trains** (§6) form in isolated function contexts (assignment RHS or
@@ -229,7 +246,7 @@ ERROR` (or `NYI` where noted).
 | `⍪` | comma1 | identity | laminate (vectors/rank-2 row stack) |
 | `⌽` | rev | reverse last axis | rotate last axis (`a⌽x` left by `a`) |
 | `⊖` | rev1 | reverse first axis | rotate first axis |
-| `⍉` | transpose | reverse axes | transpose by permutation (`p⍉x`, `⎕IO`-based) |
+| `⍉` | transpose | reverse axes | transpose by permutation (`p⍉x`, always 0-based) |
 | `↑` | take | first item | take (rank 1; rank 2 with left vector `rows cols`) |
 | `↓` | drop | error | drop (rank 1; rank 2 with left vector) |
 | `⊂` | enclose | box (enlist approximation) | NYI |
@@ -237,9 +254,9 @@ ERROR` (or `NYI` where noted).
 | `⌷` | index | error | index (same as pick, basic) |
 | `∊` | member | enlist / flatten | membership |
 | `⍷` | find | error | find pattern in vector (`x⍷y`) |
-| `⍸` | interval | where (indices of 1s, `⎕IO`-based) | interval index (count of `x≤y`) |
-| `⍳` / `ι` | iota | index generator (scalar `n`) | index of (vector `x`, not found = `⎕IO`+`≢x`) |
-| `⍋` | gradeup | grade ascending (`⎕IO`-based) | NYI |
+| `⍸` | interval | where (indices of 1s, always 0-based) | interval index (count of `x≤y`) |
+| `⍳` / `ι` | iota | index generator (scalar `n`, 0-based) | index of (vector `x`, not found = `≢x`, 0-based) |
+| `⍋` | gradeup | grade ascending (always 0-based) | NYI |
 | `⍒` | gradedown | grade descending | NYI |
 | `⍕` | format | format value to characters | NYI |
 | `⍎` | execute | execute APL string | NYI |
@@ -260,8 +277,18 @@ ERROR` (or `NYI` where noted).
 Notes:
 
 - Numeric/simple arrays use gk recursion for most arithmetic; scalar
-  extension and shape checks follow APL conformability.
-- `⌽ ⊖ ⌽[axis] a⌽[axis]` and `+/[axis]`, `+\[axis]` are axis-capable.
+  extension and shape checks follow APL conformability (`RANK ERROR` for
+  rank mismatch, `LENGTH ERROR` for equal-rank shape mismatch).
+- `⌽ ⊖ ⌽[axis] a⌽[axis]` and `+/[axis]`, `+\[axis]` are axis-capable;
+  an axis outside `0..rank-1` raises `AXIS ERROR`, as does an invalid
+  transpose permutation.
+- Numeric match `x≡y` compares int/real values numerically (`1≡1.0` is 1)
+  while preserving shape and rank.  `x≢y` is its negation.
+- Monadic `!` raises `DOMAIN ERROR` when the i64 result would overflow
+  (`!21`); there are no bignums.  Monadic `⌹` on a singular matrix (or a
+  singular normal matrix in the least-squares path) raises `DOMAIN ERROR`.
+- Membership `x∊y` accepts a scalar or vector left argument (scalar left
+  returns a scalar result), including character scalars.
 - `↑`/`↓` on rank-2 arrays require a 2-element left argument (`rows cols`).
 - `,` on rank-2 arrays currently stacks rows (gk catenate), not APL last-axis
   catenate; use explicit transpose for last-axis joins.
@@ -293,10 +320,12 @@ Operators bind tighter than trains; operators may be chained (`+/¨`,
 
 ## 9. System variables and system functions
 
-- `⎕IO` — read-only alias for `0` (index origin is fixed at 0, following
-  gk).  Applies to indexing, iota, grade, where, interval, encode/decode,
-  axis numbering, rotate, transpose permutation.  A configurable Dyalog
-  `⎕IO` is not planned; assigning to `⎕IO` is a syntax error.
+- **`⎕IO` is not supported.**  Index origin is always **0**, following
+  gk, everywhere: indexing, iota, grade, where, interval, encode/decode,
+  axis numbering, rotate and transpose permutations.  There is no 1-based
+  mode, and `⎕IO←0` or any other assignment to `⎕IO` is a syntax error
+  (a bare `⎕IO` read is only a read-only compatibility stub returning
+  `0`).
 - `⎕TS` — local timestamp as a 7-vector `(year month day hour minute second
   millisecond)` (millisecond resolution via the host clock).
 - `⎕AI` — 4-vector account/session info `(0; elapsed_ms; elapsed_ms; 0)`
@@ -313,12 +342,12 @@ Operators bind tighter than trains; operators may be chained (`+/¨`,
   lowercase exposure layer is described in §9.1 (gk/system facilities) and
   §9.2 (database/SQL).
 
-### 9.1 gk system exposure (`sys.k`)
+### 9.1 gk system exposure (`lib/sys.k`, loaded with `⎕loadlib 'sys'`)
 
-`sys.k` defines lightweight function pairs stored as gk globals
+`lib/sys.k` defines lightweight function pairs stored as gk globals
 `Q<lowercase-name>`; names beginning with `sql` use `S<lowercase-name>`
 (`Ssql`, `Ssqlsave`, ...) so the internal name is not Q followed by `sql`.  Quad system names
-resolve case-insensitively and are written in lowercase APL style.  `builtins.k` automatically exposes every gk
+resolve case-insensitively and are written in lowercase APL style.  `lib/builtins.k` exposes every gk
 reserved builtin from `.r` as `⎕<name>` (for example `⎕sin`, `⎕sqrt`,
 `⎕getenv`, `⎕jk`, `⎕kj`); the raw colon verbs are `⎕0` `⎕1` `⎕2` `⎕3` `⎕4`
 `⎕5` `⎕6` `⎕8`, and `⎕gk` evaluates a gk expression:
@@ -340,7 +369,14 @@ reserved builtin from `.r` as `⎕<name>` (for example `⎕sin`, `⎕sqrt`,
   semicolon-separated fields.
 - Time: `⎕TS` (local timestamp), `⎕AI` (session times in ms),
   `⎕FRDCI` (file information/timestamp).
-- Classic dfns utilities (`dfns.gkapl`, auto-loaded): `birthday`, `days`,
+- Regex: `pattern ⎕re text` (alias `⎕regex`) returns `1` if the whole text
+  matches `pattern`, else `0`.  Implemented as a pure-K NFA in `lib/re.k`
+  (load with `⎕loadlib 're'`).
+  (no gk built-in regex); syntax supports literals, `.`, `^`, `$`,
+  `[abc]`/`[^a-z]` classes, escapes `\d \D \w \W \s \S \n \t \r`,
+  groups `(...)`, alternation `|`, and quantifiers `* + ? {m} {m,} {m,n}`
+  (use `.*pat.*` for substring search).
+- Classic dfns utilities (`lib/dfns.gkapl` + `lib/display.gkapl`, load with `⎕loadlib 'dfns'`): `birthday`, `days`,
   `date`, `easter`, `timestamp`, `cal`, `compidn`, `cmpx`, `display`,
   `displays`, `displayr` (0-based; `cal` renders month/year cards, `cmpx`
   supports raw/cpu/cols/secs options; the display utilities return
@@ -363,15 +399,17 @@ reserved builtin from `.r` as `⎕<name>` (for example `⎕sin`, `⎕sqrt`,
 - Crypto: `⎕md5`, `⎕sha1`, `⎕sha2` (gk builtins), `keyPair ⎕enc text`,
   `keyPair ⎕dec text`; `⎕keccak text` returns the Keccak-256 hex digest;
   `⎕sign json` signs a Hyperliquid L1 action using the pure-K Keccak-256 +
-  secp256k1 / EIP-712 implementation in `crypto.k` (its own `.k.crypto` namespace).
+  secp256k1 / EIP-712 implementation in `lib/crypto.k` (its own `.k.crypto`
+  namespace; loaded by `⎕loadlib 'crypto'` or `'sys'`).
 - Service mode: `⎕service ⍬` makes a script return to gk's own REPL poll
   loop instead of exiting, so `⎕timer` callbacks and `⎕ipc` handlers fire.
   Keep stdin open (e.g. `sleep 30 | bin/gkapl service.gkapl`).
 
 ### 9.2 Database core (`gkapldb`) and SQL example
 
-The database core lives in its own gk namespace `.k.gkapldb` (`gkapldb.k`);
-`gkapldb.gkapl` is auto-loaded and provides `snake_case` APL wrappers prefixed
+The database core lives in its own gk namespace `.k.gkapldb` (`lib/gkapldb.k`);
+load it with `⎕loadlib 'gkapldb'`.  `lib/gkapldb.gkapl` provides
+`snake_case` APL wrappers prefixed
 `gdb_`.  Tables are ordinary gk dictionaries mapping column-name symbols to
 typed column vectors (i64, f64, symbol).  Identifiers are encoded to valid gk
 dict keys (`X<hex>` for characters such as `_`); output keys use the same
@@ -437,29 +475,34 @@ string parsing/formating runs at ingestion/display boundaries, and typed
 columns keep queries entirely on i64 values.  A distinct time atom type
 would require a gk core change.
 
-**SQL front end**: `sql.k` is source infrastructure loaded by `load.k` and
-exposes quad functions `⎕sql`, `⎕sqlsave`, `⎕sqlload`, `⎕sqlpart`,
-`⎕sqltabs`.  `examples/` contains only `.gkapl` demos.  Run from the
+**SQL front end**: `lib/sql.k` is optional source infrastructure; load it
+with `⎕loadlib 'sql'` (which also loads `sys`).  It exposes quad functions
+`⎕sql`, `⎕sqlsave`, `⎕sqlload`, `⎕sqlpart`, `⎕sqltabs`.  `examples/` contains
+only `.gkapl` demos (each calls `⎕loadlib` explicitly).  Run from the
 repository root:
 
 - `./bin/gkapl examples/sql.gkapl` — DDL/DML/select/save/load/partition demo
 - `./bin/gkapl examples/sql_queries.gkapl` — classic SQL query patterns
 - `./bin/gkapl examples/gkapldb.gkapl` — gkapldb core API + time types demo
-- `GKPATH=.. ../gk/gk -q t/gkapldb_queries.k` — q-style functional
+- `GKPATH=.. ../gk/gk -q examples/gkapldb_queries.k` — q-style functional
   queries on gkapldb
-- `GKPATH=.. ../gk/gk -q t/gkapldb_bench.k` — 100k-row benchmark
+- `GKPATH=.. ../gk/gk -q examples/gkapldb_bench.k` — 100k-row benchmark
   (filter/group/sort/join/fby/asof/wj timings via gk `\t`)
-- `./t/bench_compare.sh` — runs gkapldb and DuckDB (`t/duckdb_bench.sql`)
+- `./examples/bench_compare.sh` — runs gkapldb and DuckDB (`examples/duckdb_bench.sql`)
   on the same 100k-row workload and prints side-by-side timings
 
-**Other examples / tests**: `utils.gkapl` (auto-loaded) provides the J-style
-`assert` utility (`assert cond`, optional left message).  `examples/web.gkapl`
-demonstrates HTTP/HTTPS/POST/WebSocket via `⎕http`/`⎕ws` against httpbin.org
-and echo.websocket.org; `examples/run_web_tests.sh` runs `examples/web_cases.gkapl`.
+**Other examples / tests**: `lib/utils.gkapl` (load with `⎕loadlib 'utils'`)
+provides the J-style `assert` utility (`assert cond`, optional left message).
+`examples/serialization.gkapl` demonstrates and tests gk binary serialization
+round-trips with `⎕1` for scalars, arrays, nested values, strings, i64,
+symbols and dictionaries.  `examples/web.gkapl`
+demonstrates HTTP/HTTPS/POST/WebSocket via `⎕http`/`⎕ws` against the local
+deterministic `examples/web_test_server.py`; `examples/web_cases.gkapl` covers
+it (tests use no external network).
 `examples/hkex_matching.gkapl` ports the HKEX matching engine in APL style on
 top of gkapldb tables, reads the attached `examples/dummydata.csv` through `⎕csv`, and
-`examples/run_hkex_tests.sh` runs its separate regression cases
-(`examples/hkex_matching_cases.gkapl`).  See `docs/GK.md` for gk language/runtime
+`examples/hkex_matching_cases.gkapl` contains its regression cases.  All
+example tests run via `./examples/exampletests`.  See `docs/GK.md` for gk language/runtime
 quirks used by the implementation.
 
 The SQL example supports `create/drop table`, `insert`, `update`, `delete`,
@@ -476,12 +519,15 @@ semantics.
 
 Error names produced by the layer or mapped from gk errors:
 
-`DOMAIN ERROR`, `RANK ERROR`, `LENGTH ERROR`, `INDEX ERROR`, `VALUE ERROR`,
-`SYNTAX ERROR`, `VALENCE ERROR`, `NYI`, `COMPLEX`, `LIMIT ERROR`,
-`WS FULL`.
+`DOMAIN ERROR`, `RANK ERROR`, `LENGTH ERROR`, `AXIS ERROR`, `INDEX ERROR`,
+`VALUE ERROR`, `SYNTAX ERROR`, `VALENCE ERROR`, `NYI`, `COMPLEX`,
+`LIMIT ERROR`, `WS FULL`.
 
-Assignments and successful expressions produce no error output.  In the
-REPL/script runner execution stops at the first error in a chunk.
+Assignments and successful expressions produce no error output.  Execution
+stops at the first error in a chunk; script and piped runs stop reading
+further input after an error and exit with status 1 (interactive REPL
+errors are reported and the prompt continues).  Script errors are prefixed
+with `file:line: ` so the failing APL source location is visible.
 
 ## 11. Output and display
 
@@ -493,8 +539,9 @@ REPL/script runner execution stops at the first error in a chunk.
   a placeholder variable and does not drive formatting.
 - Functions (when displayed) print as gk source/values.
 - Built-in box drawing for nested arrays is not implemented (nested arrays
-  print via gk's generic representation).  The auto-loaded utilities
-  `display`, `displays`, and `displayr` in `dfns.gkapl` provide Unicode
+  print via gk's generic representation).  The optional utilities
+  `display`, `displays`, and `displayr` in `lib/display.gkapl` (loaded by
+  `⎕loadlib 'dfns'`) provide Unicode
   boxed views with type/axis markers; they return newline-separated UTF-8
   strings (gk strings are byte vectors, so a rectangular character matrix
   cannot align multi-byte box glyphs).
@@ -504,11 +551,13 @@ REPL/script runner execution stops at the first error in a chunk.
 1. **Array model**: gk auto-promotes equal-length nested lists to rectangular
    arrays; APL's nested/boxed distinction and shape of nested vectors differ
    (`(1 2)(3 4)` is a gk matrix-like value; `⊂`/`⊃` approximate boxes).
-2. **Numbers**: no complex, bignum or rational arithmetic (i64/f64 only).
+2. **Numbers**: no complex, bignum or rational arithmetic (i64/f64 only;
+   factorial overflow raises `DOMAIN ERROR` instead of producing a bignum).
 3. **Primitives**: several dyadic forms are NYI (see table); `,` on matrices
    stacks rows; take/drop beyond rank 2 are NYI.  `⌹` supports rectangular
-   overdetermined least-squares/pseudo-inverse; underdetermined `m<n` is a
-   domain error.
+   overdetermined least-squares/pseudo-inverse; underdetermined `m<n` and
+   singular systems are domain errors.  `≡` compares numeric values across
+   int/real representation.
 4. **Operators**: `⌸`/`⌺` implement vector/rank-1/2 forms (higher-rank
    cells NYI); `⍣` supports function operands and inverses of primitives and
    compound primitives with known inverses; `\`/`⍀` expand NYI; rank frames
@@ -520,9 +569,11 @@ REPL/script runner execution stops at the first error in a chunk.
 6. **Dfns**: no tradfns, no control-flow keywords, no namespaces, `∇∇` NYI;
    `→` branches and `label:` targets are supported inside dfns.  Dyadic
    2-train/operator operand details follow the implemented rules above.
-7. **System**: classic `⎕` family mostly absent; index origin is fixed at 0
-   (`⎕IO` is read-only), while `sys.k`, `gkapldb.gkapl` and the example SQL
-   layer expose lowercase quad functions (§9.1–§9.2).
+7. **System**: classic `⎕` family mostly absent; **index origin is always
+   0 following gk and `⎕IO` is not supported** (`⎕IO←0` and all `⎕IO`
+   assignments are syntax errors; a bare read returns 0), while optional
+   `lib/sys.k`, `lib/gkapldb.gkapl` and `lib/sql.k` expose lowercase quad
+   functions after `⎕loadlib` (§9.1–§9.2).
 8. **Display**: no APL box-drawing/column alignment; `⎕PP` ignored; division
    by zero yields gk infinities.
 
@@ -557,7 +608,8 @@ f 10                     ⍝ 55
   (prompt `k) `); `\` again returns to APL.  K mode evaluates K via `.`,
   printing `5:` results; a leading simple `name:...` is rewritten to
   `name::...` so variables are global.
-- `)OFF`, `)off`, `\\` quit.  No line editing is provided; use an external
-  `rlwrap` if desired.
+- `)OFF`, `)off`, `\\` quit.  Interactive terminals with `rlwrap`
+  installed run under `rlwrap` automatically; without it, input is raw.
 - `bin/gkapl` is a `/bin/sh` shim that sets `GKPATH`, sets a quiet flag for
-  piped stdin, and execs `gk -q gkapl.k -- "$@"`.
+  piped stdin, wraps interactive sessions with `rlwrap` when available, and
+  execs `gk -q gkapl.k -- "$@"`.

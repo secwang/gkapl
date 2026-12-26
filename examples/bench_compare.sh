@@ -8,13 +8,13 @@ if [ ! -x "$GK" ]; then GK=$(command -v gk 2>/dev/null || true); fi
 if [ -z "$GK" ]; then echo "gk not found; set GK=/path/to/gk" >&2; exit 1; fi
 TMP=$(mktemp -d)
 trap 'rm -rf "$TMP"' EXIT
-GKPATH=$(cd .. && pwd) "$GK" -q t/gkapldb_bench.k > "$TMP/gk.out" 2>&1
+GKPATH=$(cd .. && pwd) "$GK" -q examples/gkapldb_bench.k > "$TMP/gk.out" 2>&1
 if ! command -v duckdb >/dev/null 2>&1; then
   echo "duckdb not found; gkapldb timings:"
   cat "$TMP/gk.out"
   exit 0
 fi
-duckdb < t/duckdb_bench.sql > "$TMP/duck.out" 2>/dev/null
+duckdb < examples/duckdb_bench.sql > "$TMP/duck.out" 2>/dev/null
 awk '
 NR==FNR {
   if ($0 ~ /^[0-9]+\.[0-9]+$/) {

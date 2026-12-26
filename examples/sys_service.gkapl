@@ -6,6 +6,7 @@
 ⍝   'a' ⎕ipc h 41
 ⍝   'x' ⎕ipc h
 
+z←⎕loadlib 'sys'
 tick←{⎕←'tick'}
 0.2 ⎕timer tick
 ⎕timer ⍬

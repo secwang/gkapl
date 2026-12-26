@@ -1,10 +1,15 @@
-⍝ Web integration tests — external servers: httpbin.org and echo.websocket.org.
-h←⎕http 'http://httpbin.org/get'
-z←assert (0<≢h)∧(∨/,('httpbin.org/get'⍷h))
-s←⎕http 'https://httpbin.org/get'
-z←assert (0<≢s)∧(∨/,('https://httpbin.org/get'⍷s))
-p←'https://httpbin.org/post' ⎕http '{"hello":"gkapl"}'
+⍝ Web integration tests against the local deterministic server
+⍝ (examples/web_test_server.py; started by examples/exampletests).
+z←⎕loadlib 'sys'
+z←⎕loadlib 'utils'
+h←⎕http 'http://127.0.0.1:18080/get'
+z←assert (0<≢h)∧(∨/,('"gkapl":"ok"'⍷h))
+s←⎕http 'https://localhost:18443/get'
+z←assert (0<≢s)∧(∨/,('"gkapl":"ok"'⍷s))
+p←'http://127.0.0.1:18080/post' ⎕http '{"hello":"gkapl"}'
 z←assert (0<≢p)∧(∨/,('gkapl'⍷p))∧(∨/,('"hello"'⍷p))
-w←'wss://echo.websocket.org' ⎕ws 'ping gkapl'
+w←'ws://127.0.0.1:18081/ws' ⎕ws 'ping gkapl'
 z←assert (0<≢w)∧(∨/,('ping gkapl'⍷w))
+x←'wss://localhost:18444/ws' ⎕ws 'secure gkapl'
+z←assert (0<≢x)∧(∨/,('secure gkapl'⍷x))
 'PASS web http/https/websocket'

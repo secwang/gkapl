@@ -24,11 +24,11 @@ optnorm:{[r]
   if[(#r)=0; :out];
   if[isat r; :,("";r)];
   if[optpair r; :,r];
-  if[((4:r)<0); '"DOMAIN ERROR"'];
+  if[((4:r)<0); '"DOMAIN ERROR"];
   n:#r; i:0;
   while[i<n;
     it:r@i;
-    if[~optpair it; '"DOMAIN ERROR"'];
+    if[~optpair it; '"DOMAIN ERROR"];
     out:out,,it;
     i+:1];
   out}
@@ -66,8 +66,8 @@ redgo:{[f;x] n:axn x; $[n=0; redid f; fdr[f;x;n;0]]}
 redlast:{[f;x] $[((#^x)<2); red1[f;x]; (redlast[f;])' x]}
 redfirst:{[f;x] red1[f;x]}
 
-axred:{[f;a;x] r:rnk x; ai:a-sIO; out:nul; if[r<2; out:redlast[f;x]]; if[r=2; out:$[(ai=0); redfirst[f;x]; redlast[f;x]]]; if[r>2; if[ai=(r-1); out:redlast[f;x]]; if[~(ai=(r-1)); y:trperm[x;axperm[r;ai]]; out:redlast[f;y]]]; out}
-axscan:{[f;a;x] r:rnk x; ai:a-sIO; out:nul; if[r<2; out:scanlast[f;x]]; if[r=2; out:$[(ai=0); scanfirst[f;x]; scanlast[f;x]]]; if[r>2; if[ai=(r-1); out:scanlast[f;x]]; if[~(ai=(r-1)); p:axperm[r;ai]; out:trperm[scanlast[f;trperm[x;p]];invperm[p]]]]; out}
+axred:{[f;a;x] r:rnk x; ai:axck[a;x]; out:nul; if[r=1; out:redlast[f;x]]; if[r=2; out:$[(ai=0); redfirst[f;x]; redlast[f;x]]]; if[r>2; if[ai=(r-1); out:redlast[f;x]]; if[~(ai=(r-1)); y:trperm[x;axperm[r;ai]]; out:redlast[f;y]]]; out}
+axscan:{[f;a;x] r:rnk x; ai:axck[a;x]; out:nul; if[r=1; out:scanlast[f;x]]; if[r=2; out:$[(ai=0); scanfirst[f;x]; scanlast[f;x]]]; if[r>2; if[ai=(r-1); out:scanlast[f;x]]; if[~(ai=(r-1)); p:axperm[r;ai]; out:trperm[scanlast[f;trperm[x;p]];invperm[p]]]]; out}
 opred:{[f] mf:{[x] redlast[f;x]}; df:{[x;y] nyi2[x;y]}; am:{[ax;x] axred[f;ax;x]}; ad:{[ax;x;y] nyi2[x;y]}; (mf;df;am;ad)}
 opred1:{[f] mf:{[x] redfirst[f;x]}; df:{[x;y] nyi2[x;y]}; am:{[ax;x] axred[f;ax;x]}; ad:{[ax;x;y] nyi2[x;y]}; (mf;df;am;ad)}
 
@@ -109,7 +109,7 @@ oprankraw:{[f;r] mf:{[x] rankmono[f;r;x]}; df:{[x;y] rankdy[f;r;x;y]}; am:{[ax;x
 oprank:{[f;r] p:oprankraw[f;r]; iff:invtry f; if[~nul~iff; invadd[p;oprankraw[iff;r]]]; p}
 powfnm:{[f;g;x] cur:x; out:x; done:0; cnt:0; while[~done; nx:ap1[f;cur]; gc:gcond[ap2[g;nx;cur]]; if[gc=1; out:nx; done:1]; if[gc=0; cur:nx; cnt+:1]; if[cnt>10000000; '"LIMIT ERROR"]]; out}
 powfnd:{[f;g;x;y] cur:y; out:y; done:0; cnt:0; while[~done; nx:ap2[f;x;cur]; gc:gcond[ap2[g;nx;cur]]; if[gc=1; out:nx; done:1]; if[gc=0; cur:nx; cnt+:1]; if[cnt>10000000; '"LIMIT ERROR"]]; out}
-invdy:{[f;x;y] $[f~fplus; y-x; $[f~fminus; x-y; $[f~ftimes; y%x; $[f~fdivide; x%y; '"DOMAIN ERROR"']]]]}
+invdy:{[f;x;y] $[f~fplus; y-x; $[f~fminus; x-y; $[f~ftimes; y%x; $[f~fdivide; x%y; '"DOMAIN ERROR"]]]]}
 powmp:{[f;n;x] y:x; i:0; while[i<n; y:ap1[f;y]; i+:1]; y}
 powmn:{[f;n;x] invf:invof f; y:x; i:0; while[i<n; y:ap1[invf;y]; i+:1]; y}
 powdp:{[f;n;x;y] v:y; i:0; while[i<n; v:ap2[f;x;v]; i+:1]; v}
@@ -273,8 +273,27 @@ ixcol:{[x;j] jj:$[isat j; ,j; j]; js:jj-sIO; n:((^x)@1); $[(|/ (js<0))|(|/ (~(js
 ixn:{[x;i] n:axn x; ii:$[isat i; ,i; i]; j:ii-sIO; $[(|/ (j<0))|(|/ (~(j<n))); '"INDEX ERROR"; $[(isat i); x@(j@0); (x@j)]]}
 ix:{[v;ax] if[((#ax)=2)&((ax@0)~`ax); if[~isfn v; :ix1[v;ax@1]]]; args:1_ax; $[isfn v; bap[v;args]; ixarr[v;args]]}
 ixarr:{[v;args] n:#args; if[((4:v)=5); :ixd1[v;args@0]]; $[(rnk v)=1; ix1[v;args@0]; $[(rnk v)=2; $[(n=1); ixrow[v;args@0]; ix2[v;args@0;args@1]]; nyi v]]}
-setix:{[v;idx;rhs] if[isat idx; t:4:v; if[((t=(-1))|(t=(-2))|(t=(-8))|(t=(-9)))&((rnk v)=1); j:idx-sIO; n:#v; if[(j<0)|(~(j<n)); '"INDEX ERROR"]; :@[v;j;:;rhs]]]; s:$[isat idx; ,idx; idx]; $[(rnk v)=1; setix1[v;s;rhs]; nyi2[v;idx]]}
-setix1:{[v;ii;rhs] j:ii-sIO; n:axn v; $[(|/ (j<0))|(|/ (~(j<n))); '"INDEX ERROR"; @[v;j;:;rhs]]}
+selidx:{[sel;n] if[nul~sel; :!n]; if[isat sel; j:sel-sIO; if[(j<0)|(~(j<n)); '"INDEX ERROR"]; :,j]; j:sel-sIO; if[(|/ (j<0))|(|/ (~(j<n))); '"INDEX ERROR"]; j}
+setix1:{[v;ii;rhs] n:axn v; j:selidx[ii;n]; @[v;j;:;rhs]}
+setix2:{[v;args;rhs]
+  a0:args@0; a1:$[((#args)>1); args@1; nul];
+  m:axn v; w:((^v)@1);
+  rs:selidx[a0;m]; cs:selidx[a1;w];
+  nr:#rs; nc:#cs; need:nr*nc;
+  if[need=0; :v];
+  rf:fl rhs; rn:#rf;
+  vals:$[rn=need; rf; (rn=1); need#(rf@0); (nr=1)&(rn=nc); rf; (nc=1)&(rn=nr); rf; '"LENGTH ERROR"];
+  out:v; ai:0;
+  while[ai<nr;
+    r:rs@ai; row:out@r; bj:0;
+    while[bj<nc;
+      c:cs@bj; vv:vals@((ai*nc)+bj); row:@[row;c;:;vv];
+      bj+:1];
+    out:@[out;r;:;row];
+    ai+:1];
+  out}
+setixd:{[v;args;rhs] r:rnk v; n:#args; $[r=1; $[n=1; setix1[v;args@0;rhs]; nyi2[v;args]]; $[r=2; $[n=1; setix2[v;(args@0;nul);rhs]; $[n=2; setix2[v;args;rhs]; nyi2[v;args]]]; nyi2[v;args]]]}
+setix:{[v;idx;rhs] if[((4:idx)=0)&((#idx)>0); if[(idx@0)~`ax; :setixd[v;1_idx;rhs]]]; if[isat idx; t:4:v; if[((t=(-1))|(t=(-2))|(t=(-8))|(t=(-9)))&((rnk v)=1); j:selidx[idx;axn v]; :@[v;j;:;rhs]]]; s:$[isat idx; ,idx; idx]; $[(rnk v)=1; setix1[v;s;rhs]; nyi2[v;idx]]}
 
 / ---- user-defined operator application ----
 doprun:{[o;f;g] l:o@1; l[f;g]}

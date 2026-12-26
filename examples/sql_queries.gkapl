@@ -1,6 +1,7 @@
 ⍝ Classic SQL query patterns over the gkapl SQL example engine.
 ⍝ Run from repository root: bin/gkapl examples/sql_queries.gkapl
 
+z←⎕loadlib 'sql'
 r←⎕sql 'create table trade(id int,sym varchar(8),price real,size int)'
 r←⎕sql 'insert into trade values(1,''aapl'',10.5,100),(2,''aapl'',10.7,200),(3,''msft'',20.0,50),(4,''msft'',20.2,150),(5,''goog'',30.0,80),(6,''aapl'',10.6,120),(7,''goog'',30.5,60),(8,''msft'',20.1,90)'
 r←⎕sql 'create table ref(sym varchar(8),name varchar(20),sector varchar(20))'

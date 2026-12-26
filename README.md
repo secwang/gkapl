@@ -15,8 +15,10 @@ The goal is a pragmatic, **MIT-licensed** compatibility layer:
 - **GNU APL** is the semantic baseline for symbols, primitives, operators,
   axis rules, high minus `¯`, numeric vectors and output formatting.
   GNU APL alternative spellings are accepted (`⍴`/`ρ`, `⍳`/`ι`, `⋄`/`◊`,
-  `∊`/`ϵ`, `∼`/`~`, `|`/`∣`).  Index origin is fixed at **0**, following
-  gk; a configurable Dyalog `⎕IO` is not planned.
+  `∊`/`ϵ`, `∼`/`~`, `|`/`∣`).  **Index origin is always 0, following
+  gk; `⎕IO` is not supported.**  There is no 1-based mode and `⎕IO←0` is
+  not a supported setting (a bare `⎕IO` read only returns `0`; any `⎕IO`
+  assignment is a syntax error).
 - **Dyalog-style dfns** are the function model: `{⍺ ⍵}`, guards
   `cond:expr`, `∇`, `⍺⍺`/`⍵⍵` dfn operators (dops), lexical locals, nested
   dfns, local functions, and `→label` / `→cond/label` branch arrows with
@@ -54,16 +56,24 @@ CMH25 for a superb implementation.
 |---|---|
 | [`docs/SPEC.md`](docs/SPEC.md) | full language reference: syntax, types, dfns, trains, primitive & operator tables, system variables, errors, differences from GNU APL / Dyalog |
 | [`docs/SKILL.md`](docs/SKILL.md) (copy: [`skills/gkapl/SKILL.md`](skills/gkapl/SKILL.md)) | **agent-first skill**: how an AI coding agent should invoke gkapl, write/run APL, interpret errors, and add tests |
+| [`skills/gk/SKILL.md`](skills/gk/SKILL.md) | **gk agent skill**: cmh25/gk (K interpreter) build, REPL, language syntax, primitives, I/O/IPC/timers |
 | [`docs/BENCHMARK.md`](docs/BENCHMARK.md) | benchmark method and results vs gk, GNU APL and DuckDB |
 | [`docs/SETTINGS.md`](docs/SETTINGS.md) | display precision (`\p`), gk print settings, environment/paths, gk command line, namespaces and system dictionaries |
 | [`README.md`](README.md) | this file: overview, install, usage, status, license |
+
+> **Index origin: gkapl is always 0-based, following gk.**  `⎕IO` is
+> **not supported**: do not write `⎕IO←0` (any `⎕IO` assignment is a syntax
+> error).  Indexing, iota, grade, where, interval, encode/decode, axis
+> numbers, rotate and transpose permutations all use 0.
 
 ## Requirements
 
 - **gk** — the K interpreter this project is built on.  `bin/gkapl` looks for
   `../gk/gk`, then `gk` on `PATH`; override with `GK=/path/to/gk`.
 - A POSIX `/bin/sh` for the two launcher shims.  You can bypass them:
-  `GKPATH=.. gk -q gkapl.k -- script.gkapl` from the project directory.
+  `gk -q gkapl.k -- script.gkapl` from the project directory (the loader
+  resolves its own directory, so it does not require the directory to be
+  named `gkapl` or a matching `GKPATH`).
 
 There is no other runtime dependency; all APL logic is K.
 
@@ -76,7 +86,8 @@ cd gkapl
 ./bin/gkapl                  # interactive APL REPL
 ./bin/gkapl script.gkapl     # run an APL file
 printf '2 3⍴⍳6\n' | ./bin/gkapl   # pipe mode (auto-quiet, no prompts)
-./t/run_tests                # run the test suite (330 cases)
+./t/run_tests                # run core APL language tests (272 cases)
+./lib/run_tests              # run optional lib module tests (58 cases)
 ```
 
 APL source files use the default extension `.gkapl`.
@@ -90,13 +101,36 @@ cd /tmp && gkapl
 
 The launcher resolves symlinks, so a symlink anywhere on `PATH` works.
 
+## Core and optional `lib/` modules
+
+By default gkapl loads **only the language core**: `tab.k`, `lex.k`, `prim.k`,
+`ops.k`, `comp.k` and `run.k` (plus the loader/REPL).  This keeps startup
+small (roughly 15-20 ms in a normal process).  Everything else lives in
+`lib/` and is loaded explicitly from APL or K:
+
+```apl
+⎕loadlib 'sys'        ⍝ builtins + crypto + sys (file/shell/curl/JSON/CSV/timer/IPC/...)
+⎕loadlib 'gkapldb'    ⍝ gkapldb core + snake_case gdb_* wrappers + sys
+⎕loadlib 'sql'        ⍝ ⎕sql/⎕sqlsave/⎕sqlload/⎕sqlpart/⎕sqltabs (+ sys)
+⎕loadlib 'dfns'       ⍝ dates/cal/cmpx + boxed display.gkapl (+ sys)
+⎕loadlib 're'         ⍝ regex ⎕re / ⎕regex
+⎕loadlib 'utils'      ⍝ J-style `assert`
+⎕loadlib 'all'        ⍝ all of the above
+```
+
+`builtins` (gk builtins as `⎕<name>`) and `crypto` can also be loaded
+individually; `sys` already pulls `builtins` + `crypto`.  In K mode the same
+loader is `gkapl.loadlib["sys"]` (or `.k.gkapl.loadlib`).  Example scripts
+that use optional modules call `⎕loadlib` themselves at the top.
+
 ## Usage and REPL behaviour
 
 - Prompt is six spaces (`␣␣␣␣␣␣`, where `␣` marks a space); a multi-line
   dfn continues with `␣␣␣␣␣␣..` until braces balance.
-- **No line editing** (arrows/history/cursor editing) is provided; wrap
-  with an external `rlwrap` if desired.  gk's own REPL is also raw-input
-  based.
+- **Line editing**: interactive sessions (`bin/gkapl` with a TTY and no
+  script argument) automatically use `rlwrap` when it is installed, giving
+  arrow-key/history/cursor editing.  Without `rlwrap`, gkapl falls back to
+  raw input.  gk's own REPL is also raw-input based.
 - **Blank lines are ignored** and do not exit.  **EOF (Ctrl-D)** exits; the
   loader treats consecutive empty reads as EOF (typing three empty lines in
   a row also exits).  `)OFF`, `)off` or `\\` quits.
@@ -118,7 +152,7 @@ The launcher resolves symlinks, so a symlink anywhere on `PATH` works.
 ```apl
 ⍝ comment                     ⋄ / newline separates statements
 x←1 2 3                       ⍝ assignment (quiet)
-x[0]  x[0 2]  x[2]←99         ⍝ indexing / indexed assignment (index origin 0)
+x[0]  x[0 2]  x[2]←99         ⍝ indexing / indexed assignment (index origin 0, fixed)
 2 3⍴⍳6                        ⍝ reshape
 +/⍳5   +\⍳5   +⌿m   +/[1]m    ⍝ reduce / scan / axis
 -¨1 2 3                       ⍝ each (primitive fast path)
@@ -144,11 +178,13 @@ See [`docs/SPEC.md`](docs/SPEC.md) for the complete language reference and
 Tables are ordinary gk dictionaries mapping column names to typed column
 vectors.  The database module is split into its own namespace and APL layer:
 
-- `gkapldb.k` — pure-K core in the `.k.gkapldb` namespace: table registry,
+- `lib/gkapldb.k` — pure-K core in the `.k.gkapldb` namespace (load with
+  `⎕loadlib 'gkapldb'`): table registry,
   functional query/update/insert/delete, joins, sorting, metadata,
   persistence and partitioning.  Expressions are **functions** over a table
   dictionary (K lambdas in K, dfns in APL with `⍵['col']` indexing).
-- `gkapldb.gkapl` — auto-loaded APL-facing `snake_case` wrappers:
+- `lib/gkapldb.gkapl` — APL-facing `snake_case` wrappers (loaded by the
+  `gkapldb` module):
   `gdb_tabs`, `gdb_get`, `gdb_set`, `gdb_rm`, `gdb_save`, `gdb_load`,
   `gdb_part`, `gdb_sel`, `gdb_exec`, `gdb_upd`, `gdb_dlt`, `gdb_ins`,
   `gdb_lj`/`gdb_ij`/`gdb_rj`/`gdb_aj`, `gdb_xasc`/`gdb_xdesc`/`gdb_xcols`,
@@ -161,17 +197,18 @@ u←{⍵['qty']>15} gdb_where t
 r←t gdb_sel (⍬ ⍬ ('s' 'qty'))
 ```
 
-The standard SQL front end lives in source infrastructure `sql.k` (loaded by
-`load.k`, so `⎕sql`, `⎕sqlsave`, `⎕sqlload`, `⎕sqlpart`, `⎕sqltabs` are
-available by default); `examples/` contains only `.gkapl` demos:
+The standard SQL front end lives in `lib/sql.k` (load with `⎕loadlib 'sql'`,
+which also loads `sys`; `⎕sql`, `⎕sqlsave`, `⎕sqlload`, `⎕sqlpart`,
+`⎕sqltabs` become available); `examples/` holds the `.gkapl` demos plus example tests,
+benchmarks and assets:
 
 ```sh
 ./bin/gkapl examples/sql.gkapl            # create/query/save/load/partition demo
 ./bin/gkapl examples/sql_queries.gkapl    # classic SQL query patterns
 ./bin/gkapl examples/gkapldb.gkapl        # gkapldb core API + time types demo
-GKPATH=.. ../gk/gk -q t/gkapldb_queries.k # q-style gkapldb functional queries
-GKPATH=.. ../gk/gk -q t/gkapldb_bench.k   # gkapldb 100k-row benchmark
-./t/bench_compare.sh                      # gkapldb vs DuckDB (needs duckdb)
+GKPATH=.. ../gk/gk -q examples/gkapldb_queries.k # q-style gkapldb functional queries
+GKPATH=.. ../gk/gk -q examples/gkapldb_bench.k   # gkapldb 100k-row benchmark
+./examples/bench_compare.sh               # gkapldb vs DuckDB (needs duckdb)
 ```
 
 **Time types / typed tables:** gk only has numeric/symbol/char atoms, so
@@ -203,8 +240,8 @@ uses gk monadic `=`, key joins use adaptive lookup or coordinate-compressed
 composite keys with sorted binary search (single and multi-key), `aj` uses
 grouped binary search, `wj` uses prefix sums and sparse tables, and pure
 projections/full slices share columns without copying.  Run
-`GKPATH=.. ../gk/gk -q t/gkapldb_bench.k` for the 100k-row benchmark, or
-`./t/bench_compare.sh` to compare gkapldb with DuckDB on the same workload.
+`GKPATH=.. ../gk/gk -q examples/gkapldb_bench.k` for the 100k-row benchmark, or
+`./examples/bench_compare.sh` to compare gkapldb with DuckDB on the same workload.
 
 ### IPC database (KDB-style client/server)
 
@@ -232,10 +269,13 @@ The repo ships an agent-first skill in two locations (same content):
   layout (`skills/<name>/SKILL.md`) with YAML frontmatter (`name: gkapl`).
 
 It tells an agent how to invoke gkapl non-interactively, how to keep output
-small, how to interpret APL error names (the CLI currently exits 0 while
-printing errors, so inspect output), the REPL `\` APL↔K mode switch,
+small, how to interpret APL error names (script and piped runs stop on the
+first error and exit nonzero; script errors include `file:line:`),
+
+the REPL `\` APL↔K mode switch,
 language quick card, pitfalls/limitations, and the workflow for adding test
-cases to `t/cases.k` / `t/cases_tacit.k` / `examples/sql_cases.k` / `t/cases_gkapldb.k`.
+cases to `t/cases.k` / `t/cases_tacit.k` / `t/cases_new.k` (core) or
+`lib/cases.k` (lib modules); example tests use `examples/exampletests`.
 
 ## How it works
 
@@ -249,12 +289,15 @@ gkapl.k            pure-K loader / REPL:
                    - script mode reads the file named after `--` with 0:
 bin/gkapl          17-line /bin/sh shim: resolve symlinks, locate gk, set
                    GKPATH, set quiet flag for piped stdin, exec gk gkapl.k
-load.k             package entry, loads the K files below
+load.k             core entry: loads only the language core below; provides
+                   `⎕loadlib` / `gkapl.loadlib` for optional lib modules
 tab.k              glyph -> token table (includes GNU APL aliases)
 lex.k              UTF-8 APL lexer: numbers (¯, .4, E, J-detection),
                    strings, names, quad names, glyphs, comments, newlines
 comp.k             parser + compiler: APL tokens -> gk source
                    - right-to-left evaluation, long left scope, strands
+                   - runtime name resolution (dfn bodies recompile lazily
+                     against current globals; unified scope stack)
                    - assignment (name, indexed), bracket indexing
                    - dfn compilation (monadic/dyadic closures, guards, ∇,
                      locals, nested dfns, dfn operators with ⍺⍺/⍵⍵)
@@ -263,34 +306,39 @@ comp.k             parser + compiler: APL tokens -> gk source
                    - branch arrows / labels inside dfns
                    - operators: ¨ / ⌿ \ ⍀ . ∘. ⍤ ⍣ ∘ ⍨ ⌸ ⌺ ⍠, user-defined
                      operators, axis brackets
-                   - arithmetic/comparison inline fast paths
+                   - checked arithmetic/comparison shape conformance
 prim.k             runtime: function objects, array helpers, primitive pairs
 ops.k              operators, rank, axis wrappers, indexing, inner/outer,
                    trains, dfn-operator runtime, fast reduce/scan/each paths
 run.k              run chunks: split on ⋄/newline, compile, evaluate, format
-sys.k              light APL-callable system exposure (files, shell, curl
-                   HTTP/WS, timer, IPC, JSON, CSV, time/⎕TS/⎕AI/⎕FRDCI,
-                   crypto, Hyperliquid sign)
-gkapldb.k          pure-K database core in namespace .k.gkapldb: tables,
-                   functional sel/exec/upd/dlt/ins, lj/ij/rj/aj joins,
-                   xasc/xdesc/xcols/meta/fby, persistence and partitions
-gkapldb.gkapl      APL-facing gkapldb layer (auto-loaded, snake_case gdb_*)
-utils.gkapl        APL utilities (auto-loaded): assert from J stdlib
-dfns.gkapl         classic Dyalog dfns (auto-loaded): birthday, days, date,
-                   easter, timestamp, cal, compidn, cmpx, display, displays, displayr
-sql.k              SQL infrastructure (auto-loaded): ⎕sql/⎕sqlsave/⎕sqlload/
-                   ⎕sqlpart/⎕sqltabs and classic SQL execution
-builtins.k         auto-exposed gk reserved builtins as ⎕<name>
-t/run_tests        sh shim: set GKPATH and run t/run_tests.k
-t/run_tests.k      K test runner (whitespace-insensitive comparison)
-t/cases.k          core compatibility cases (160)
+lib/               optional modules (manual ⎕loadlib):
+  builtins.k       gk reserved builtins exposed as ⎕<name>
+  crypto.k         pure-K Keccak-256 + secp256k1 + Hyperliquid signer
+                   (its own .k.crypto namespace)
+  sys.k            APL-callable system exposure (files, shell, curl HTTP/WS,
+                   timer, IPC, JSON, CSV, time/⎕TS/⎕AI/⎕FRDCI, crypto)
+  display.gkapl    Unicode boxed display/displays/displayr in APL (dfns lib)
+  re.k             pure-K regex NFA matcher exposed as ⎕re / ⎕regex
+  gkapldb.k        pure-K database core in namespace .k.gkapldb
+  gkapldb.gkapl    APL-facing gkapldb layer (snake_case gdb_*)
+  gkapldb_glue.k   direct gk bindings for hot gkapldb APL wrappers
+  utils.gkapl      APL utilities: assert from J stdlib
+  dfns.gkapl       classic Dyalog dfns: birthday, days, date, easter,
+                   timestamp, cal, compidn, cmpx, display/displays/displayr
+  sql.k            SQL infrastructure: ⎕sql/⎕sqlsave/⎕sqlload/⎕sqlpart/⎕sqltabs
+  cases.k          lib module test cases (58)
+  run_tests        lib module test runner
+t/run_tests        sh shim: core tests + shell checks
+t/run_tests.k      K test runner (whitespace-collapsing comparison)
+t/cases.k          core compatibility cases (156)
 t/cases_tacit.k    dfn + dop + tacit/train cases (60)
-t/cases_gkapldb.k  gkapldb core/APL API + time/typed-table/wj cases (22)
-t/cases_new.k      key/stencil/variant/power/trains/domino/branch/dates/cmpx cases (64)
-t/gkapldb_queries.k   KDB/q-style gkapldb functional query demo (K script)
-t/gkapldb_bench.k     100k-row gkapldb benchmark (K script, gk \t)
-t/duckdb_bench.sql    equivalent DuckDB single-thread benchmark SQL
-t/bench_compare.sh    runs both benchmarks and prints comparison table
+t/cases_new.k      key/stencil/variant/power/trains/domino/branch/bug-regression cases (56)
+examples/exampletests creates/uses lib modules explicitly; see examples/.
+examples/gkapldb_cases.k  gkapldb core/APL API + time/typed-table/wj cases (22)
+examples/gkapldb_queries.k   KDB/q-style gkapldb functional query demo (K script)
+examples/gkapldb_bench.k     100k-row gkapldb benchmark (K script, gk \t)
+examples/duckdb_bench.sql    equivalent DuckDB single-thread benchmark SQL
+examples/bench_compare.sh    runs both benchmarks and prints comparison table
 examples/aplutils.gkapl  APLUtils utilities ported to dfns (runnable demo)
 examples/sys.gkapl       system exposure demo (file / HTTP / JSON / sign)
 examples/sys_service.gkapl  service-mode timer + IPC server demo
@@ -299,17 +347,18 @@ examples/sql.gkapl       SQL demo: DDL/DML/save/load/partition
 examples/sql_queries.gkapl  classic SQL query patterns
 examples/ipcdb_server.gkapl  KDB-style IPC database server (service mode)
 examples/ipcdb_client.gkapl  IPC database client (SQL, :save/:load/:part)
-examples/web.gkapl       HTTP/HTTPS/POST/WebSocket demo (httpbin + echo.websocket.org)
-examples/web_cases.gkapl     external HTTP/HTTPS/WebSocket tests
-examples/run_web_tests.sh    runs web tests (httpbin.org, echo.websocket.org)
+examples/web.gkapl       local HTTP/HTTPS/POST/WebSocket demo
+examples/web_test_server.py  deterministic local HTTP/HTTPS/WS/WSS test server
+examples/web_cases.gkapl     local HTTP/HTTPS/WebSocket tests
 examples/hkex_matching.gkapl  HKEX-style matching engine demo (gkapldb-backed)
 examples/hkex_matching_cases.gkapl  HKEX matching engine tests
-examples/run_hkex_tests.sh   runs HKEX matching tests
+examples/serialization.gkapl  gk ⎕1 binary serialization round-trip tests
 examples/hkex_matching_bench.k  HKEX matching engine throughput benchmark (K script, gk \t)
 examples/dummydata.csv       HKEX dummy order-flow CSV used by matching example/tests
-examples/sql_cases.k         SQL example cases (loaded by t/run_tests.k)
-crypto.k        pure-K Keccak-256 + secp256k1 + Hyperliquid signer
-                   (its own .k.crypto namespace)
+examples/sql_cases.k         SQL example cases
+examples/exampletests        runs all example tests (lib/SQL/gkapldb/HKEX/web/serialization)
+examples/exampletests.k      K runner for the SQL/gkapldb example cases
+examples/cloc.gkapl          count lines in project .k and .gkapl files
 docs/SPEC.md       language specification / reference
 docs/SKILL.md      agent-first usage skill
 docs/BENCHMARK.md  benchmark method and results
@@ -359,9 +408,15 @@ and evaluates it in gk's `gkapl` namespace via dot-eval.  This gives:
   gk automatically treats equal-length nested lists as rectangular arrays;
   APL's weaker nesting/boxing distinction is only approximated (`⊂`/`⊃`,
   nested display).  This is the main known array-model divergence.
-- Axis indices and indexing use index origin **0**, following gk; `⎕IO` is
-  a read-only alias returning `0` (assigning to it is a syntax error).
-  A configurable Dyalog `⎕IO` is not planned.
+- **Names are resolved at execution time**: a name may hold a function,
+  operator or array and its class is checked when evaluated.  Recursion via
+  a name, mutual calls, forward references, and a global changing between
+  array and function are supported; dfn bodies compile lazily against
+  current globals and nested closures keep lexical captures.
+- **Index origin is always 0, following gk.  `⎕IO` is not supported.**
+  All indexing and axis numbers are 0-based; do not write `⎕IO←0` (any
+  `⎕IO` assignment is a syntax error).  A bare `⎕IO` read is only a
+  read-only compatibility stub returning `0`; there is no 1-based mode.
 - Output uses APL high minus `¯`; negative zero prints as `0`.
 - Trains: 2-train `(f g)`: monadic `f g ⍵`, dyadic `f (⍺ g ⍵)`.
   3-train fork `(f g h)`: monadic `(f ⍵) g (h ⍵)`, dyadic
@@ -373,7 +428,7 @@ and evaluates it in gk's `gkapl` namespace via dot-eval.  This gives:
 
 ## Status / known limitations
 
-Implemented and covered by the K test suite (330 cases):
+Implemented and covered by the core K test suite (272 core cases):
 
 - core arithmetic, comparisons, match/tally/depth, residue/log/power/circle,
   factorial/binomial, lcm/gcd, nand/nor, nub sieve (`≠`);
@@ -393,20 +448,22 @@ Implemented and covered by the K test suite (330 cases):
   unparenthesised inline trains, parenthesised and assigned trains, trains
   mixed with dfns/operators;
 - rectangular `⌹` least-squares / pseudo-inverse and scalar/vector solve;
-- classic dfns utilities in `dfns.gkapl` (auto-loaded): `birthday`, `days`,
-  `date`, `easter`, `timestamp`, `cal`, `compidn`, `cmpx`, and boxed display
-  `display`, `displays`, `displayr` (return newline-separated UTF-8 strings
-  with Unicode box drawing);
-- `⎕TS` (local timestamp), `⎕AI` (session times in ms), `⎕FRDCI` (file
-  timestamp/size) system bridges;
+- optional `lib/` modules (load with `⎕loadlib`): classic dfns utilities
+  in `lib/dfns.gkapl` (`birthday`, `days`, `date`, `easter`, `timestamp`, `cal`,
+  `compidn`, `cmpx`, and boxed display `display`, `displays`, `displayr`);
+- optional `lib/sys.k` exposes `⎕TS` (local timestamp), `⎕AI` (session
+  times in ms), `⎕FRDCI` (file timestamp/size) and other system bridges;
+- optional `lib/re.k` regex system function `⎕re` (alias `⎕regex`):
+  `pattern ⎕re text` full-string NFA matching (literals, `.`, `^`, `$`,
+  classes, escapes, groups, alternation, `* + ? {m,n}`);
 - REPL mode toggle between APL and K (gk), blank-line tolerant, file/pipe
   execution;
-- lowercase `⎕` system exposure (`sys.k`), automatic gk builtins (`builtins.k`),
-  pure-K crypto/signing (`crypto.k`, namespace `.k.crypto`), the gkapldb
-  functional database core (`gkapldb.k`, `gkapldb.gkapl`, namespace
-  `.k.gkapldb`) with joins/grouping/persistence/partitions and emulated
-  q-style date/time/timestamp helpers, plus the SQL infrastructure in
-  `sql.k`.
+- optional `lib/` exposures: lowercase `⎕` system functions (`sys.k`),
+  gk builtins (`builtins.k`), pure-K crypto/signing (`crypto.k`, namespace
+  `.k.crypto`), the gkapldb functional database core (`gkapldb.k`,
+  `gkapldb.gkapl`, namespace `.k.gkapldb`) with joins/grouping/persistence/
+  partitions and emulated q-style date/time/timestamp helpers, and the SQL
+  infrastructure (`sql.k`).
 
 Not implemented (some return `NYI` or `DOMAIN ERROR`):
 
@@ -414,7 +471,8 @@ Not implemented (some return `NYI` or `DOMAIN ERROR`):
 - full nested-array/box semantics and built-in APL box-drawing `⎕←`
   display (boxed `display`/`displays`/`displayr` utilities live in
   `dfns.gkapl` and return UTF-8 newline-separated box strings);
-- configurable `⎕IO` (index origin is fixed at 0 following gk);
+- **`⎕IO` support**: index origin is always 0 following gk; `⎕IO←0` and
+  any other `⎕IO` setting are unsupported (bare `⎕IO` read returns 0);
 - tradfns, namespaces, most classic `⎕` system functions
   (`⎕FIO`, `⎕CR`, `⎕FX`, …) — `⎕←`, `⎕`/`⍎`, `⎕TS`, `⎕AI`, `⎕FRDCI`
   and the lowercase exposure in §9.1 / `gkapldb.gkapl` and the SQL example
@@ -428,12 +486,14 @@ Not implemented (some return `NYI` or `DOMAIN ERROR`):
 ## Tests
 
 ```sh
-./t/run_tests        # sh shim + K runner: sets GKPATH, runs gk -q t/run_tests.k
-# => passed 330/330
+./t/run_tests        # K runner plus shell checks (redirect, K-mode x, renamed loader)
+# => passed 272/272
+# => PASS shell checks (redirect, K mode x, renamed loader, error location)
+./lib/run_tests      # optional lib modules (loads 'all'): 58 cases
+./examples/exampletests  # lib + SQL/gkapldb/HKEX/local web
 ```
 
-- `t/cases.k` (160): core primitives, operators, axis, indexing, system,
-  `utils.gkapl` `assert`
+- `t/cases.k` (156): core primitives, operators, axis, indexing,
   variables, comment handling, plus a small set of GNU APL compatibility
   examples (`tc:...`).
 - `t/cases_tacit.k` (60): Dyalog dfn/dop examples (Mean, factorial,
@@ -441,23 +501,28 @@ Not implemented (some return `NYI` or `DOMAIN ERROR`):
   multiline dfns, `⋄`/`◊` separators, comments and default left arguments)
   and tacit
   train cases (2-train, 3-train, dyadic forks, atops, dfn+train pipelines).
-- `examples/sql_cases.k` (14): SQL example through `⎕sql` (DDL/DML/select,
-  grouping, joins incl. left/right outer, distinct, update/delete,
-  `like`/`in`/`between`, case-insensitive SQL, underscore identifiers)
-  plus `⎕sqlsave`/`⎕sqlload`/`⎕sqlpart` round trips.
-- `t/cases_gkapldb.k` (22): gkapldb core/APL API (`gdb_*` registry,
-  metadata, `gdb_where`, sorting, delete/update, selection, left join,
-  fby, save/load and partition round trips).
-- `t/cases_new.k` (74): `⌸` key, `⌺` stencil, `⍠` variant, `⍣` function
+- `t/cases_new.k` (56): `⌸` key, `⌺` stencil, `⍠` variant, `⍣` function
   operand/inverse, Agh-forks/inline trains, rectangular `⌹`, `→` branch,
-  dates utilities, `cmpx` and boxed display utilities.
-- The K runner normalises whitespace and `¯`/`-` before comparing expected
-  and actual output.
+  runtime name-resolution and bug regressions (dfn locals, conformability
+  rank/length errors, axis bounds, rank-2 indexed assignment, scalar
+  membership, factorial overflow, singular `⌹`, numeric `≡`).
+- `lib/cases.k` (58, run by `./lib/run_tests`): system exposure
+  (`⎕md5`/`⎕sha2`/`⎕json`), CSV variant, dates/`dfns`, `cmpx`, boxed display,
+  regex and `assert`; these cases explicitly load `lib/` first.
+- The K runner collapses whitespace runs to single spaces (so `1 2` and `12`
+  differ) and normalises `¯` to `-` before comparing expected and actual
+  output.  `t/run_tests` also checks stdout redirection to a regular file,
+  K-mode variable `x`, and loading after renaming the project directory.
+- Example tests are kept in `examples/` and run with `./examples/exampletests`,
+  which also runs `lib/run_tests` (SQL cases 14, gkapldb cases 22, HKEX
+  matching cases, local web cases using `examples/web_test_server.py`, and
+  the binary serialization round-trip example; no external network is
+  required).
 
 ## Benchmarks
 
 See [`docs/BENCHMARK.md`](docs/BENCHMARK.md) for the full table.  Highlights
-(wall-clock per process, 3-run minimum, includes ~15 ms gkapl startup):
+(wall-clock per process, 3-run minimum, includes ~15-20 ms core gkapl startup):
 `+/⍳10000000` 35.5 ms vs GNU APL 74.2 ms; scan 1M 16.9 ms vs 89.5 ms;
 grade 1M 18.2 ms vs 268.8 ms; index-of 10M 28.9 ms vs 364.1 ms; `-¨` over
 10M 33.5 ms vs 661.1 ms; dfn each 1M 132.4 ms vs GNU APL timeout; transpose

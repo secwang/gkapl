@@ -1,7 +1,14 @@
 / Classic KDB/q-style query patterns with the gkapldb core namespace.
 / Run from repository root:
-/   GKPATH=.. ../gk/gk -q t/gkapldb_queries.k
-\l gkapl/load.k
+/   GKPATH=.. ../gk/gk -q examples/gkapldb_queries.k
+fp:.z.filepath
+pli:0; i:0; while[i<#fp; if[(fp@i)="/"; pli:i]; i+:1]
+d1:$[pli>0; pli#fp; $[((#fp)>0)&((fp@0)="/"); "/"; "."]]
+pli:0; i:0; while[i<#d1; if[(d1@i)="/"; pli:i]; i+:1]
+root:$[pli>0; pli#d1; $[((#d1)>0)&((d1@0)="/"); "/"; "."]]
+root:$[(root~"/"); ""; root]
+. "\\l ",(root,"/load.k")
+.k.gkapl.loadlib["gkapldb"]
 
 gdb:.k.gkapldb
 t:gdb.mk[`sym`time`price`size;((`aapl`aapl`msft`goog`msft`aapl);(10j 20j 25j 15j 30j 30j);(10.5 10.7 20.0 30.0 20.2 10.6);(100j 200j 50j 80j 150j 120j))]
