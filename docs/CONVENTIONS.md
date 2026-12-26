@@ -40,7 +40,7 @@ gk directly, or is host-side tooling:
 | Area | Files |
 |---|---|
 | Bootstrap / REPL / loader | `gkapl.k`, `load.k` |
-| Default-loaded APL runtime kernel | `std/tab.k`, `std/lex.k`, `std/prim.k`, `std/gk.k`, `std/ops.k`, `std/comp.k`, `std/run.k`, `std/ws.k` |
+| Default-loaded APL runtime kernel | `std/prim.k`, `std/ops.k`, `std/lex.k`, `std/registry.k`, `std/gk.k`, `std/comp.k`, `std/run.k`, `std/ws.k` |
 | Core gk bridge (`⎕0`–`⎕6`, `⎕8`, `⎕gk`, `cvec`, `shq`, `jl`) | `std/gk.k` |
 | Default system layers | `std/builtins.k`, `std/crypto.k`, `std/re.k`, `std/sys.k` |
 | Optional K backends | `lib/gkapldb/gkapldb.k`, `lib/sql/sql.k` |
@@ -129,6 +129,28 @@ Rules for `.gkapl`:
   `examples/gkapl/<name>.gkapl` and emit output with `⎕←`.  K-only benchmarks
   and the K example-case runner live in `examples/k/`; data assets live in
   `examples/data/`.
+
+## Adding primitives, operators and system functions
+
+- **Primitive**: implement the monadic/dyadic K helpers in `std/prim.k` (or
+  reuse existing ones), then add one `deffn[...]` entry in
+  `std/registry.k`.  The entry gives the canonical APL token name, primary
+  glyph, alias glyphs, pair value (2-list `(monadic; dyadic)` or axis-capable
+  4-list) and optional properties: `n` legacy pair-global names, `inv` for a
+  self-inverse pair, `im`/`id` inline codegen lambdas, `rid`/`rf`/`sf` reduce
+  identity and fast reduce/scan handlers, `em`/`ed` fast each handlers,
+  `di` dyadic power-inverse, `role` fast-path role, and `si` scan inverse.  `regbuild[]` derives `gd` (glyph -> token), `dfnglyph`,
+  the `f<name>` globals and all lookup tables from `reg`.
+- **Operator**: implement its constructor `op<name>` in `std/ops.k` and add
+  one `defop[...]` entry in `std/registry.k` (constructor name, mode `post`
+  for `c[base]`, `arg` for `c[base;operand]`, or `jot`, plus optional `dy`
+  value-left handler and `bare`/`bp` bare-operator pair name/value).  The compiler dispatches from
+  `opreg`, `opdy`, `opbare` and `oplead`.
+- **System function**: define `Q<lowercase-name>::pair` in `std/sys.k` (or a
+  package backend); `⎕name` resolves case-insensitively to that global.  The
+  gk reserved-builtin wrappers in `std/builtins.k` are generated from their
+  single `brl` name list.
+- Keep `docs/SPEC.md` and tests in step with new language surface.
 
 ## Naming
 

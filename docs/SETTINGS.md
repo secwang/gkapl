@@ -107,8 +107,8 @@ gk -q gkapl.k -- script.gkapl  # script
 - `gkapl.k` dynamically loads `load.k` from its own directory; the directory
   name does not have to be `gkapl`.  The package form `\l gkapl/load.k`
   still works when the parent directory is on `GKPATH`.
-- **Standard library `std/` loads by default** (`tab.k`, `lex.k`, `prim.k`,
-  `gk.k`, `assert.k`, `ops.k`, `comp.k`, `run.k`, `ws.k`, `script.k`,
+- **Standard library `std/` loads by default** (`prim.k`, `ops.k`, `lex.k`,
+  `registry.k`, `gk.k`, `assert.k`, `comp.k`, `run.k`, `ws.k`, `script.k`,
   `builtins.k`, `crypto.k`, `re.k`, `sys.k`) into the `.k.gkapl` namespace.
   Optional packages live in `lib/<name>/<name>.gkapl` (with optional
   auto-loaded sibling `<name>.k`) and load explicitly: `⎕loadlib 'gkapldb'`,

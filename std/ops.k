@@ -4,19 +4,10 @@
 invreg:()
 vopt:()
 invadd:{[f;i] invreg::invreg,,(f;i)}
+propget:{[tab;f] n:#tab; r:nul; i:0; while[i<n; p:tab@i; if[(p@0)~f; r:p@1; i:n]; i+:1]; r}
 invfind:{[f] n:#invreg; r:nul; i:0; while[i<n; p:invreg@i; if[(p@0)~f; r:p@1; i:n]; i+:1]; r}
 invtry:{[f] r:@[{invof x};f;:]; $[(r@0)=0; r@1; nul]}
-invof:{[f]
-  r:invfind f; if[~nul~r; :r];
-  if[f~fplus; :fplus];
-  if[f~fminus; :fminus];
-  if[f~fdivide; :fdivide];
-  if[f~frev; :frev];
-  if[f~frev1; :frev1];
-  if[f~ftrans; :ftrans];
-  if[f~fleft; :fleft];
-  if[f~fright; :fright];
-  '"DOMAIN ERROR"}
+invof:{[f] r:invfind f; if[~nul~r; :r]; '"DOMAIN ERROR"}
 optname:{[v] (4:v)=(-3)}
 optpair:{[v] $[((4:v)=0)&((#v)=2); optname[v@0]; 0]}
 optnorm:{[r]
@@ -56,11 +47,11 @@ axn:{[x] $[((#^x)=0); 1; (^x)@0]}
 prv:{[l] r:@[{vk x};l;:]; $[((r@0)=0); r@1; l]}
 
 / ---- reduce ----
-redid:{[f] $[(f~fplus); 0j; (f~ftimes); 1j; (f~fand); 1j; (f~for); 0j; (f~fcomma); emp; '"DOMAIN ERROR"]}
+redid:{[f] v:propget[redidreg;f]; $[nul~v; '"DOMAIN ERROR"; v]}
 safesum:{[x;n] lim:jmax div n; &/[(~(x<(-lim)))&(~(x>lim))]}
 redplus:{[x] n:#x; if[n=0; :0j]; if[n=1; :x@0]; if[safesum[x;n]; :+/x]; acc:x@0; i:1; while[i<n; acc:sadd[acc;x@i]; i+:1]; acc}
 redtimes:{[x] n:#x; if[n=0; :1j]; if[n=1; :x@0]; if[0j in x; :0j]; acc:x@0; i:1; while[i<n; acc:smul[acc;x@i]; i+:1]; acc}
-redfast:{[f;x] $[(f~fplus); $[isivec[x]; redplus x; +/x]; $[(f~ftimes); $[isivec[x]; redtimes x; */x]; $[(f~ffloor); &/x; $[(f~fceil); |/x; $[(f~fand); lcm/x; $[(f~for); gcd/x; nul]]]]]]}
+redfast:{[f;x] g:propget[redfastreg;f]; $[nul~g; nul; g[x]]}
 rgo:{[f;x;n] i:n-2; acc:x@(n-1); while[~(i<0); acc:ap2[f;x@i;acc]; i-:1]; acc}
 redgen:{[f;x] n:axn x; $[(n=0); redid f; rgo[f;x;n]]}
 red1:{[f;x] out:nul; if[isat x; out:x]; if[~isat x; if[(axn x)=0; out:redid f]; if[(axn x)>0; rf:redfast[f;x]; if[nul~rf; out:redgen[f;x]]; if[~(nul~rf); out:rf]]]; out}
@@ -75,7 +66,7 @@ opred1:{[f] mf:{[x] redfirst[f;x]}; df:{[x;y] nyi2[x;y]}; am:{[ax;x] axred[f;ax;
 / ---- scan ----
 scanplus:{[x] n:#x; if[n=0; :x]; if[n=1; :x]; if[safesum[x;n]; :+\x]; out:n#x@0; acc:x@0; out[0]:acc; i:1; while[i<n; acc:sadd[acc;x@i]; out[i]:acc; i+:1]; out}
 scantimes:{[x] n:#x; if[n=0; :x]; if[n=1; :x]; out:n#x@0; acc:x@0; out[0]:acc; i:1; while[i<n; acc:smul[acc;x@i]; out[i]:acc; i+:1]; out}
-scanf:{[f;x] $[(f~fplus); $[isivec[x]; scanplus x; +\x]; $[(f~ftimes); $[isivec[x]; scantimes x; *\x]; $[(f~ffloor); &\x; $[(f~fceil); |\x; nul]]]]}
+scanf:{[f;x] g:propget[scanfreg;f]; $[nul~g; nul; g[x]]}
 scanv:{[f;x] n:#x; out:nul; if[n=0; out:x]; if[n>0; sf:scanf[f;x]; if[nul~sf; out:scanvb[f;x;n]]; if[~(nul~sf); out:sf]]; out}
 scanvb:{[f;x;n] l:kv(n#0); i:0; while[i<n; l[i]:red1[f;(i+1)#x]; i+:1]; prv l}
 scanlast:{[f;x] $[isat x; x; $[((#^x)<2); scanv[f;x]; (scanlast[f;]) ' x]]}
@@ -84,11 +75,11 @@ scanfb:{[f;x;n] l:kv(n#0); i:0; while[i<n; l[i]:redfirst[f;(i+1)#x]; i+:1]; prv 
 
 opscanraw:{[f] mf:{[x] scanlast[f;x]}; df:{[x;y] nyi2[x;y]}; am:{[ax;x] axscan[f;ax;x]}; ad:{[ax;x;y] nyi2[x;y]}; (mf;df;am;ad)}
 invscanplus:{[y] $[isat y; y; $[((#^y)=1); $[((#y)=0); y; (y@0),((1_y)-(-1)_y)]; (invscanplus')' y]]}
-opscan:{[f] r:opscanraw[f]; if[f~fplus; invadd[r;(invscanplus;monoerr)]]; if[f~fneq; invadd[r;opscanraw[fneq]]]; r}
+opscan:{[f] r:opscanraw[f]; iv:propget[scaninvreg;f]; if[~nul~iv; invadd[r;iv]]; r}
 opscan1:{[f] mf:{[x] scanfirst[f;x]}; df:{[x;y] nyi2[x;y]}; am:{[ax;x] axscan[f;ax;x]}; ad:{[ax;x;y] nyi2[x;y]}; (mf;df;am;ad)}
 
 / ---- each ----
-opeachraw:{[f] mf:nul; df:nul; if[f~fplus; mf:{[x] x}; df:{[x;y] add2[x;y]}]; if[f~fminus; mf:{[x] sneg[x]}; df:{[x;y] sub2[x;y]}]; if[f~fdivide; mf:{[x] %x}; df:{[x;y] x%y}]; if[f~fabs; mf:{[x] sabs[x]}]; if[f~ffloor; mf:{[x] apfloor x}; df:{[x;y] x&y}]; if[f~fceil; mf:{[x] apceil x}; df:{[x;y] x|y}]; if[f~ftimes; df:{[x;y] mul2[x;y]}]; if[f~flt; df:{[x;y] x<y}]; if[f~fgt; df:{[x;y] x>y}]; if[f~feq; df:{[x;y] x=y}]; if[nul~mf; mf:{[x] fv:f@0; $[isat x; fv[x]; fv' x]}]; if[nul~df; df:{[x;y] fv:f@1; x fv' y}]; (mf;df)}
+opeachraw:{[f] mf:propget[eachmreg;f]; df:propget[eachdreg;f]; if[nul~mf; mf:{[x] fv:f@0; $[isat x; fv[x]; fv' x]}]; if[nul~df; df:{[x;y] fv:f@1; x fv' y}]; (mf;df)}
 opeach:{[f] r:opeachraw[f]; iff:invtry f; if[~nul~iff; invadd[r;opeachraw[iff]]]; r}
 
 / ---- commute ----
@@ -114,7 +105,7 @@ oprankraw:{[f;r] mf:{[x] rankmono[f;r;x]}; df:{[x;y] rankdy[f;r;x;y]}; am:{[ax;x
 oprank:{[f;r] p:oprankraw[f;r]; iff:invtry f; if[~nul~iff; invadd[p;oprankraw[iff;r]]]; p}
 powfnm:{[f;g;x] cur:x; out:x; done:0; cnt:0; while[~done; nx:ap1[f;cur]; gc:gcond[ap2[g;nx;cur]]; if[gc=1; out:nx; done:1]; if[gc=0; cur:nx; cnt+:1]; if[cnt>10000000; '"LIMIT ERROR"]]; out}
 powfnd:{[f;g;x;y] cur:y; out:y; done:0; cnt:0; while[~done; nx:ap2[f;x;cur]; gc:gcond[ap2[g;nx;cur]]; if[gc=1; out:nx; done:1]; if[gc=0; cur:nx; cnt+:1]; if[cnt>10000000; '"LIMIT ERROR"]]; out}
-invdy:{[f;x;y] $[f~fplus; y-x; $[f~fminus; x-y; $[f~ftimes; y%x; $[f~fdivide; x%y; '"DOMAIN ERROR"]]]]}
+invdy:{[f;x;y] g:propget[dyinvreg;f]; $[nul~g; '"DOMAIN ERROR"; g[x;y]]}
 powmp:{[f;n;x] y:x; i:0; while[i<n; y:ap1[f;y]; i+:1]; y}
 powmn:{[f;n;x] invf:invof f; y:x; i:0; while[i<n; y:ap1[invf;y]; i+:1]; y}
 powdp:{[f;n;x;y] v:y; i:0; while[i<n; v:ap2[f;x;v]; i+:1]; v}
@@ -242,7 +233,7 @@ matvec:{[f;g;x;y] m:(^x)@0; l:kv(m#0); i:0; while[i<m; l[i]:dot1[f;g;x@i;y]; i+:
 colv:{[y;j] prv ({x@j})' y}
 vecmat:{[f;g;x;y] n:(^y)@1; l:kv(n#0); j:0; while[j<n; l[j]:dot1[f;g;x;colv[y;j]]; j+:1]; prv l}
 matmat:{[f;g;x;y] m:(^x)@0; l:kv(m#0); i:0; while[i<m; l[i]:vecmat[f;g;x@i;y]; i+:1]; l}
-inner2:{[f;g;x;y] rx:rnk x; ry:rnk y; out:nul; fast:(f~fplus)&(g~ftimes); if[(rx=0)&(ry=0); out:ap2[g;x;y]]; if[(rx=1)&(ry=1); if[fast; out:+/x*y]; if[~fast; out:dot1[f;g;x;y]]]; if[(rx=2)&(ry=1); if[fast; out:x mul y]; if[~fast; out:matvec[f;g;x;y]]]; if[(rx=1)&(ry=2); if[fast; out:(+y) mul x]; if[~fast; out:vecmat[f;g;x;y]]]; if[(rx=2)&(ry=2); if[fast; out:x mul y]; if[~fast; out:matmat[f;g;x;y]]]; if[nul~out; out:nyi2[x;y]]; out}
+inner2:{[f;g;x;y] rx:rnk x; ry:rnk y; out:nul; fast:(f~rolereg[`plus])&(g~rolereg[`times]); if[(rx=0)&(ry=0); out:ap2[g;x;y]]; if[(rx=1)&(ry=1); if[fast; out:+/x*y]; if[~fast; out:dot1[f;g;x;y]]]; if[(rx=2)&(ry=1); if[fast; out:x mul y]; if[~fast; out:matvec[f;g;x;y]]]; if[(rx=1)&(ry=2); if[fast; out:(+y) mul x]; if[~fast; out:vecmat[f;g;x;y]]]; if[(rx=2)&(ry=2); if[fast; out:x mul y]; if[~fast; out:matmat[f;g;x;y]]]; if[nul~out; out:nyi2[x;y]]; out}
 opinner:{[f;g] mf:{[x] inner2[f;g;x;x]}; df:{[x;y] inner2[f;g;x;y]}; (mf;df)}
 
 / ---- outer product: operand f -> dyadic pair ----
@@ -259,8 +250,6 @@ rep2:{[a;x]
     :repv[ax;x]];
   reprow[a;x]}
 reprow:{[a;x] n:#a; l:kv 0#0; i:0; while[i<n; c:a@i; if[c>0; j:0; while[j<c; l:l,,x@i; j+:1]]; i+:1]; l}
-fslash:(monoerr;{[x;y] rep2[x;y]})
-fbslash:(monoerr;{[x;y] nyi2[x;y]})
 constfn:{[a] mf:{[x] a}; df:{[x;y] a}; (mf;df)}
 slashd:{[l;r] $[isfn l; ap1[opred[l];r]; rep2[l;r]]}
 slash1d:{[l;r] $[isfn l; ap1[opred1[l];r]; rep2[l;r]]}

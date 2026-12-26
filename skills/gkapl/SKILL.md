@@ -28,14 +28,14 @@ write tests for the language, or use APL's array notation for computation.
 - Settings / precision / gk basics: `docs/SETTINGS.md`.
 - Benchmarks: `docs/BENCHMARK.md`.
 - Tests: `./t/run_tests` (loads `t/cases.k`, `t/cases_tacit.k`,
-  `t/cases_new.k`; 312 core cases, plus shell checks for redirect, K-mode
+  `t/cases_new.k`; 314 core cases, plus shell checks for redirect, K-mode
   `x`, workspace save/load, optional lib loading/`GKAPLPATH`, embedding and
   reload, and renamed-directory loading).  Companion gk skill:
   `skills/gk/SKILL.md`.  Optional package tests: `./t/run_lib_tests`
   (58 cases; loads `'all'`).  Example tests: `./examples/k/exampletests` runs
   lib + example tests (SQL, gkapldb, public web endpoints, HKEX).
 - **Standard library `std/` loads by default; optional packages live in `lib/`.**
-  `load.k` loads the kernel (`std/tab.k`, `lex.k`, `prim.k`, `gk.k`, `ops.k`,
+  `load.k` loads the kernel (`std/prim.k`, `ops.k`, `lex.k`, `registry.k`, `gk.k`,
   `comp.k`, `run.k`, `ws.k`), script engine (`std/script.k` with
   `runfile`/`⎕runfile`), native `⎕assert` (`std/assert.k`), and default
   system layers `builtins.k`, `crypto.k`, `re.k`, `sys.k`.
@@ -274,8 +274,9 @@ dfns/dops and trains; high-minus output `¯`).
    horizontal whitespace runs; newlines remain significant, so multiline
    output must match its line structure.
 5. For missing functionality, check `docs/SPEC.md` first; if a primitive is
-   genuinely absent, it can be added in K under `std/prim.k`/`std/ops.k`, or a gk
-   expression can be evaluated via K mode / helper with `gkapl.runstr`.
+   genuinely absent, add an entry to `std/registry.k` (implementation helpers
+   in `std/prim.k`, operator constructors in `std/ops.k`) or evaluate a gk
+   expression via K mode / helper with `gkapl.runstr`.
 
 ## 5. Examples with expected output
 

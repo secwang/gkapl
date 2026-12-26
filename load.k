@@ -21,12 +21,12 @@ if[gkskip=0;
   gkroot:gkgd
   stddir:gkroot,"/std"
   libdir:gkroot,"/lib"
-  . "\\l ",(stddir,"/tab.k")
-  . "\\l ",(stddir,"/lex.k")
   . "\\l ",(stddir,"/prim.k")
+  . "\\l ",(stddir,"/ops.k")
+  . "\\l ",(stddir,"/lex.k")
+  . "\\l ",(stddir,"/registry.k")
   . "\\l ",(stddir,"/gk.k")
   . "\\l ",(stddir,"/assert.k")
-  . "\\l ",(stddir,"/ops.k")
   . "\\l ",(stddir,"/comp.k")
   . "\\l ",(stddir,"/run.k")
   . "\\l ",(stddir,"/ws.k")

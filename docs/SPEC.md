@@ -2,7 +2,7 @@
 
 gkapl is an APL surface layer implemented in K on top of gk.  This document
 describes the language as implemented by the current K sources (`std/lex.k`,
-`std/comp.k`, `std/prim.k`, `std/ops.k`, `std/run.k`).  It is a working reference for the
+`std/comp.k`, `std/prim.k`, `std/ops.k`, `std/registry.k`, `std/run.k`).  It is a working reference for the
 supported subset; divergences from GNU APL / Dyalog APL are listed at the end.
 
 ## 1. Execution model
