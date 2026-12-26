@@ -61,6 +61,19 @@ if [ "$OUT" != "5" ]; then
   exit 1
 fi
 
+# lowercase quit command, trailing whitespace, and EOF exit cleanly
+printf ')off\n' > "$TMP/quit.in"
+OUT=$("$ROOT/bin/gkapl" < "$TMP/quit.in" 2>&1)
+if [ -n "$OUT" ]; then
+  echo "FAIL lowercase )off: got [$OUT]" >&2
+  exit 1
+fi
+printf '\n\n\n' > "$TMP/eof.in"
+"$ROOT/bin/gkapl" < "$TMP/eof.in" > "$TMP/eof.out" 2>&1 || {
+  echo "FAIL empty EOF exit" >&2
+  exit 1
+}
+
 # the loader must work when the project directory is renamed
 mkdir "$TMP/renamed"
 mkdir "$TMP/renamed/bin"

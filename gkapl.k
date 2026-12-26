@@ -23,7 +23,7 @@ tov:{[s] $[(4:s)=3; ,s; s]}
 seq:{[a;b] (tov a)~tov b}
 sendraw:{[s] gkapl.send[tov s]}
 trim:{[s] bs:ic s; n:#bs; $[(n=0); ""; trimc[bs;n]]}
-trimc:{[bs;n] a:0; while[(a<n)&((bs@a)=32); a+:1]; b:n; while[(b>a)&((bs@(b-1))=32); b-:1]; $[(a<b); ci bs@(a+!((b-a))); ""]}
+trimc:{[bs;n] a:0; while[(a<n)&(((bs@a)=32)|((bs@a)=9)|((bs@a)=13)); a+:1]; b:n; while[(b>a)&(((bs@(b-1))=32)|((bs@(b-1))=9)|((bs@(b-1))=13)); b-:1]; $[(a<b); ci bs@(a+!((b-a))); ""]}
 bdel:{[line;st] bs:ic line; n:#bs; i:0; d:0; while[i<n; b:bs@i; s0:st; if[s0=1; nxt:$[((i+1)<n); bs@(i+1); 0]; if[b=39; if[nxt=39; i+:1]; if[~(nxt=39); st:0]]; i+:1]; if[s0=0; if[b=39; st:1]; if[b=123; d+:1]; if[b=125; d-:1]; if[b=226; if[((i+2)<n); if[((bs@(i+1))=141)&((bs@(i+2))=157); i:n]]]; i+:1]]; (d;st)}
 proc:{[line] brc:bdel[line;qst]; dep::dep+(brc@0); qst::brc@1; acc::acc,line,"\n"; if[(~(dep>0))&(qst=0); chunk:acc; acc::""; dep::0; qst::0; if[infile=1; gkapl.eraset[(rfp,":",($rfln),": ")]]; gkapl.run[chunk]; if[gkapl.runbad=1; err::1]]; 0}
 isquit:{[tr] seq[tr;")OFF"]|seq[tr;")off"]|seq[tr;"\\\\"]}
