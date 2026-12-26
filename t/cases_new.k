@@ -82,3 +82,6 @@ cs5:cs5,,("overflow_promote_twice";"9223372036854775807+1+1";"9.223372e+18")
 cs5:cs5,,("unclosed_string";"'abc";"SYNTAX ERROR")
 cs5:cs5,,("lazy_dfn_syntax";"f←{1+}\n2+2";"SYNTAX ERROR")
 cs5:cs5,,("local_fn_name_recursion";"f←{lr←{⍵≤0:0 ⋄ 1+lr ⍵-1} ⋄ lr ⍵}\nf 5";"5")
+/ ---- label with inline statement, branch target ----
+cs5:cs5,,("branch_label_inline";"f←{\n L1: x←⍵+1\n x\n}\nf 3";"4")
+cs5:cs5,,("branch_label_loop";"f←{\n x←0\n L1: x←x+1\n (x<⍵):→L1\n x\n}\nf 3";"3")

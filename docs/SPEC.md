@@ -365,6 +365,8 @@ reserved builtin from `.r` as `⎕<name>` (for example `⎕sin`, `⎕sqrt`,
 - Shell / HTTP / WebSocket via shell + curl: `⎕sh cmd`,
   `⎕curl args`, `⎕http url` (GET), `url ⎕http body` (POST JSON),
   `url ⎕ws message` (WebSocket one-shot; curl 8.11+ for `ws://`),
+  `⎕w` (niladic 6-long memory report: used/heap/peak/wmax/mmap/physical
+  bytes; `⎕w 0` returns symbol count/memory),
   `⎕sleep ms`.
 - JSON / CSV: `⎕json text` parses JSON (gk `kj`);
   `indent ⎕json value` formats JSON (gk `jk`); `⎕csv text` parses CSV text

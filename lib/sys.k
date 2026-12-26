@@ -60,7 +60,9 @@ Qai::{[u]
   ns:scanints[jl r@1];
   ms:$[((#ns)>0); ns@0; 0j];
   0j,ms,ms,0j}
-statget::{[fn] q:shq[cvec fn]; r:"" 8:("stat -c '%s %Y' ",q," 2>/dev/null"); o:jl r@1; $[((#o)>0); o; jl (("" 8:("stat -f '%z %m' ",q," 2>/dev/null"))@1)]}
+Qwm::{[u] if[((4:u)>0); if[(u=0); :0j 0j]]; pl:"my $p=$ARGV[0]; my ($used,$heap,$peak,$mmap,$mphy)=(0,0,0,0,0); if(-r q{/proc/}.$p.q{/statm}){ open(F,q{/proc/}.$p.q{/statm}); my @a=split / /,(<F>); close F; $heap=$a[0]*4096; $used=$a[1]*4096; $peak=$used; if(open(S,q{/proc/}.$p.q{/status})){ while(<S>){ if(/^VmHWM: +([0-9]+)/){$peak=$1*1024} } close S } if(open(M,q{/proc/meminfo})){ while(<M>){ if(/^MemTotal: +([0-9]+)/){$mphy=$1*1024} } close M } } else { my $o=qx{ps -o rss=,vsz= -p $p}; my @v=split /[^0-9]+/,$o; $used=$v[1]*1024; $heap=$v[2]*1024; $peak=$used; my $mm=qx{sysctl -n hw.memsize 2>/dev/null}; chomp $mm; $mphy=$mm+0 } print $used,chr(32),$heap,chr(32),$peak,chr(32),0,chr(32),0,chr(32),$mphy;"; r:"" 8:("perl -e ",(shq[pl])," -- ",($.z.P)); ns:scanints[jl r@1]; $[((#ns)>5); 6#ns; 0j 0j 0j 0j 0j 0j]}
+Qw::({[x] Qwm[x]};monoerr)
+statget::{[fn] q:shq[cvec fn]; r:"" 8:("stat -c '%s %Y' ",q," 2>/dev/null"); o:jl r@1; $[((#o)>0); o; jl (("" 8:("perl -e 'print +(stat $ARGV[0])[7],chr(32),(stat $ARGV[0])[9]' -- ",q," 2>/dev/null"))@1)]}
 Qfrdci::({[x] fn:x; if[((4:x)=0)&((#x)=2); fn:x@0]; ns:scanints statget fn; sz:$[((#ns)>0); ns@0; 0j]; mt:$[((#ns)>1); ns@1; 0j]; (sz;0j;mt*60j)};monoerr)
 
 / ---- JSON / CSV ----

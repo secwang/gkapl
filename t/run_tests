@@ -178,6 +178,40 @@ if ! grep -qx '7' "$TMP/wsint2.out"; then
 fi
 
 
+# incomplete strings / braces in piped input exit with SYNTAX ERROR and no internal stack
+if printf "'abc\n2+2\n" | "$ROOT/bin/gkapl" > "$TMP/pipe_unclosed.out" 2>&1; then
+  echo "FAIL piped unclosed string status" >&2
+  exit 1
+fi
+grep -q 'SYNTAX ERROR' "$TMP/pipe_unclosed.out"
+if grep -Eq 'index error|gkapl\.k:' "$TMP/pipe_unclosed.out"; then
+  echo "FAIL piped unclosed string internal error: $(cat "$TMP/pipe_unclosed.out")" >&2
+  exit 1
+fi
+if printf '{1+2\n' | "$ROOT/bin/gkapl" > "$TMP/pipe_brace.out" 2>&1; then
+  echo "FAIL piped unclosed brace status" >&2
+  exit 1
+fi
+grep -q 'SYNTAX ERROR' "$TMP/pipe_brace.out"
+if grep -Eq 'index error|gkapl\.k:' "$TMP/pipe_brace.out"; then
+  echo "FAIL piped unclosed brace internal error: $(cat "$TMP/pipe_brace.out")" >&2
+  exit 1
+fi
+
+# workspace load preserves a function written into an array by indexed assignment
+printf 'arr←(1 2)(3 4)\narr[1]←{⍵×7}\n)save %s\n' "$TMP/wsfn" > "$TMP/wsfnsave.gkapl"
+"$ROOT/bin/gkapl" "$TMP/wsfnsave.gkapl" > "$TMP/wsfnsave.out" 2>&1
+printf ')load %s\narr\narr[1]\n' "$TMP/wsfn" > "$TMP/wsfnload.gkapl"
+OUT=$("$ROOT/bin/gkapl" "$TMP/wsfnload.gkapl" 2>&1)
+if ! printf '%s\n' "$OUT" | grep -q 'dfncallm'; then
+  echo "FAIL workspace indexed function lost: $OUT" >&2
+  exit 1
+fi
+if printf '%s\n' "$OUT" | grep -Eq '^3 4$'; then
+  echo "FAIL workspace indexed function overwritten: $OUT" >&2
+  exit 1
+fi
+
 # script-relative workspace save/load
 mkdir "$TMP/wssub"
 printf "wv←123\n)save relws\n" > "$TMP/wssub/wssave.gkapl"
@@ -216,6 +250,15 @@ fi
 grep -q 'load error' "$TMP/usebadk.out"
 if grep -q 'after badk' "$TMP/usebadk.out"; then
   echo "FAIL invalid .k library continued: $(cat "$TMP/usebadk.out")" >&2
+  exit 1
+fi
+
+# ⎕w memory report exposure (niladic 6-long vector; ⎕w 0 2-long symbol info)
+printf "z←⎕loadlib 'sys'\n⍴⎕w\n⍴⎕w 0\n" > "$TMP/wtest.gkapl"
+OUT=$("$ROOT/bin/gkapl" "$TMP/wtest.gkapl" 2>&1)
+if [ "$OUT" != "6
+2" ]; then
+  echo "FAIL quad W shape: got [$OUT]" >&2
   exit 1
 fi
 
