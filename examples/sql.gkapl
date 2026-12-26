@@ -2,7 +2,7 @@
 ⍝ Run: bin/gkapl examples/sql.gkapl
 
 z←⎕loadlib 'sql'
-⎕sh 'rm -rf /tmp/gkapl_db_demo'
+⎕← ⎕sh 'rm -rf /tmp/gkapl_db_demo'
 
 ⍝ --- DDL / DML -------------------------------------------------
 r←⎕sql 'create table s(s varchar(5) primary key,name varchar(20),status int,city varchar(15))'
@@ -13,29 +13,29 @@ r←⎕sql 'create table sp(s varchar(5),p varchar(6),qty int)'
 r←⎕sql 'insert into sp values(''s1'',''p1'',300),(''s1'',''p2'',100),(''s2'',''p1'',50),(''s3'',''p3'',200),(''s4'',''p2'',400)'
 
 ⍝ --- SELECT / joins / grouping ---------------------------------
-⎕sql 'select * from s'
-⎕sql 'select a.city from s a,sp b where a.s=b.s'
-⎕sql 'select p.color,sum(sp.qty) as total from sp,p where sp.p=p.p group by p.color order by color'
-⎕sql 'select s.name,p.color from s join sp on s.s=sp.s join p on sp.p=p.p order by s.name'
-⎕sql 'select distinct city from s order by city limit 1'
+⎕← ⎕sql 'select * from s'
+⎕← ⎕sql 'select a.city from s a,sp b where a.s=b.s'
+⎕← ⎕sql 'select p.color,sum(sp.qty) as total from sp,p where sp.p=p.p group by p.color order by color'
+⎕← ⎕sql 'select s.name,p.color from s join sp on s.s=sp.s join p on sp.p=p.p order by s.name'
+⎕← ⎕sql 'select distinct city from s order by city limit 1'
 
 ⍝ --- UPDATE / DELETE -------------------------------------------
 r←⎕sql 'update s set status=21 where city=''london'''
-⎕sql 'delete from sp where qty<100'
-⎕sql 'select name,status from s order by status desc,name'
+⎕← ⎕sql 'delete from sp where qty<100'
+⎕← ⎕sql 'select name,status from s order by status desc,name'
 
 ⍝ --- persistence / partition / load ----------------------------
-⎕sqlsave '/tmp/gkapl_db_demo/flat'
+⎕← ⎕sqlsave '/tmp/gkapl_db_demo/flat'
 z←'sp' 's' '/tmp/gkapl_db_demo/part'
-⎕sqlpart z
+⎕← ⎕sqlpart z
 r←⎕sql 'drop table s'
 r←⎕sql 'drop table p'
 r←⎕sql 'drop table sp'
-⎕sqltabs ⍬
-⎕sqlload '/tmp/gkapl_db_demo/flat'
-⍕(⍴(⎕sqltabs ⍬))
+⎕← ⎕sqltabs ⍬
+⎕← ⎕sqlload '/tmp/gkapl_db_demo/flat'
+⎕← ⍕(⍴(⎕sqltabs ⍬))
 r←⎕sql 'drop table s'
 r←⎕sql 'drop table p'
 r←⎕sql 'drop table sp'
-⎕sqlload '/tmp/gkapl_db_demo/part'
-⎕sql 'select s,sum(qty) as qty from sp group by s order by s'
+⎕← ⎕sqlload '/tmp/gkapl_db_demo/part'
+⎕← ⎕sql 'select s,sum(qty) as qty from sp group by s order by s'

@@ -1,9 +1,9 @@
 / gkapl database core: q/kdb-style table operations in its own gkapldb namespace.
 / Tables are gk dictionaries (column name -> typed column vector).
 / All identifiers are lowercase kstyle names (gk has no underscore identifiers).
-
-
 cvec::{[x] $[((4:x)=3); ,x; x]}
+
+
 lc::{[s] bs:0j+ic cvec s; o:""; i:0; n:#bs; while[i<n; b:bs@i; if[(b>64)&(b<91); b-:32]; o:o,bmap[b]; i+:1]; o}
 bmap::ci !256
 hexd::"0123456789abcdef"

@@ -3,21 +3,8 @@
 / System functions are stored as s<lowercase-name> gk function pairs, so the
 / compiler resolves ⎕name case-insensitively and lowercase APL style works.
 
-cvec::{[x] $[((4:x)=3); ,x; x]}
-
-/ raw gk colon verbs as ⎕0 ⎕1 ⎕2 ⎕3 ⎕4 ⎕5 ⎕6 ⎕8
-Q1::({[x] 1:cvec x};{[x;y] (cvec x) 1:y})
-Q2::({[x] 2:x};{[x;y] x 2:y})
-Q3::({[x] 3:x};{[x;y] x 3:y})
-Q4::({[x] 4:x};{[x;y] x 4:y})
-Q5::({[x] 5:x};monoerr)
-Q6::({[x] 6:cvec x};{[x;y] (cvec x) 6:cvec y})
-Q8::({[x] 8:cvec x};{[x;y] x 8:y})
-Qgk::({[x] . cvec x};monoerr)
 
 / shell / curl helpers
-shq::{[s] "'",ssr[s;"'";"'\\''"],"'"}
-jl::{[r] n:#r; o:""; i:0; while[i<n; if[i>0; o:o,"\n"]; o:o,r@i; i+:1]; o}
 cb::"" 4:"if [ -x /opt/homebrew/opt/curl/bin/curl ]; then printf %s /opt/homebrew/opt/curl/bin/curl; else command -v curl; fi"
 curlbin::cb@0
 httpdo::{[cmd] r:"" 8:cmd; $[(r@0)=0; jl r@1; '("HTTP ERROR: ",jl r@2)]}

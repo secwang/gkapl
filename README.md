@@ -62,6 +62,7 @@ CMH25 for a superb implementation.
 | [`docs/BENCHMARK.md`](docs/BENCHMARK.md) | benchmark method and results vs gk, GNU APL and DuckDB |
 | [`docs/SETTINGS.md`](docs/SETTINGS.md) | display precision (`\p`), gk print settings, environment/paths, gk command line, namespaces and system dictionaries |
 | [`docs/GK.md`](docs/GK.md) | gk K runtime notes, quirks and system facilities used by gkapl |
+| [`docs/CONVENTIONS.md`](docs/CONVENTIONS.md) | `.k` vs `.gkapl` language boundary, module layout, loading and test conventions |
 | [`README.md`](README.md) | this file: overview, install, usage, status, license |
 
 > **Index origin: gkapl is always 0-based, following gk.**  `⎕IO` is
@@ -360,6 +361,7 @@ std/               standard library (always loaded by default):
                      operators, axis brackets
                    - checked arithmetic/comparison shape conformance
   prim.k           runtime: function objects, array helpers, primitive pairs
+  gk.k             core gk bridge: raw 0:..8: verbs, ⎕gk, cvec, shq, jl
   ops.k            operators, rank, axis wrappers, indexing, inner/outer,
                    trains, dfn-operator runtime, fast reduce/scan/each paths
   run.k            run chunks: split on ⋄/newline, compile, evaluate, format
@@ -414,6 +416,7 @@ examples/exampletests        runs all example tests (lib/SQL/gkapldb/HKEX/web/se
 examples/exampletests.k      K runner for the SQL/gkapldb example cases
 examples/cloc.gkapl          cloc-style summary of project .k and .gkapl files
 docs/SPEC.md       language specification / reference
+docs/CONVENTIONS.md  .k vs .gkapl layout and language conventions
 docs/GK.md         gk runtime notes and quirks relevant to gkapl
 docs/SKILL.md      agent-first usage skill
 docs/BENCHMARK.md  benchmark method and results
@@ -508,8 +511,9 @@ Implemented and covered by the core K test suite (291 core cases):
 - optional `lib/` modules (load with `⎕loadlib`): classic dfns utilities
   in `lib/dfns.gkapl` (`birthday`, `days`, `date`, `easter`, `timestamp`, `cal`,
   `compidn`, `cmpx`, and boxed display `display`, `displays`, `displayr`);
-- optional `lib/sys.k` exposes `⎕TS` (local timestamp), `⎕AI` (session
-  times in ms), `⎕FRDCI` (file timestamp/size) and other system bridges;
+- core gk bridge `std/gk.k` exposes raw `⎕0`–`⎕6`/`⎕8` verbs, `⎕gk`, and
+  shared K helpers; optional `lib/sys.k` adds `⎕TS`, `⎕AI`, `⎕FRDCI`,
+  file/shell/HTTP/WebSocket/JSON/CSV/timer/IPC helpers;
 - optional `lib/re.k` regex system function `⎕re` (alias `⎕regex`):
   `pattern ⎕re text` full-string NFA matching (literals, `.`, `^`, `$`,
   classes, escapes, groups, alternation, `* + ? {m,n}`);

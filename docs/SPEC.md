@@ -338,8 +338,9 @@ Operators bind tighter than trains; operators may be chained (`+/¨`,
   info `(0; elapsed_ms; elapsed_ms; 0)` used by `cmpx`; `⎕FRDCI file` (or
   `(file;component)`) returns `(size; 0; mtime×60)`, the file size and
   last-update time in 60ths of a second since 1970 (used by `compidn`).
-- `⎕←` — display value via gk's `5:` representation; returns `nul` so the
-  REPL does not print it twice.
+- `⎕←` — traditional APL display using the APL formatter (same text as
+  top-level results: integers without `j`, strings unquoted); returns `nul`
+  so the REPL does not print it twice.
 - `⎕` / `⍎` (monadic) — execute an APL string in the current session.
 - `⎕CT`, `⎕PP`, `⎕PW`, `⎕ML`, `⎕RL` exist as variables but do not affect
   behaviour yet.
@@ -347,20 +348,21 @@ Operators bind tighter than trains; operators may be chained (`+/¨`,
   lowercase exposure layer is described in §9.1 (gk/system facilities) and
   §9.2 (database/SQL).
 
-### 9.1 gk system exposure (`lib/sys.k`, loaded with `⎕loadlib 'sys'`)
+### 9.1 gk system exposure
 
-`lib/sys.k` defines lightweight function pairs stored as gk globals
-`Q<lowercase-name>`; names beginning with `sql` use `S<lowercase-name>`
-(`Ssql`, `Ssqlsave`, ...) so the internal name is not Q followed by `sql`.  Quad system names
-resolve case-insensitively and are written in lowercase APL style.  `lib/builtins.k` exposes every gk
-reserved builtin from `.r` as `⎕<name>` (for example `⎕sin`, `⎕sqrt`,
-`⎕getenv`, `⎕jk`, `⎕kj`); the raw colon verbs are `⎕0` `⎕1` `⎕2` `⎕3` `⎕4`
-`⎕5` `⎕6` `⎕8`, and `⎕gk` evaluates a gk expression:
+Core gk bridges live in `std/gk.k` (loaded by default): the raw colon verbs
+`⎕0` `⎕1` `⎕2` `⎕3` `⎕4` `⎕5` `⎕6` `⎕8`, and `⎕gk` for evaluating gk
+expressions.  Optional system wrappers live in `lib/sys.k` (load with
+`⎕loadlib 'sys'`); `lib/builtins.k` exposes every gk reserved builtin from
+`.r` as `⎕<name>` (for example `⎕sin`, `⎕sqrt`, `⎕getenv`, `⎕jk`, `⎕kj`).
+System functions are stored as lightweight function pairs in gk globals
+`Q<lowercase-name>` (names beginning with `sql` use `S<lowercase-name>`).
+Quad names resolve case-insensitively and are written in lowercase APL style.
 
-- File I/O: `⎕fr path` read raw bytes, `path ⎕fw data` write bytes,
+- File I/O (`lib/sys.k`): `⎕fr path` read raw bytes, `path ⎕fw data` write bytes,
   `path ⎕fa data` append bytes, `⎕fl path` read text lines,
   `path ⎕fwl lines` write text lines, `⎕fdel path`, `old ⎕fren new`;
-  `⎕0` is the raw gk `0:` verb (lines, CSV/fixed-width schema read, dict CSV
+  `⎕0` is the raw core gk `0:` verb (lines, CSV/fixed-width schema read, dict CSV
   write).
 - Shell / HTTP / WebSocket via shell + curl: `⎕sh cmd`,
   `⎕curl args`, `⎕http url` (GET), `url ⎕http body` (POST JSON),

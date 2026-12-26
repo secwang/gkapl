@@ -37,4 +37,4 @@ z←check ⎕gk '`abc`def'
 z←check ⎕gk '.()'
 z←check ⎕gk 'd:.();d[`a]:1 2;d[`b]:3 4;d'
 
-'PASS serialization roundtrip'
+⎕← 'PASS serialization roundtrip'

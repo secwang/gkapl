@@ -186,7 +186,7 @@ fmt:{[x] 5:x}
 / left / right
 
 / display
-disp:{[x] "" 0: (5:x),"\n"; nul}
+disp:{[x] "" 0: (fmtval x),"\n"; nul}
 circ2v:{[x;y] ew[circat;x;y]}
 roll1:{[x] $[isat x; $[x=0; (1?0)@0; sIO+((1?x)@0)]; nyi x]}
 roll2:{[x;y] $[(isat x)&(isat y); sIO+(x?-y); nyi2[x;y]]}

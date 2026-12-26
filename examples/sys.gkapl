@@ -6,8 +6,8 @@ z←⎕loadlib 'sys'
 p←'/tmp/gkapl_sys_demo.txt'
 p ⎕fw 'hello world'
 p ⎕fa '!'
-⎕fr p
-⎕fl p
+⎕← ⎕fr p
+⎕← ⎕fl p
 ⎕fdel p
 
 ⍝ --- shell / curl / HTTP / WebSocket --------------------------
@@ -18,16 +18,16 @@ p ⎕fa '!'
 ⍝ 'ws://127.0.0.1:8765' ⎕ws 'hello'   ⍝ curl 8.11+ for ws://
 
 ⍝ --- JSON / CSV -----------------------------------------------
-0 ⎕json (⎕json '{"a":1,"b":[2,3]}')
-⎕csv 'a,"b,c",d'
-',' ⎕csv (⎕csv 'a,"b,c",d')
+⎕← 0 ⎕json (⎕json '{"a":1,"b":[2,3]}')
+⎕← ⎕csv 'a,"b,c",d'
+⎕← ',' ⎕csv (⎕csv 'a,"b,c",d')
 
 ⍝ --- crypto ---------------------------------------------------
-⎕md5 'abc'
-⎕sha2 'abc'
+⎕← ⎕md5 'abc'
+⎕← ⎕sha2 'abc'
 
 ⍝ --- Hyperliquid L1 action signing (EIP-712 + secp256k1) -----
 ⍝ JSON fields: action, privateKey, vaultAddress, nonce,
 ⍝ expiresAfter, isMainnet.  Returns r/s/v JSON plus debug hashes.
 hlin←'{"action":{"type":"cancel","cancels":[{"a":0,"o":12345}]},"privateKey":"0x4c0883a69102937d6231471b5dbb6204fe5129617082792ae468d01a3f362318","vaultAddress":null,"nonce":1700000000000,"expiresAfter":null,"isMainnet":true}'
-⎕sign hlin
+⎕← ⎕sign hlin

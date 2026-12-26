@@ -337,12 +337,12 @@ z←'askbook' gdb_set t
 t←gdb_get 'bidbook'
 t←t gdb_ins (201 100 3 1 1 99.0 40)
 z←'bidbook' gdb_set t
-'ask top: ',⍕3 TopRow offer
-'bid top: ',⍕3 TopRow bid
+⎕← 'ask top: ',⍕3 TopRow offer
+⎕← 'bid top: ',⍕3 TopRow bid
 z←MatchOrder (301 103 3 1 1 100.0 20)
-'ask qty after match: ',⍕(gdb_get 'askbook')['qty']
-'trade qty/price: ',⍕((gdb_get 'tradebook')['qty']),((gdb_get 'tradebook')['tradedprice'])
-'rejected orders: ',⍕≢(gdb_get 'rejectedbook')['oid']
+⎕← 'ask qty after match: ',⍕(gdb_get 'askbook')['qty']
+⎕← 'trade qty/price: ',⍕((gdb_get 'tradebook')['qty']),((gdb_get 'tradebook')['tradedprice'])
+⎕← 'rejected orders: ',⍕≢(gdb_get 'rejectedbook')['oid']
 
 ⍝ ---- reading the attached examples/dummydata.csv with ⎕csv ----
 SymCode←{
@@ -381,9 +381,9 @@ ReplayCsv←{
 ⍝ ---- CSV replay demo ---------------------------------------------
 z←InitBooks ⍬
 z←ReplayCsv 200
-'csv rows parsed: ',⍕≢(⎕csv ⎕fl 'examples/dummydata.csv')
-'csv replayed 200 orders'
-'csv trades: ',⍕≢(gdb_get 'tradebook')['tid']
-'csv rejects: ',⍕≢(gdb_get 'rejectedbook')['oid']
-'csv bid rows: ',⍕≢(gdb_get 'bidbook')['oid']
-'csv ask rows: ',⍕≢(gdb_get 'askbook')['oid']
+⎕← 'csv rows parsed: ',⍕≢(⎕csv ⎕fl 'examples/dummydata.csv')
+⎕← 'csv replayed 200 orders'
+⎕← 'csv trades: ',⍕≢(gdb_get 'tradebook')['tid']
+⎕← 'csv rejects: ',⍕≢(gdb_get 'rejectedbook')['oid']
+⎕← 'csv bid rows: ',⍕≢(gdb_get 'bidbook')['oid']
+⎕← 'csv ask rows: ',⍕≢(gdb_get 'askbook')['oid']

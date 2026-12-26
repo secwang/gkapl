@@ -179,4 +179,4 @@ z←assert (TradeCount ⍬)=0
 z←assert (RejectCount ⍬)=0
 z←assert (('bidbook' CountBook 'oid')=107)
 z←assert (('askbook' CountBook 'oid')=93)
-'PASS hkex matching engine'
+⎕← 'PASS hkex matching engine'

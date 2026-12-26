@@ -1,5 +1,6 @@
 / gkapl pure-k crypto helpers: keccak-256, big-int, secp256k1, hmac-sha256,
 / eip-712 / hyperliquid signing. lives in its own crypto namespace.
+cvec::{[x] $[((4:x)=3); ,x; x]}
 
 / keccak-f[1600] constants and tables (64-bit lanes stored as 32-bit lo/hi)
 kkm::4294967295j
@@ -17,7 +18,6 @@ kkf::{[lo;hi] r:0; while[r<24; cl:5#0j; ch:5#0j; x:0; while[x<5; al:0j; ah:0j; y
 / keccak-256 on a byte vector (ints 0..255) -> 32-byte vector
 kkhashbytes::{[bs] b0:0j+bs; n:#b0; rem:(n+1)-136*((n+1) div 136); z:$[rem=0; 0; 136-rem]; m:b0,1j,(z#0j); last:(n+1+z)-1; m[last]:(m@last) xor 128j; lo:25#0j; hi:25#0j; blk:0; nb:(#m) div 136; while[blk<nb; lane:0; while[lane<17; p:(blk*136)+(8*lane); b0i:m@p; b1i:m@(p+1); b2i:m@(p+2); b3i:m@(p+3); b4i:m@(p+4); b5i:m@(p+5); b6i:m@(p+6); b7i:m@(p+7); lv:(b0i or (b1i shift 8) or (b2i shift 16) or (b3i shift 24)); hv:(b4i or (b5i shift 8) or (b6i shift 16) or (b7i shift 24)); lo[lane]:lo[lane] xor lv; hi[lane]:hi[lane] xor hv; lane+:1]; st:kkf[lo;hi]; lo:st@0; hi:st@1; blk+:1]; out:32#0j; lane:0; while[lane<4; lv:lo@lane; hv:hi@lane; p:8*lane; out[p]:lv and 255; out[p+1]:(lv shift -8) and 255; out[p+2]:(lv shift -16) and 255; out[p+3]:(lv shift -24) and 255; out[p+4]:hv and 255; out[p+5]:(hv shift -8) and 255; out[p+6]:(hv shift -16) and 255; out[p+7]:(hv shift -24) and 255; lane+:1]; out}
 
-cvec::{[x] $[((4:x)=3); ,x; x]}
 bmap::ci !256
 kkhex::{[bs] hb[bmap[0j+bs]]}
 kkunhex::{[s] tx:cvec s; if[((#tx)>1); if[(tx@0)="0"; if[(tx@1)="x"; tx:2_tx]; if[(tx@1)="X"; tx:2_tx]]]; ic[bh[tx]]}

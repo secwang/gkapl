@@ -17,11 +17,11 @@ if[gkskip=0;
   . "\\l ",(stddir,"/tab.k")
   . "\\l ",(stddir,"/lex.k")
   . "\\l ",(stddir,"/prim.k")
+  . "\\l ",(stddir,"/gk.k")
   . "\\l ",(stddir,"/ops.k")
   . "\\l ",(stddir,"/comp.k")
   . "\\l ",(stddir,"/run.k")
   . "\\l ",(stddir,"/ws.k")
-  cvec:{[x] $[((4:x)=3); ,x; x]}
   ljoin:{[r] n:#r; o:""; i:0; while[i<n; if[i>0; o:o,"\n"]; o:o,r@i; i+:1]; o}
   gkcur:""
   gkisabs:{[p] ((#p)>0)&((((ic p)@0)=47))}

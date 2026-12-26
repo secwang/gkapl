@@ -20,6 +20,7 @@ write tests for the language, or use APL's array notation for computation.
   `GKPATH` are not required; set `GKAPL_QUIET=1` when piping stdin directly
   to `gk -q gkapl.k` to suppress APL prompts).
 - Language reference: `docs/SPEC.md`.
+- Project layout / `.k` vs `.gkapl` conventions: `docs/CONVENTIONS.md`.
 - Settings / precision / gk basics: `docs/SETTINGS.md`.
 - Benchmarks: `docs/BENCHMARK.md`.
 - Tests: `./t/run_tests` (loads `t/cases.k`, `t/cases_tacit.k`,
@@ -30,9 +31,10 @@ write tests for the language, or use APL's array notation for computation.
   (58 cases; loads `'all'`).  Example tests: `./examples/exampletests` runs
   lib + example tests (SQL, gkapldb, public web endpoints, HKEX).
 - **Standard library `std/` loads by default; optional modules live in `lib/`.**
-  `load.k` loads the kernel (`std/tab.k`, `lex.k`, `prim.k`, `ops.k`,
+  `load.k` loads the kernel (`std/tab.k`, `lex.k`, `prim.k`, `gk.k`, `ops.k`,
   `comp.k`, `run.k`, `ws.k`), script engine (`std/script.k` with
   `runfile`/`⎕runfile`) and standard utilities (`std/utils.gkapl`: `assert`).
+  See `docs/CONVENTIONS.md` for where `.k` and `.gkapl` are used.
   Load optional modules explicitly with `⎕loadlib 'sys'`, `'gkapldb'`,
   `'sql'`, `'dfns'` (includes display.gkapl), `'re'`, `'builtins'`,
   `'crypto'`, `'lib'` (all optional modules) or `'all'` (same; std already
@@ -123,15 +125,13 @@ Important details for agents:
 - **Numeric array operands to `⍤` can be ambiguous** (`f⍤0 1 2` lexes the
   digits as one rank vector).  Prefer variables or parentheses:
   `r←0 ⋄ f⍤r y`, or `(f⍤0) (1 2 3)`.
-- **System exposure (`lib/sys.k`, load with `⎕loadlib 'sys'`):** lowercase
-  quad system functions wrap gk facilities; quad names are resolved
-  case-insensitively:
-  `⎕fr`/`path ⎕fw`/`path ⎕fa`/`⎕fl`/`path ⎕fwl`/`⎕fdel`/`⎕fren`/`⎕0`
-  (files), `⎕sh`/`⎕curl`/`⎕http`/`⎕ws`/`⎕sleep`,
-  `⎕json`/`⎕csv` (text or line list), `⎕timer`/`⎕timeroff`, `⎕ipc`, `⎕keccak`/`⎕md5`/`⎕sha1`/`⎕sha2`,
-  `⎕enc`/`⎕dec`, and `⎕sign` (pure-K Hyperliquid EIP-712/secp256k1 signing). All gk
-  reserved builtins are also exposed as `⎕<name>` via `lib/builtins.k`, with raw
-  colon verbs `⎕0`..`⎕8` and `⎕gk` for arbitrary gk expressions.
+- **System exposure:** core bridges `⎕0`..`⎕6`, `⎕8`, `⎕gk` live in
+  `std/gk.k` (always loaded).  Optional `lib/sys.k` (load with
+  `⎕loadlib 'sys'`) adds lowercase system functions: `⎕fr`/`path ⎕fw`/`path ⎕fa`/`⎕fl`/`path ⎕fwl`/`⎕fdel`/`⎕fren` (files), `⎕sh`/`⎕curl`/`⎕http`/`⎕ws`/`⎕sleep`,
+  `⎕json`/`⎕csv` (text or line list), `⎕timer`/`⎕timeroff`, `⎕ipc`,
+  `⎕keccak`/`⎕md5`/`⎕sha1`/`⎕sha2`, `⎕enc`/`⎕dec`, `⎕w`, and `⎕sign`
+  (pure-K Hyperliquid EIP-712/secp256k1 signing).  `lib/builtins.k` exposes every gk
+  reserved builtin as `⎕<name>` (also loaded by `⎕loadlib 'sys'`).
   `⎕service ⍬` returns a script to gk's REPL poll loop so timer and IPC
   server callbacks fire; keep stdin open for service scripts.  Client calls
   look like `h←'c' ⎕ipc ('127.0.0.1' 5612)` then
