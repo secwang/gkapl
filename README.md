@@ -91,7 +91,7 @@ cd gkapl
 ./bin/gkapl                  # interactive APL REPL
 ./bin/gkapl script.gkapl     # run an APL file
 printf '2 3⍴⍳6\n' | ./bin/gkapl   # pipe mode (auto-quiet, no prompts)
-./t/run_tests                # run core APL language tests (272 cases)
+./t/run_tests                # run core APL language tests (289 cases)
 ./lib/run_tests              # run optional lib module tests (58 cases)
 ```
 
@@ -172,10 +172,11 @@ Example scripts call `⎕loadlib` themselves when they use optional modules.
 
 - Prompt is six spaces (`␣␣␣␣␣␣`, where `␣` marks a space); a multi-line
   dfn continues with `␣␣␣␣␣␣..` until braces balance.
-- **Line editing**: interactive sessions (`bin/gkapl` with a TTY and no
-  script argument) automatically use `rlwrap` when it is installed, giving
-  arrow-key/history/cursor editing.  Without `rlwrap`, gkapl falls back to
-  raw input.  gk's own REPL is also raw-input based.
+- **Line editing**: set `GKAPL_RLWRAP=1` to run interactive sessions
+  (`bin/gkapl` with a TTY and no script argument) under `rlwrap` when it is
+  installed, giving arrow-key/history/cursor editing.  It is opt-in because
+  some Linux rlwrap builds add ~0.7 s to PTY startup.  Without it gkapl uses
+  raw input, like gk's own REPL.
 - **Blank lines are ignored** and do not exit.  **EOF (Ctrl-D)** exits; the
   loader treats consecutive empty reads as EOF (typing three empty lines in
   a row also exits).  `)OFF`, `)off` or `\\` quits.
@@ -382,7 +383,7 @@ t/run_tests        sh shim: core tests + shell checks
 t/run_tests.k      K test runner (whitespace-collapsing comparison)
 t/cases.k          core compatibility cases (156)
 t/cases_tacit.k    dfn + dop + tacit/train cases (60)
-t/cases_new.k      key/stencil/variant/power/trains/domino/branch/bug-regression cases (56)
+t/cases_new.k      key/stencil/variant/power/trains/domino/branch/jot/bug-regression cases (73)
 examples/exampletests creates/uses lib modules explicitly; see examples/.
 examples/gkapldb_cases.k  gkapldb core/APL API + time/typed-table/wj cases (22)
 examples/gkapldb_queries.k   KDB/q-style gkapldb functional query demo (K script)
@@ -480,14 +481,15 @@ and evaluates it in gk's `gkapl` namespace via dot-eval.  This gives:
 
 ## Status / known limitations
 
-Implemented and covered by the core K test suite (272 core cases):
+Implemented and covered by the core K test suite (289 core cases):
 
 - core arithmetic, comparisons, match/tally/depth, residue/log/power/circle,
   factorial/binomial, lcm/gcd, nand/nor, nub sieve (`≠`);
 - `⍴ ⍳ , ⍒ ⍋ ⌽ ⊖ ⍉ ↑ ↓ ⊂ ⊃ ∊ ⍷ ⍸ ⌷ ⍕ ⍎ ⊥ ⊤ ⍟ ⌹ ∪ ∩ ∼ ⊣ ⊢ ⎕←`;
 - operators `¨ / ⌿ \ ⍀ . ∘. ⍤ ⍣ ∘ ⍨ ⌸ ⌺ ⍠` including rank 0/1/general,
   dyadic rank, active axis for reduce/scan/reverse/rotate, inner/outer
-  products (vectors and rank-2 matrices), power with integer/function
+  products (vectors and rank-2 matrices), Jot `∘` compose/Beside and
+  left/right Bind (`2∘×`, `+∘1`), power with integer/function
   operands and inverses, Key grouping, Stencil moving windows, Variant
   options;
 - bracket indexing (scalar/vector/elided axes), indexed assignment, `⎕←`
@@ -539,7 +541,7 @@ Not implemented (some return `NYI` or `DOMAIN ERROR`):
 
 ```sh
 ./t/run_tests        # K runner plus shell checks (redirect, K-mode x, workspace, lib loading, embedding, renamed loader)
-# => passed 272/272
+# => passed 289/289
 # => PASS shell checks (redirect, K mode x, workspace, directives, )off, runfile, lib loading, GKAPLPATH, embedding, renamed loader, error location)
 ./lib/run_tests      # optional lib modules (loads 'all'): 58 cases
 ./examples/exampletests  # lib + SQL/gkapldb/HKEX/local web/serialization
@@ -553,9 +555,11 @@ Not implemented (some return `NYI` or `DOMAIN ERROR`):
   multiline dfns, `⋄`/`◊` separators, comments and default left arguments)
   and tacit
   train cases (2-train, 3-train, dyadic forks, atops, dfn+train pipelines).
-- `t/cases_new.k` (56): `⌸` key, `⌺` stencil, `⍠` variant, `⍣` function
-  operand/inverse, Agh-forks/inline trains, rectangular `⌹`, `→` branch,
-  runtime name-resolution and bug regressions (dfn locals, conformability
+- `t/cases_new.k` (73): `⌸` key, `⌺` stencil, `⍠` variant, `⍣` function
+  operand/inverse, Jot `∘` compose/Bind, Agh-forks/inline trains,
+  rectangular `⌹`, `→` branch, runtime name-resolution and bug regressions
+  (dfn locals, ragged display, overflow promotion, unclosed strings,
+  eager dfn syntax checks, local function recursion, conformability
   rank/length errors, axis bounds, rank-2 indexed assignment, scalar
   membership, factorial overflow, singular `⌹`, numeric `≡`).
 - `lib/cases.k` (58, run by `./lib/run_tests`): system exposure

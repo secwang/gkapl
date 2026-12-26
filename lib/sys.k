@@ -60,8 +60,8 @@ Qai::{[u]
   ns:scanints[jl r@1];
   ms:$[((#ns)>0); ns@0; 0j];
   0j,ms,ms,0j}
-statnum::{[fmt;fn] r:"" 8:(("stat -f '",fmt,"' ",shq[cvec fn]," 2>/dev/null")); bs:ic jl r@1; n:#bs; v:0j; i:0; while[i<n; b:bs@i; if[(b>47)&(b<58); v:(v*10)+b-48]; i+:1]; v}
-Qfrdci::({[x] fn:x; if[((4:x)=0)&((#x)=2); fn:x@0]; sz:statnum["%z";fn]; mt:statnum["%m";fn]; (sz;0j;mt*60j)};monoerr)
+statget::{[fn] q:shq[cvec fn]; r:"" 8:("stat -c '%s %Y' ",q," 2>/dev/null"); o:jl r@1; $[((#o)>0); o; jl (("" 8:("stat -f '%z %m' ",q," 2>/dev/null"))@1)]}
+Qfrdci::({[x] fn:x; if[((4:x)=0)&((#x)=2); fn:x@0]; ns:scanints statget fn; sz:$[((#ns)>0); ns@0; 0j]; mt:$[((#ns)>1); ns@1; 0j]; (sz;0j;mt*60j)};monoerr)
 
 / ---- JSON / CSV ----
 jsonfmt::{[i;x] . "\\j ",($i); jk x}

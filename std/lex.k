@@ -23,7 +23,7 @@ pnum:{[nb] $["J" in nb; '"COMPLEX"; $[("." in nb)|("e" in nb); fx nb; 0j$nb]]}
 idend:{[bs;i] n:#bs; j:i; go:1; while[(j<n)&go; b:bs@j; ascii:(alpb b)|(digb b); if[ascii; j+:1]; if[~ascii; if[b>127; dd:ud[bs;j]; if[(dd@0)=8710; j+:dd@1]; if[~((dd@0)=8710); go:0]]; if[b<128; go:0]]]; j}
 
 / string literal starting at quote i -> (tokens; next)
-lxs:{[bs;i] n:#bs; j:i+1; out:""; done:0; while[(j<n)&~done; b:bs@j; dbl:(b=39)&((j+1)<n)&((gbt[bs;j+1])=39); quo:(b=39)&~dbl; if[dbl; out:out,ci 39; j+:2]; if[quo; done:1; j+:1]; if[(~dbl)&(~quo); out:out,ci b; j+:1]]; ((,(`str;out));j)}
+lxs:{[bs;i] n:#bs; j:i+1; out:""; done:0; while[(j<n)&~done; b:bs@j; dbl:(b=39)&((j+1)<n)&((gbt[bs;j+1])=39); quo:(b=39)&~dbl; if[dbl; out:out,ci 39; j+:2]; if[quo; done:1; j+:1]; if[(~dbl)&(~quo); out:out,ci b; j+:1]]; if[~done; '"SYNTAX ERROR"]; ((,(`str;out));j)}
 
 / number starting at i -> (tokens; next)
 lxn:{[bs;i] n:#bs; nb:""; go:1; while[(i<n)&go; b:bs@i; isdig:digb b; isdot:(b=46); isexp:(b=69)|(b=101); ismin:(b=194)&((i+1)<n)&((gbt[bs;i+1])=175); isj:(b=74)|(b=106); if[isdig|isdot; nb:apc[nb;b]; i+:1]; if[isexp; nb:apc[nb;101]; i+:1]; if[ismin; nb:apc[nb;45]; i+:2]; if[isj; nb:apc[nb;74]; i+:1]; if[~(isdig|isdot|isexp|ismin|isj); go:0]]; ((,(`num;pnum nb;nb));i)}

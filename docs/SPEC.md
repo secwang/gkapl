@@ -282,7 +282,9 @@ Notes:
 
 - Numeric/simple arrays use gk recursion for most arithmetic; scalar
   extension and shape checks follow APL conformability (`RANK ERROR` for
-  rank mismatch, `LENGTH ERROR` for equal-rank shape mismatch).
+  rank mismatch, `LENGTH ERROR` for equal-rank shape mismatch).  i64
+  arithmetic promotes overflowing `+`, `-`, `×` results to f64 (large
+  integer literals outside the safe i64 range are parsed as f64 too).
 - `⌽ ⊖ ⌽[axis] a⌽[axis]` and `+/[axis]`, `+\[axis]` are axis-capable;
   an axis outside `0..rank-1` raises `AXIS ERROR`, as does an invalid
   transpose permutation.
@@ -314,7 +316,7 @@ Operators bind tighter than trains; operators may be chained (`+/¨`,
 | `∘.` | derived | Outer product: `∘.f` applied dyadically `x (∘.f) y` (atom pairs, result shape `(⍴x),⍴y`) |
 | `⍤` | dyadic | Rank: `f⍤r` (monadic cell rank `r`), dyadic `x f⍤r y` or `x f⍤rl rr y`; negative ranks count from the right; frames must agree (or one frame empty) |
 | `⍣` | dyadic | Power: integer `n` applies `f` `n` times (`n≥0`) or its inverse `|n|` times (`n<0`, for primitives and compound primitives with known inverses); a function operand `g` iterates `f` until `(f y) g y` is true; `x (f⍣g) y` binds `x` as left argument to `f` |
-| `∘` | dyadic | Compose (atop-like): `f∘g` monadic `f(g⍵)`; dyadic `x f (g y)` |
+| `∘` | dyadic | Jot: compose/Beside when both operands are functions (`f∘g`: monadic `f(g⍵)`, dyadic `x f (g y)`), or Bind when one operand is an array: left bind `A∘f` (monadic `A f ⍵`) and right bind `f∘B` (monadic `⍵ f B`); bind derived functions are monadic |
 | `⍨` | monadic | Commute: `f⍨` monadic `x f x`; dyadic `x f⍨ y` is `y f x` |
 | `⌸` | monadic | Key: `f⌸Y` applies `f` to each unique major cell of `Y` and the vector of matching indices (`≡ Y f⌸ ⍳≢Y`); dyadic `X f⌸Y` groups major cells of `Y` by unique keys in `X` and applies `f` to key and group; results are in first-occurrence order |
 | `⌺` | dyadic | Stencil: `(f⌺g)Y`; `g` gives window size(s) per axis and optional movement (scalar/vector size, or 2×r matrix of sizes and movements); windows are centered and padded with fill; `f` receives signed padding per axis and the window; monadic rank 1/2 |
@@ -541,8 +543,10 @@ with `file:line: ` so the failing APL source location is visible.
   default 7, max 17); see [`SETTINGS.md`](SETTINGS.md).  `⎕PP` is currently
   a placeholder variable and does not drive formatting.
 - Functions (when displayed) print as gk source/values.
-- Built-in box drawing for nested arrays is not implemented (nested arrays
-  print via gk's generic representation).  The optional utilities
+- Built-in box drawing for nested arrays is not implemented; ragged nested
+  arrays print one item per line (e.g. `(1 2)(3 4 5)` prints `1 2` then
+  `3 4 5`), while equal-shape nested items print via the normal row
+  formatter.  The optional utilities
   `display`, `displays`, and `displayr` in `lib/display.gkapl` (loaded by
   `⎕loadlib 'dfns'`) provide Unicode
   boxed views with type/axis markers; they return newline-separated UTF-8
@@ -592,6 +596,10 @@ mean←+/÷≢                 ⍝ tacit 3-train fork
 mean 1 2 3 4             ⍝ 2.5
 +/÷≢ 1 2 3               ⍝ inline leading train: 2
 2 (+-×) 3                ⍝ ¯1 (dyadic fork)
+double←2∘×               ⍝ Jot Bind: 2∘× is {2×⍵}
+double 5                 ⍝ 10
+(+∘1) 5                  ⍝ right Bind: 6
+(-∘-) 5                  ⍝ compose/Beside: 5
 {≢⍵}⌸'banana'            ⍝ Key counts: 1 3 2
 {⍵+1}⍣{⍺>10} 0           ⍝ Power function operand: 11
 ⎕loadlib 'sql'           ⍝ optional SQL front end
@@ -612,11 +620,13 @@ f 10                     ⍝ 55
   (prompt `k) `); `\` again returns to APL.  K mode evaluates K via `.`,
   printing `5:` results; a leading simple `name:...` is rewritten to
   `name::...` so variables are global.
-- `)OFF`, `)off`, `\\` quit.  Interactive terminals with `rlwrap`
-  installed run under `rlwrap` automatically; without it, input is raw.
+- `)OFF`, `)off`, `\\` quit.  Input is raw by default; set
+  `GKAPL_RLWRAP=1` to run interactive sessions under `rlwrap` when
+  installed (choosing raw input avoids a ~0.7 s rlwrap PTY startup delay on
+  some Linux systems).
 - `bin/gkapl` is a `/bin/sh` shim that sets `GKPATH`, sets a quiet flag for
-  piped stdin, wraps interactive sessions with `rlwrap` when available, and
-  execs `gk -q gkapl.k -- "$@"`.
+  piped stdin, optionally wraps interactive sessions with `rlwrap` when
+  `GKAPL_RLWRAP=1`, and execs `gk -q gkapl.k -- "$@"`.
 
 ### Workspace commands
 

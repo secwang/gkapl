@@ -73,11 +73,13 @@ the same gk process (including the gkapl helper runtime).
 | `GKPATH` | gk, `bin/gkapl`, `t/run_tests` | colon-separated load path for gk `\l` packages; optional for gkapl itself (its loader resolves its own directory, so the project directory can have any name) |
 | `GKAPLPATH` | `load.k` | colon-separated extra directories searched by `⎕loadlib` / `gkapl.loadlib` after current script dir, CWD and `lib/` |
 | `GKAPL_QUIET` | `gkapl.k` | if set, suppresses the REPL prompts (the `bin/gkapl` shim sets it automatically when piped stdin is not a terminal) |
+| `GKAPL_RLWRAP` | `bin/gkapl` | set to `1` to run interactive terminals under `rlwrap` line editing when installed; empty/other values use raw gk input |
 | `PATH` | shell | where `gkapl` / `gk` are found; install with `ln -sf .../bin/gkapl ~/bin/gkapl` |
 
 The `bin/gkapl` launcher is only a `/bin/sh` shim: it resolves symlinks,
 locates gk, sets `GKPATH` to the project's parent directory (for convenience
-with other gk packages), sets `GKAPL_QUIET` for piped input, and runs
+with other gk packages), sets `GKAPL_QUIET` for piped input, wraps
+interactive sessions with `rlwrap` only when `GKAPL_RLWRAP=1`, and runs
 `gk -q gkapl.k -- "$@"`.
 
 Equivalent direct invocation without the shim (from the project root; no

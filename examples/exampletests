@@ -81,4 +81,34 @@ fi
 printf '%s\n' "$OUT" | grep -q 'PASS serialization roundtrip'
 if printf '%s\n' "$OUT" | grep -Eq 'ERROR|assertion failure'; then exit 1; fi
 
+echo "== demo output checks =="
+if OUT=$(bin/gkapl "$ROOT/examples/gkapldb.gkapl" 2>&1); then
+  :
+else
+  ST=$?
+  printf '%s\n' "$OUT"
+  echo "gkapldb demo failed (status $ST)" >&2
+  exit 1
+fi
+if ! printf '%s\n' "$OUT" | grep -qx 'typed day: 2026-12-26'; then
+  echo "gkapldb demo wrong typed day: $OUT" >&2
+  exit 1
+fi
+if ! printf '%s\n' "$OUT" | grep -qx 'typed ts: 2026-12-26T12:34:56.789123456'; then
+  echo "gkapldb demo wrong typed ts: $OUT" >&2
+  exit 1
+fi
+if OUT=$(bin/gkapl "$ROOT/examples/aplutils.gkapl" 2>&1); then
+  :
+else
+  ST=$?
+  printf '%s\n' "$OUT"
+  echo "aplutils demo failed (status $ST)" >&2
+  exit 1
+fi
+if ! printf '%s\n' "$OUT" | grep -qx 'a ' || ! printf '%s\n' "$OUT" | grep -qx 'b ' || ! printf '%s\n' "$OUT" | grep -qx 'cd'; then
+  echo "aplutils Parse padding wrong: $OUT" >&2
+  exit 1
+fi
+
 echo "PASS all example tests"

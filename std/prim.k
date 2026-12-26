@@ -93,9 +93,15 @@ factv:{[x] mo[fact;x]}
 resv:{[x;y] ew[resat;x;y]}
 mx:{[x;y] ew[{x|y};x;y]}
 mn:{[x;y] ew[{x&y};x;y]}
-add2:{[x;y] ew[{x+y};x;y]}
-sub2:{[x;y] ew[{x-y};x;y]}
-mul2:{[x;y] ew[{x*y};x;y]}
+isint:{[t] (t=1)|(t=8)}
+ibound:4611686018427387903j
+mbound:3037000499j
+sadd:{[x;y] tx:4:x; ty:4:y; $[((isint tx)&isint ty); $[(~((abs x)>ibound))&(~((abs y)>ibound)); x+y; (0.0+x)+(0.0+y)]; x+y]}
+ssub:{[x;y] tx:4:x; ty:4:y; $[((isint tx)&isint ty); $[(~((abs x)>ibound))&(~((abs y)>ibound)); x-y; (0.0+x)-(0.0+y)]; x-y]}
+smul:{[x;y] tx:4:x; ty:4:y; $[((isint tx)&isint ty); $[(~((abs x)>mbound))&(~((abs y)>mbound)); x*y; (0.0+x)*(0.0+y)]; x*y]}
+add2:{[x;y] ew[sadd;x;y]}
+sub2:{[x;y] ew[ssub;x;y]}
+mul2:{[x;y] ew[smul;x;y]}
 div2:{[x;y] ew[{x%y};x;y]}
 le:{[x;y] ew[{(x<y)|(x=y)};x;y]}
 ge:{[x;y] ew[{(x>y)|(x=y)};x;y]}

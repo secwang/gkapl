@@ -23,7 +23,7 @@ write tests for the language, or use APL's array notation for computation.
 - Settings / precision / gk basics: `docs/SETTINGS.md`.
 - Benchmarks: `docs/BENCHMARK.md`.
 - Tests: `./t/run_tests` (loads `t/cases.k`, `t/cases_tacit.k`,
-  `t/cases_new.k`; 272 core cases, plus shell checks for redirect, K-mode
+  `t/cases_new.k`; 289 core cases, plus shell checks for redirect, K-mode
   `x`, workspace save/load, optional lib loading/`GKAPLPATH`, embedding and
   reload, and renamed-directory loading).  Companion gk skill:
   `skills/gk/SKILL.md`.  Optional lib tests: `./lib/run_tests`
@@ -100,8 +100,9 @@ Important details for agents:
   `5:`), and simple leading assignments (`a:...`) are made global.  Use this
   when you need a gk builtin or missing feature, or to inspect `gkapl.V...`
   APL globals from K.
-- Interactive `bin/gkapl` uses `rlwrap` for line editing when available;
-  blank lines are ignored; EOF/Ctrl-D or `)OFF`/`\\`
+- Interactive `bin/gkapl` supports `rlwrap` line editing when
+  `GKAPL_RLWRAP=1` is set (opt-in to avoid slow rlwrap PTY startup on some
+  Linux systems); blank lines are ignored; EOF/Ctrl-D or `)OFF`/`\\`
   exits.
 - **Display precision and gk settings:** in either mode, lines starting
   with `\p`, `\zc`, or `\j` are passed to gk.  `\p n` sets numeric print
@@ -214,6 +215,10 @@ x[0]  x[0 2]  x[2]←99        ⍝ indexing, indexed assignment (origin 0; no �
 mean←+/÷≢                    ⍝ tacit 3-train fork (atop/fork)
 mean 1 2 3 4                 ⍝ 2.5
 (+/÷≢) 1 2 3 4               ⍝ 2.5
+double←2∘×                   ⍝ Jot Bind: {2×⍵}
+double 5                     ⍝ 10
+(+∘1) 5                      ⍝ right Bind: 6
+(-∘-) 5                      ⍝ compose/Beside: 5
 {≢⍵}⌸'banana'                ⍝ Key: 1 3 2
 display 'ABC'                ⍝ Boxed display (after ⎕loadlib 'dfns')
 '[0-9]+' ⎕re '12345'          ⍝ Regex full-string match: 1 (after ⎕loadlib 're')

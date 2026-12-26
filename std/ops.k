@@ -92,6 +92,8 @@ opcomm:{[f] mf:{[x] ap2[f;x;x]}; df:{[x;y] ap2[f;y;x]}; (mf;df)}
 / ---- composition ----
 opcomposeraw:{[f;g] mf:{[x] ap1[f; ap1[g;x]]}; df:{[x;y] ap2[f;x; ap1[g;y]]}; (mf;df)}
 opcompose:{[f;g] r:opcomposeraw[f;g]; iff:invtry f; ig:invtry g; if[(~nul~iff)&(~nul~ig); invadd[r;opcomposeraw[ig;iff]]]; r}
+opbindl:{[f;a] mf:{[x] ap2[f;a;x]}; df:{[x;y] '"VALENCE ERROR"}; (mf;df)}
+opbindr:{[f;b] mf:{[x] ap2[f;x;b]}; df:{[x;y] '"VALENCE ERROR"}; (mf;df)}
 
 / ---- something left to implement: rank / power / key / stencil / variant / axis ----
 rc:{[r;x] rk:rnk x; $[(r<0); 0|(rk+r); $[(r>rk); rk; r]]}

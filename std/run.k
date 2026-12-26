@@ -10,7 +10,8 @@ fmtvec:{[x] r:""; if[((#x)>0); t:,/({[s] s," "})'$'x; t:(-1)_t; t:ssr[t;" -";" Â
 fmtrow:{[r] $[((4:r)=-3); r; $[((#^r)=0); fmtsc r; fmtvec r]]}
 fmtr:{[x] joins["\n"; fmtrow' x]}
 fmtall:{[x] sh:^x; r:#sh; w:sh@(r-1); f:fl x; n:#f; nr:n div w; l:kv(nr#0); i:0; while[i<nr; l[i]:fmtvec[f@((i*w)+!w)]; i+:1]; joins["\n"; l]}
-fmtval:{[x] t:4:x; $[(t=6); ""; (t=7); 5:x; (t=5); jk dstrip x; (t=3); ,x; (t=-3); x; (t=-4); 5:x; (((4:x)<0)|(t=1)|(t=2)|(t=8)|(t=9)); $[((#^x)=0); fmtatom x; fmtvec x]; (((4:x)=0)&((#^x)=2)); fmtr x; fmtall x]}
+fmtitems:{[x] joins["\n"; fmtval' x]}
+fmtval:{[x] t:4:x; $[(t=6); ""; (t=7); 5:x; (t=5); jk dstrip x; (t=3); ,x; (t=-3); x; (t=-4); 5:x; (((4:x)<0)|(t=1)|(t=2)|(t=8)|(t=9)); $[((#^x)=0); fmtatom x; fmtvec x]; ((t=0)&(~((#fl x)=(*/^x)))); fmtitems x; (((4:x)=0)&((#^x)=2)); fmtr x; fmtall x]}
 run:{[s] send runstr s}
 runbad:0
 erloc:""

@@ -28,7 +28,7 @@ r←⎕gk '.k.gkapldb.set[`gte; .k.gkapldb.mkty[`s`day`tm`ts; `s`d`t`p; ((`a`b`c
 te←gdb_get 'gte'
 'typed meta: ',⍕gdb_meta te
 dd←te['day']
-'typed day: ',gdb_dfmt dd[1]
+'typed day: ',gdb_dfmt dd[0]
 tt←te['ts']
-'typed ts: ',gdb_tsfmt tt[1]
+'typed ts: ',gdb_tsfmt tt[0]
 r←gdb_rm 'gte'

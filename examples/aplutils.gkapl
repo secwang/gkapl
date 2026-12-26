@@ -100,7 +100,7 @@ Parse←{
   lens←1+ends-starts
   w←⌈/lens
   j←⍳w
-  valid←lens∘.≥j
+  valid←lens∘.>j
   idx←starts∘.+j
   idx←(idx×valid)+(1-valid)
   flat←(,v)[,idx]
