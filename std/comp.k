@@ -259,6 +259,9 @@ dfnbuild:{[id]
 dfncallm:{[id;x] zzv:dfnbuild[id]; (zzv@0)[x]}
 dfncalld:{[id;x;y] zzv:dfnbuild[id]; (zzv@1)[x;y]}
 dfndopcall:{[id;f;g] zzv:dfnbuild[id]; (zzv@1)[f;g]}
+/ Every dfn compilation pushes a top=0 scope frame, so assignments inside a dfn
+/ emit local `:` (never global `::`). Recursive calls therefore cannot overwrite
+/ a caller's local when gk evaluates right-hand operands/arguments first.
 pdfnstart:{[inner;ctx;op] scopush[0]; dfl::dfl+1; r:@[{pdfncore[inner;ctx;op]};0;:]; dfl::dfl-1; scopop[]; $[((r@0)=1); ' (r@1); r@1]}
 pdfncore:{[inner;ctx;op] $[op=1; pdfndop[inner;ctx]; $[(scanhas[inner;`alphaop])|(scanhas[inner;`omegaop]); pdfndop[inner;ctx]; pdfndplain[inner;ctx]]]}
 

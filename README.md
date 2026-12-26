@@ -92,7 +92,7 @@ cd gkapl
 ./bin/gkapl                  # interactive APL REPL
 ./bin/gkapl script.gkapl     # run an APL file
 printf '2 3⍴⍳6\n' | ./bin/gkapl   # pipe mode (auto-quiet, no prompts)
-./t/run_tests                # run core APL language tests (309 cases)
+./t/run_tests                # run core APL language tests (312 cases)
 ./t/run_lib_tests            # run optional package tests (58 cases)
 ```
 
@@ -391,7 +391,7 @@ t/run_tests        sh shim: core tests + shell checks
 t/run_tests.k      K test runner (whitespace-collapsing comparison)
 t/cases.k          core compatibility cases (156)
 t/cases_tacit.k    dfn + dop + tacit/train cases (60)
-t/cases_new.k      key/stencil/variant/power/trains/domino/branch/jot/bug-regression cases (93)
+t/cases_new.k      key/stencil/variant/power/trains/domino/branch/jot/bug-regression cases (96)
 t/cases_lib.k      optional package test cases (58)
 t/run_lib_tests    optional package test runner (sh)
 t/run_lib_tests.k  K runner for t/cases_lib.k
@@ -492,7 +492,7 @@ and evaluates it in gk's `gkapl` namespace via dot-eval.  This gives:
 
 ## Status / known limitations
 
-Implemented and covered by the core K test suite (309 core cases):
+Implemented and covered by the core K test suite (312 core cases):
 
 - core arithmetic, comparisons, match/tally/depth, residue/log/power/circle,
   factorial/binomial, lcm/gcd, nand/nor, nub sieve (`≠`);
@@ -550,7 +550,7 @@ Not implemented (some return `NYI` or `DOMAIN ERROR`):
 
 ```sh
 ./t/run_tests        # K runner plus shell checks (redirect, K-mode x, workspace, lib loading, embedding, renamed loader)
-# => passed 309/309
+# => passed 312/312
 # => PASS shell checks (redirect, K mode x, workspace, directives, )off, runfile, recursion, lib loading, package folders, GKAPLPATH, FRDCI mtime, quad W, embedding, renamed loader, error location)
 ./t/run_lib_tests    # optional packages (loads 'all'): 58 cases
 ./examples/k/exampletests  # lib + SQL/gkapldb/HKEX/public web/serialization
@@ -564,7 +564,7 @@ Not implemented (some return `NYI` or `DOMAIN ERROR`):
   multiline dfns, `⋄`/`◊` separators, comments and default left arguments)
   and tacit
   train cases (2-train, 3-train, dyadic forks, atops, dfn+train pipelines).
-- `t/cases_new.k` (93): `⌸` key, `⌺` stencil, `⍠` variant, `⍣` function
+- `t/cases_new.k` (96): `⌸` key, `⌺` stencil, `⍠` variant, `⍣` function
   operand/inverse, Jot `∘` compose/Bind, Agh-forks/inline trains,
   rectangular `⌹`, `→` branch, runtime name-resolution and bug regressions
   (dfn locals, ragged display, checked i64 overflow and exact boundary
