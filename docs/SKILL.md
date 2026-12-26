@@ -144,7 +144,8 @@ Important details for agents:
   `⎕loadlib 'gkapldb'`):** tables are gk dictionaries of column vectors;
   code lives in namespace `.k.gkapldb` with `snake_case` APL wrappers
   `gdb_*`: `gdb_get`/`gdb_set`/
-  `gdb_rm`/`gdb_tabs`, functional queries `gdb_sel`/`gdb_exec` (expressions
+  `gdb_rm`/`gdb_tabs`, table constructors `gdb_mk`/`gdb_mkty`/`gdb_empty`,
+  functional queries `gdb_sel`/`gdb_exec` (expressions
   are dfns over the table, indexed with `⍵['col']`), `gdb_upd`/`gdb_dlt`/
   `gdb_ins`, joins `gdb_lj`/`gdb_ij`/`gdb_rj`/`gdb_aj`, `gdb_xasc`/
   `gdb_xdesc`/`gdb_xcols`, `gdb_meta`, `gdb_fby`, window join `gdb_wj`/`wj`,

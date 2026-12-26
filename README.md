@@ -232,11 +232,15 @@ vectors.  The database module is split into its own namespace and APL layer:
 - `lib/gkapldb.gkapl` — APL-facing `snake_case` wrappers (loaded by the
   `gkapldb` module):
   `gdb_tabs`, `gdb_get`, `gdb_set`, `gdb_rm`, `gdb_save`, `gdb_load`,
+  `gdb_mk`/`gdb_mkty`/`gdb_empty` (APL table constructors),
   `gdb_part`, `gdb_sel`, `gdb_exec`, `gdb_upd`, `gdb_dlt`, `gdb_ins`,
   `gdb_lj`/`gdb_ij`/`gdb_rj`/`gdb_aj`, `gdb_xasc`/`gdb_xdesc`/`gdb_xcols`,
   `gdb_meta`, `gdb_fby`, and the `gdb_where` predicate operator.
 
 ```apl
+⍝ build a typed table: (columns types values)
+g1←gdb_mkty (('s' 'city' 'qty' 'day') 'ssid' ((⊂¨'abcd') ('london' 'paris' 'london' 'paris') (10 20 30 40) ('2026-12-26' '2025-01-15' '2026-12-26' '2025-06-01')))
+z←'g1' gdb_set g1
 t←gdb_get 'g1'
 u←{⍵['qty']>15} gdb_where t
 (t gdb_xdesc 'qty')['s']
@@ -409,7 +413,7 @@ examples/dummydata.csv       HKEX dummy order-flow CSV used by matching example/
 examples/sql_cases.k         SQL example cases
 examples/exampletests        runs all example tests (lib/SQL/gkapldb/HKEX/web/serialization)
 examples/exampletests.k      K runner for the SQL/gkapldb example cases
-examples/cloc.gkapl          count lines in project .k and .gkapl files
+examples/cloc.gkapl          cloc-style summary of project .k and .gkapl files
 docs/SPEC.md       language specification / reference
 docs/GK.md         gk runtime notes and quirks relevant to gkapl
 docs/SKILL.md      agent-first usage skill

@@ -28,8 +28,7 @@ tabscmd←{
 }
 
 partcmd←{
-  z←'sp' 's' '/tmp/gkapl_ipcdb_part'
-  r←⎕sqlpart z
+  r←⎕sqlpart ('sp' 's' '/tmp/gkapl_ipcdb_part')
   'partitioned sp by s'
 }
 

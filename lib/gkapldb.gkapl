@@ -23,6 +23,11 @@ gdb_load←{
   'loadone' ⎕gdbdo (⍺ ⍵)
 }
 
+gdb_mk←{ 'mk' ⎕gdbdo ⍵ }
+
+gdb_mkty←{ 'mkty' ⎕gdbdo ⍵ }
+gdb_empty←{ 'emptyty' ⎕gdbdo ⍵ }
+
 gdb_part←{ 'part' ⎕gdbdo ⍵ }
 
 ⍝ ---- functional query / update / insert / joins ----

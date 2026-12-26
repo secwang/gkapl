@@ -424,7 +424,8 @@ encoding, and column names can be aliased when needed.
 
 - Registry / persistence: `tabs`/`gdb_tabs`, `get`/`gdb_get`, `set`/`gdb_set`,
   `dtab`/`gdb_rm`, `saveall`/`gdb_save`, `loadall`/`gdb_load`,
-  `part`/`gdb_part`.
+  `part`/`gdb_part`; table constructors `gdb_mk (cols vals)`,
+  `gdb_mkty (cols types vals)` and `gdb_empty (cols types)`.
 - Queries: `sel[t; where; by; agg]` (`gdb_sel`) and `exec` (`gdb_exec`).
   `where` is a predicate function over the table dictionary (or a boolean
   mask); `by` is a column name, column-name vector, or grouping function;

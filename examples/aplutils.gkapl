@@ -135,10 +135,9 @@ CSVParse←{
   ends←(p-1),((≢v)-1)
   lens←1+ends-starts
   {
-    cp_i←⍵
-    cp_s←starts[cp_i]
-    cp_l←lens[cp_i]
-    CSVdequote v[(cp_s)+⍳cp_l]
+    s←starts[⍵]
+    l←lens[⍵]
+    CSVdequote v[(s)+⍳l]
   }¨(⍳≢starts)
 }
 

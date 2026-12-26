@@ -3,7 +3,10 @@
 ⍝ Run from repository root: bin/gkapl examples/gkapldb.gkapl
 
 z←⎕loadlib 'gkapldb'
-r←⎕gk '.k.gkapldb.set[`g1; .k.gkapldb.mk[`s`city`qty`day; ((`a`b`c`d);(`london`paris`london`paris);(10j 20j 30j 40j);(.k.gkapldb.date["2026-12-26"]; .k.gkapldb.date["2025-01-15"]; .k.gkapldb.date["2026-12-26"]; .k.gkapldb.date["2025-06-01"]))]]'
+
+⍝ table built with the APL constructor: (columns types values)
+g1←gdb_mkty (('s' 'city' 'qty' 'day') 'ssid' ((⊂¨'abcd') ('london' 'paris' 'london' 'paris') (10 20 30 40) ('2026-12-26' '2025-01-15' '2026-12-26' '2025-06-01')))
+z←'g1' gdb_set g1
 t←gdb_get 'g1'
 
 'rows: ',⍕⍴t['qty']
@@ -17,18 +20,19 @@ d2←gdb_dfmt (1 gdb_addmonths gdb_date '2024-01-31')
 
 p←('qty' 5)
 'upd qty: ',⍕((t gdb_upd (⍬ p))['qty'])
-r←gdb_save '/tmp/gkapl_gdb_demo'
-r←gdb_rm 'g1'
-r←gdb_load '/tmp/gkapl_gdb_demo'
+z←gdb_save '/tmp/gkapl_gdb_demo'
+z←gdb_rm 'g1'
+z←gdb_load '/tmp/gkapl_gdb_demo'
 'loaded rows: ',⍕⍴(gdb_get 'g1')['qty']
-r←⎕sh 'rm -rf /tmp/gkapl_gdb_demo'
+z←⎕sh 'rm -rf /tmp/gkapl_gdb_demo'
 
 ⍝ typed table with native-like time columns (metadata hidden in display)
-r←⎕gk '.k.gkapldb.set[`gte; .k.gkapldb.mkty[`s`day`tm`ts; `s`d`t`p; ((`a`b`c);("2026-12-26";"2025-01-15";"2024-03-31");("12:34:56.789";"00:00:00";"23:59:59.999");("2026-12-26T12:34:56.789123456";"2025-01-15T00:00:00";"2024-03-31T01:02:03.4"))]]'
+gte←gdb_mkty (('s' 'day' 'tm' 'ts') 'sdtp' ((⊂¨'abc') ('2026-12-26' '2025-01-15' '2024-03-31') ('12:34:56.789' '00:00:00' '23:59:59.999') ('2026-12-26T12:34:56.789123456' '2025-01-15T00:00:00' '2024-03-31T01:02:03.4')))
+z←'gte' gdb_set gte
 te←gdb_get 'gte'
 'typed meta: ',⍕gdb_meta te
 dd←te['day']
 'typed day: ',gdb_dfmt dd[0]
 tt←te['ts']
 'typed ts: ',gdb_tsfmt tt[0]
-r←gdb_rm 'gte'
+z←gdb_rm 'gte'
