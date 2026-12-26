@@ -33,6 +33,8 @@ if[gkskip=0;
   ljoin:{[r] n:#r; o:""; i:0; while[i<n; if[i>0; o:o,"\n"]; o:o,r@i; i+:1]; o}
   gkcur:""
   gkcurf:""
+  gkfiles:()
+  runemitted:0
   gkisabs:{[p] ((#p)>0)&((((ic p)@0)=47))}
   gkdir:{[p] bs:ic p; n:#bs; l:-1; i:0; while[i<n; if[(bs@i)=47; l:i]; i+:1]; if[l<0; :"."]; if[l=0; :"/"]; ci bs@(!l)}
   gkbase:{[p] bs:ic p; n:#bs; l:-1; i:0; while[i<n; if[(bs@i)=47; l:i]; i+:1]; ci bs@((l+1)+!((n-1)-l))}
@@ -43,7 +45,7 @@ if[gkskip=0;
   gkwritepath:{[p] if[gkisabs p; :p]; if[~((gkcur~"")); :gkjoin[gkcur;p]]; p}
   gkenvdirs:{[] g:getenv "GKAPLPATH"; if[nul~g; :()]; bs:ic g; n:#bs; o:(); cur:""; i:0; while[i<n; b:bs@i; if[b=58; if[(#cur)>0; o:o,,cur; cur:""]]; if[~(b=58); cur:cur,ci b]; i+:1]; if[(#cur)>0; o:o,,cur]; o}
   gktrypkg:{[d;nm] p:gkjoin[d;(nm,"/",nm,".gkapl")]; if[gkexists p; if[~(p~gkcurf); :p]]; p:gkjoin[d;(nm,".gkapl")]; if[gkexists p; if[~(p~gkcurf); :p]]; ""}
-  gkfindpkg:{[nm] if[gksuffix[nm;".gkapl"]; p:$[gkisabs nm; nm; gkfindread nm]; if[~(p~""); if[gkexists p; if[~(p~gkcurf); :p]]]; :""]; if[~((gkcur~"")); q:gktrypkg[gkcur;nm]; if[~(q~""); :q]]; q:gktrypkg[".";nm]; if[~(q~""); :q]; q:gktrypkg[libdir;nm]; if[~(q~""); :q]; ed:gkenvdirs[]; i:0; while[i<#ed; q:gktrypkg[ed@i;nm]; if[~(q~""); :q]; i+:1]; ""}
+  gkfindpkg:{[nm] if[gkisabs nm; if[gksuffix[nm;".gkapl"]; if[gkexists nm; if[~(nm~gkcurf); :nm]]; :""]; b:gkbase nm; p:gkjoin[nm;(b,".gkapl")]; if[gkexists p; if[~(p~gkcurf); :p]]; p:nm,".gkapl"; if[gkexists p; if[~(p~gkcurf); :p]]; :""]; if[gksuffix[nm;".gkapl"]; p:gkfindread nm; if[~(p~""); if[gkexists p; if[~(p~gkcurf); :p]]]; :""]; if[~((gkcur~"")); q:gktrypkg[gkcur;nm]; if[~(q~""); :q]]; q:gktrypkg[".";nm]; if[~(q~""); :q]; q:gktrypkg[libdir;nm]; if[~(q~""); :q]; ed:gkenvdirs[]; i:0; while[i<#ed; q:gktrypkg[ed@i;nm]; if[~(q~""); :q]; i+:1]; ""}
   gkkpath:{[p] r:""; if[gksuffix[p;".gkapl"]; kp:((#p)-6)#p; kp:kp,".k"; if[gkexists kp; :kp]]; r}
   gkreadtext:{[p] ljoin[0:cvec p]}
   gkloadk:{[p] src:gkreadtext p; r:@[.;src;:]; if[(r@0)=1; ' ("load error: ",p,": ",r@1)]; 1}

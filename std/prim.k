@@ -17,6 +17,10 @@ gvbump:{[v] gz::gz+1; v}
 isfn:{[v] $[((4:v)=0); $[((#v)=2)|((#v)=4); (((4:(v@0))=7)&((4:(v@1))=7)); 0]; 0]}
 ap1:{[f;x] $[isfn f; (f@0)[x]; '"VALUE ERROR"]}
 ap2:{[f;x;y] $[isfn f; (f@1)[x;y]; '"VALUE ERROR"]}
+pstrand1:{[f;x] o:kv(2#0); o[0]:f; o[1]:x; o}
+pstrandv:{[f;xs] n:#xs; o:kv((n+1)#0); o[0]:f; i:0; while[i<n; o[i+1]:xs@i; i+:1]; o}
+papp1:{[f;x] $[isfn f; ap1[f;x]; pstrand1[f;x]]}
+pappn:{[f;xs] $[isfn f; ap1[f;xs]; pstrandv[f;xs]]}
 monoerr:{[x] '"VALENCE ERROR"}
 bmap:ci !256
 nopair:(monoerr;monoerr)
@@ -94,11 +98,15 @@ resv:{[x;y] ew[resat;x;y]}
 mx:{[x;y] ew[{x|y};x;y]}
 mn:{[x;y] ew[{x&y};x;y]}
 isint:{[t] (t=1)|(t=8)}
-ibound:4611686018427387903j
-mbound:3037000499j
-sadd:{[x;y] tx:4:x; ty:4:y; $[((isint tx)&isint ty); $[(~((abs x)>ibound))&(~((abs y)>ibound)); x+y; (0.0+x)+(0.0+y)]; x+y]}
-ssub:{[x;y] tx:4:x; ty:4:y; $[((isint tx)&isint ty); $[(~((abs x)>ibound))&(~((abs y)>ibound)); x-y; (0.0+x)-(0.0+y)]; x-y]}
-smul:{[x;y] tx:4:x; ty:4:y; $[((isint tx)&isint ty); $[(~((abs x)>mbound))&(~((abs y)>mbound)); x*y; (0.0+x)*(0.0+y)]; x*y]}
+isivec:{[x] t:4:x; (t=1)|(t=8)|(t=(-1))|(t=(-8))}
+jmax:9223372036854775807j
+jmin:-9223372036854775807j-1j
+jmin1:jmin+1j
+sneg:{[x] tx:4:x; if[~isint tx; :-x]; if[~(tx=8); x:x+0j]; if[x=jmin; '"DOMAIN ERROR"]; -x}
+sabs:{[x] tx:4:x; if[~isint tx; :abs x]; if[~(tx=8); x:x+0j]; if[x=jmin; '"DOMAIN ERROR"]; abs x}
+sadd:{[x;y] tx:4:x; ty:4:y; if[~((isint tx)&(isint ty)); :x+y]; if[~(tx=8); x:x+0j]; if[~(ty=8); y:y+0j]; if[y>0; if[x>(jmax-y); '"DOMAIN ERROR"]]; if[y<0; if[x<(jmin-y); '"DOMAIN ERROR"]]; x+y}
+ssub:{[x;y] tx:4:x; ty:4:y; if[~((isint tx)&(isint ty)); :x-y]; if[~(tx=8); x:x+0j]; if[~(ty=8); y:y+0j]; if[y<0; if[x>(jmax+y); '"DOMAIN ERROR"]]; if[y>0; if[x<(jmin+y); '"DOMAIN ERROR"]]; x-y}
+smul:{[x;y] tx:4:x; ty:4:y; if[~((isint tx)&(isint ty)); :x*y]; if[~(tx=8); x:x+0j]; if[~(ty=8); y:y+0j]; if[(x=0)|(y=0); :0j]; if[(x=1); :y]; if[(y=1); :x]; if[(x=jmin)|(y=jmin); '"DOMAIN ERROR"]; if[(x=(-1)); :0j-y]; if[(y=(-1)); :0j-x]; ax:abs x; ay:abs y; if[ax>(jmax div ay); '"DOMAIN ERROR"]; x*y}
 add2:{[x;y] ew[sadd;x;y]}
 sub2:{[x;y] ew[ssub;x;y]}
 mul2:{[x;y] ew[smul;x;y]}
@@ -233,12 +241,12 @@ index2:{[a;x] pick2[a;x]}
 lam2:{[x;y] $[((rnk x)<2)&((rnk y)<2); x,y; $[(((#^x)=2)&((#^y)=2)&((((^x)@1)=((^y)@1)))); x,y; nyi2[x;y]]]}
 / ---- pair table ----
 fplus:(fasn;add2)
-fminus:(-;sub2)
+fminus:(sneg;sub2)
 ftimes:(sgnv;mul2)
 fdivide:(%;div2)
 fceil:(apceil;mx)
 ffloor:(apfloor;mn)
-fabs:(abs;resv)
+fabs:(sabs;resv)
 fbinom:(factv;chov)
 fand:(monoerr;lcmv)
 for:(monoerr;gcdv)

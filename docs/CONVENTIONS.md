@@ -117,6 +117,8 @@ Rules for `.gkapl`:
 
 - `./t/run_tests` — core APL runtime cases (`t/cases*.k` fixtures).
 - `./t/lib/run_tests` — optional lib cases (`t/lib/cases.k` fixtures).
+- Test comparison normalizes horizontal whitespace but keeps newlines
+  significant, so multiline display or error output must match line breaks.
 - `./examples/k/exampletests` — example tests; K-driven SQL/gkapldb cases plus
   standalone `.gkapl` tests (`hkex_matching_cases.gkapl`, `web_cases.gkapl`)
   and example demos.

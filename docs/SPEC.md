@@ -284,9 +284,14 @@ Notes:
 
 - Numeric/simple arrays use gk recursion for most arithmetic; scalar
   extension and shape checks follow APL conformability (`RANK ERROR` for
-  rank mismatch, `LENGTH ERROR` for equal-rank shape mismatch).  i64
-  arithmetic promotes overflowing `+`, `-`, `×` results to f64 (large
-  integer literals outside the safe i64 range are parsed as f64 too).
+  rank mismatch, `LENGTH ERROR` for equal-rank shape mismatch).  Integer
+  literals cover the full signed 64-bit range
+  `¯9223372036854775808`..`9223372036854775807`; literals outside that
+  range raise `DOMAIN ERROR` (float literals use `.` or `e`).  Integer
+  `+`, `-`, `×` are exact within i64, including reduce/scan
+  (`+/`, `+\`, `×/`, `×\`), and raise `DOMAIN ERROR` on overflow instead
+  of promoting to f64.  The i64 boundary values (gk `0Ij`/`0Nj`/`-0Ij`
+  bit patterns) display as their decimal integers.
 - `⌽ ⊖ ⌽[axis] a⌽[axis]` and `+/[axis]`, `+\[axis]` are axis-capable;
   an axis outside `0..rank-1` raises `AXIS ERROR`, as does an invalid
   transpose permutation.
@@ -338,11 +343,10 @@ Operators bind tighter than trains; operators may be chained (`+/¨`,
   `std/sys.k`: `⎕TS` is the local timestamp as a 7-vector
   `(year month day hour minute second millisecond)`; `⎕AI` is account/session
   info `(0; elapsed_ms; elapsed_ms; 0)` used by `cmpx`; `⎕FRDCI file` (or
-  `(file;component)`) returns `(size; 0; timestamp×60)`.  Minimal gk-only
-  compatibility: `size` is `#6:file` and `timestamp` is gk's current clock
-  (`.z.t`, seconds since 2035) converted with `jd 19700101` to 60ths of a
-  second since the Unix epoch; actual file mtime is not queried (used by
-  `compidn`).
+  `(file;component)`) returns `(size; 0; mtime×60)`.  `size` is `#6:file`;
+  the timestamp is the file's actual modification time (`date -r file
+  +%s`, portable across macOS and GNU/Linux) in 60ths of a second since
+  the Unix epoch, used by `compidn`.
 - `⎕←` — traditional APL display using the APL formatter (same text as
   top-level results: integers without `j`, strings unquoted); returns `nul`
   so the REPL does not print it twice.
@@ -372,8 +376,12 @@ Quad names resolve case-insensitively and are written in lowercase APL style.
 - Shell / HTTP / WebSocket via shell + curl: `⎕sh cmd`,
   `⎕curl args`, `⎕http url` (GET), `url ⎕http body` (POST JSON),
   `url ⎕ws message` (WebSocket one-shot; curl 8.11+ for `ws://`),
-  `⎕w` (niladic 6-long memory report: used/heap/peak/wmax/mmap/physical
-  bytes; `⎕w 0` returns symbol count/memory),
+  `⎕w` (niladic 6-long process-wide memory report in bytes:
+  `(used; virtual; peak; 0; 0; physical)`, where `used` is process
+  resident memory, `virtual` is address-space size, `peak` is peak
+  resident (Linux `VmHWM`; current RSS approximation on macOS), the fourth
+  and fifth entries are reserved 0, and `physical` is total memory; `⎕w 0`
+  returns `0 0` — symbol-table statistics are not exposed by gk),
   `⎕sleep ms`.
 - JSON / CSV: `⎕json text` parses JSON (gk `kj`);
   `indent ⎕json value` formats JSON (gk `jk`); `⎕csv text` parses CSV text
@@ -551,7 +559,9 @@ with `file:line: ` so the failing APL source location is visible.
 - Numeric display precision follows gk's print precision setting (`\p n`,
   default 7, max 17); see [`SETTINGS.md`](SETTINGS.md).  `⎕PP` is currently
   a placeholder variable and does not drive formatting.
-- Functions (when displayed) print as gk source/values.
+- Dfn/operator values display as reconstructed APL source (`{⍵+1}`) from
+  their saved token stream; primitive and other gk functions print as gk
+  source/values.
 - Built-in box drawing for nested arrays is not implemented; ragged nested
   arrays print one item per line (e.g. `(1 2)(3 4 5)` prints `1 2` then
   `3 4 5`), while equal-shape nested items print via the normal row
@@ -662,8 +672,8 @@ Classic APL session workspaces are saved/loaded with `)save` and `)load`
 - **Loading paths**: `load.k` derives the root from its own path;
   `std/` is loaded by default and `lib/` on demand.  Custom library names
   search the current script directory, CWD, `lib/`, and `GKAPLPATH`
-  (colon-separated); absolute paths are used directly, and names may omit
-  the `.k`/`.gkapl` suffix.  Script runs (`runfile`/`⎕runfile`,
+  (colon-separated); absolute paths may name a `.gkapl` file, a package
+  folder, or a suffixless package basename.  Script runs (`runfile`/`⎕runfile`,
   `bin/gkapl script`) push the script's directory as the current script
   directory: relative `runfile`, `)load`, and `)save` paths resolve against
   it first, then CWD; interactive sessions use CWD.  `load.k` can be loaded

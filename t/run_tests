@@ -161,6 +161,12 @@ if [ "$OUT" != "6" ]; then
   echo "FAIL explicit .gkapl path package: got [$OUT]" >&2
   exit 1
 fi
+printf "z←⎕loadlib '%s/extlib/mixpkg'\n⎕←mixfn 4\n" "$TMP" > "$TMP/usemixdirpath.gkapl"
+OUT=$("$ROOT/bin/gkapl" "$TMP/usemixdirpath.gkapl" 2>&1)
+if [ "$OUT" != "6" ]; then
+  echo "FAIL absolute suffixless package folder: got [$OUT]" >&2
+  exit 1
+fi
 
 # workspace )save / )load (binary gkws files)
 printf 'fact←{⍵≤1:1 ⋄ ⍵×fact ⍵-1}\nmean←+/÷≢\nop←{⍺⍺/⍵}\nv←2 3⍴⍳6\n)save %s\n' "$TMP/ws1" > "$TMP/wssave.gkapl"
@@ -219,8 +225,12 @@ printf 'arr←(1 2)(3 4)\narr[1]←{⍵×7}\n)save %s\n' "$TMP/wsfn" > "$TMP/wsf
 "$ROOT/bin/gkapl" "$TMP/wsfnsave.gkapl" > "$TMP/wsfnsave.out" 2>&1
 printf ')load %s\narr\narr[1]\n' "$TMP/wsfn" > "$TMP/wsfnload.gkapl"
 OUT=$("$ROOT/bin/gkapl" "$TMP/wsfnload.gkapl" 2>&1)
-if ! printf '%s\n' "$OUT" | grep -q 'dfncallm'; then
+if ! printf '%s\n' "$OUT" | grep -q '{⍵×7}'; then
   echo "FAIL workspace indexed function lost: $OUT" >&2
+  exit 1
+fi
+if printf '%s\n' "$OUT" | grep -q 'dfncallm'; then
+  echo "FAIL workspace indexed function displays internal source: $OUT" >&2
   exit 1
 fi
 if printf '%s\n' "$OUT" | grep -Eq '^3 4$'; then
@@ -271,12 +281,23 @@ if grep -q 'after badk' "$TMP/usebadk.out"; then
   exit 1
 fi
 
-# ⎕w memory report exposure (niladic 6-long vector; ⎕w 0 2-long symbol info)
-printf "z←⎕loadlib 'sys'\n⍴⎕w\n⍴⎕w 0\n" > "$TMP/wtest.gkapl"
+# ⎕w is default-loaded; niladic 6-long process report, ⎕w 0 is reserved 0 0
+printf "⎕←⍴⎕w\n⎕←⎕w 0\nx←⎕w\n⎕←0<x[0]\n" > "$TMP/wtest.gkapl"
 OUT=$("$ROOT/bin/gkapl" "$TMP/wtest.gkapl" 2>&1)
 if [ "$OUT" != "6
-2" ]; then
-  echo "FAIL quad W shape: got [$OUT]" >&2
+0 0
+1" ]; then
+  echo "FAIL quad W report: got [$OUT]" >&2
+  exit 1
+fi
+
+# ⎕FRDCI reports the file modification time (60ths since Unix epoch), not now
+printf 'x' > "$TMP/mtime.txt"
+TZ=UTC touch -t 202001020304.05 "$TMP/mtime.txt"
+printf "⎕←(⎕frdci '%s/mtime.txt')[2]\n" "$TMP" > "$TMP/frdcimtime.gkapl"
+OUT=$("$ROOT/bin/gkapl" "$TMP/frdcimtime.gkapl" 2>&1)
+if [ "$OUT" != "$((1577934245*60))" ]; then
+  echo "FAIL FRDCI mtime: got [$OUT], want $((1577934245*60))" >&2
   exit 1
 fi
 
@@ -338,6 +359,18 @@ if grep -q 'after missing' "$TMP/miss.out"; then
   exit 1
 fi
 
+# self-recursive ⎕runfile fails once instead of overflowing the interpreter stack
+printf "z←⎕runfile 'self.gkapl'\n" > "$TMP/subtree/self.gkapl"
+if "$ROOT/bin/gkapl" "$TMP/subtree/self.gkapl" > "$TMP/self.out" 2>&1; then
+  echo "FAIL self runfile status" >&2
+  exit 1
+fi
+if [ "$(wc -l < "$TMP/self.out" | tr -d ' ')" -ne 1 ]; then
+  echo "FAIL self runfile error spam: $(cat "$TMP/self.out")" >&2
+  exit 1
+fi
+grep -q 'runfile recursion' "$TMP/self.out"
+
 # load.k works from a non-root namespace and repeated loads are idempotent
 printf '\\d .k.other\n. "\\\\l %s/load.k"\n\\d .k.other\n. "\\\\l %s/load.k"\n\\d .k.other\nx: .k.gkapl.gkloaded\nr: .k.gkapl.runfile["%s/subtree/other.gkapl"]\nx\nr\n' "$ROOT" "$ROOT" "$TMP" > "$TMP/nsembed.k"
 if ! OUT=$("$GK" -q "$TMP/nsembed.k" 2>&1); then
@@ -364,4 +397,4 @@ if ! printf '%s\n' "$OUT" | grep -q '900150983cd24fb0d6963f7d28e17f72'; then
   exit 1
 fi
 
-echo "PASS shell checks (redirect, K mode x, workspace, directives, )off, runfile, lib loading, GKAPLPATH, embedding, renamed loader, error location)"
+echo "PASS shell checks (redirect, K mode x, workspace, directives, )off, runfile, recursion, lib loading, package folders, GKAPLPATH, FRDCI mtime, quad W, embedding, renamed loader, error location)"

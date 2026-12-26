@@ -64,7 +64,11 @@ gkapl internals.
   use `bmap:ci !256; bmap[i64byte]` for i64 byte vectors.  `bh`/`hb` convert
   hex chars/bytes.
 - Shifts are masked to low bits (`1 shift 56` wraps); use repeated
-  `div`/`256` for 64-bit byte extraction.  i64 overflow returns `0Nj`.
+  `div`/`256` for 64-bit byte extraction.  Raw i64 arithmetic can wrap
+  around the `0Ij`/`0Nj` boundary bit patterns, so gkapl checks overflow
+  itself.  `0Ij`/`0Nj`/`-0Ij` are the INT64_MAX/INT64_MIN/INT64_MIN+1 bit
+  patterns and display specially in gk (`5:`), while gkapl formats them as
+  decimal integers.
 - `jd`/`dj` accept only i32 vectors.
 - `gtime 0` returns days/time relative to 2035-01-01; `ltime` similar local
   time.  `\t expr` is the one-shot millisecond timer.
@@ -112,9 +116,10 @@ gkapl internals.
 - gk has **no native HTTP/WebSocket/socket-server builtins**; gkapl wraps
   curl via shell (`⎕http`, `⎕curl`, `⎕ws`).  Native curl `ws://`/`wss://`
   requires curl >= 8.11; gkapl prefers Homebrew
-  `/opt/homebrew/opt/curl/bin/curl` when present.  `⎕ws` uses `--max-time 5`
-  and tolerates curl exit 28 with output.  curl may append close-frame bytes
-  after an echo.
+  `/opt/homebrew/opt/curl/bin/curl` when present.  `⎕ws` runs curl under a
+  small Perl wrapper that stops as soon as the payload is echoed (instead
+  of waiting for the `--max-time 5` close), and tolerates curl exit 28
+  with output.  curl may append close-frame bytes after an echo.
 
 ## gkapl/gk bridge facts
 

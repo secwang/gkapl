@@ -31,7 +31,8 @@ Qcurl::({[x] httpdo[(curlbin," ",cvec x)]};monoerr)
 Qhttp::({[x] httpdo[(curlbin," -sS -L --fail --max-time 30 ",shq[cvec x])]}; {[x;y] httpdo[(curlbin," -sS -L --fail --max-time 30 -H ",shq["Content-Type: application/json"]," --data-binary ",shq[cvec y]," ",shq[cvec x])]})
 
 / ---- WebSocket via curl (8.11+ for ws://) ----
-Qws::(monoerr;{[x;y] wsdo[("printf '%s' ",shq[cvec y]," | ",curlbin," -sS -N --no-progress-meter --max-time 5 -T . ",shq[cvec x])]})
+wspl:"my ($pl,$cmd)=@ARGV; pipe(my $rf,my $wf) or exit 1; my $pid=fork(); if(!$pid){ close $rf; open(STDOUT,q{>&},$wf); close $wf; setpgrp(0,0); exec(q{sh},q{-c},$cmd); exit 127; } close $wf; my $buf=q{}; my $found=0; my $fin=time()+6; while(1){ my $left=$fin-time(); last if $left<=0; my $rin=q{}; vec($rin,fileno($rf),1)=1; my $rout=$rin; my $n=select($rout,undef,undef,$left); last if $n<=0; my $chunk=q{}; my $got=sysread($rf,$chunk,4096); last if !defined($got) || $got==0; $buf.=$chunk; if(index($buf,$pl)>=0){ $found=1; last; } } if($found){ kill 9, -$pid; } else { kill 15, -$pid; } close $rf; waitpid($pid,0); print $buf; exit($found?0:1);"
+Qws::(monoerr;{[x;y] cmd:("printf '%s' ",(shq[cvec y])," | ",curlbin," -sS -N --no-progress-meter --max-time 5 -T . ",(shq[cvec x])); wsdo[("perl -e ",(shq[wspl])," -- ",(shq[cvec y])," ",(shq[cmd]))]})
 
 / ---- time / dates ----
 scanints::{[s] bs:ic s; n:#bs; out:kv 0#0; v:0j; dg:0; i:0; while[i<n; b:bs@i; if[(b>47)&(b<58); v:(v*10)+b-48; dg:1]; if[~((b>47)&(b<58)); if[dg=1; out:out,,v; v:0j; dg:0]; dg:0]; i+:1]; if[dg=1; out:out,,v]; out}
@@ -47,9 +48,9 @@ Qai::{[u]
   ns:scanints[jl r@1];
   ms:$[((#ns)>0); ns@0; 0j];
   0j,ms,ms,0j}
-Qwm::{[u] if[((4:u)>0); if[(u=0); :0j 0j]]; pl:"my $p=$ARGV[0]; my ($used,$heap,$peak,$mmap,$mphy)=(0,0,0,0,0); if(-r q{/proc/}.$p.q{/statm}){ open(F,q{/proc/}.$p.q{/statm}); my @a=split / /,(<F>); close F; $heap=$a[0]*4096; $used=$a[1]*4096; $peak=$used; if(open(S,q{/proc/}.$p.q{/status})){ while(<S>){ if(/^VmHWM: +([0-9]+)/){$peak=$1*1024} } close S } if(open(M,q{/proc/meminfo})){ while(<M>){ if(/^MemTotal: +([0-9]+)/){$mphy=$1*1024} } close M } } else { my $o=qx{ps -o rss=,vsz= -p $p}; my @v=split /[^0-9]+/,$o; $used=$v[1]*1024; $heap=$v[2]*1024; $peak=$used; my $mm=qx{sysctl -n hw.memsize 2>/dev/null}; chomp $mm; $mphy=$mm+0 } print $used,chr(32),$heap,chr(32),$peak,chr(32),0,chr(32),0,chr(32),$mphy;"; r:"" 8:("perl -e ",(shq[pl])," -- ",($.z.P)); ns:scanints[jl r@1]; $[((#ns)>5); 6#ns; 0j 0j 0j 0j 0j 0j]}
+Qwm::{[u] if[((4:u)>0); if[(u=0); :0j 0j]]; pl:"my $p=$ARGV[0]; my ($used,$virt,$peak,$phys)=(0,0,0,0); if(-r q{/proc/}.$p.q{/statm}){ open(F,q{/proc/}.$p.q{/statm}); my @a=split / /,(<F>); close F; $virt=$a[0]*4096; $used=$a[1]*4096; $peak=$used; if(open(S,q{/proc/}.$p.q{/status})){ while(<S>){ if(/^VmHWM: +([0-9]+)/){$peak=$1*1024} } close S } if(open(M,q{/proc/meminfo})){ while(<M>){ if(/^MemTotal: +([0-9]+)/){$phys=$1*1024} } close M } } else { my $o=qx{ps -o rss= -p $p}; $o=~s/[^0-9]//g; $used=$o*1024; my $v=qx{ps -o vsz= -p $p}; $v=~s/[^0-9]//g; $virt=($^O eq q{darwin}) ? $v+0 : $v*1024; $peak=$used; my $mm=qx{sysctl -n hw.memsize 2>/dev/null}; chomp $mm; $phys=$mm+0 } print $used,chr(32),$virt,chr(32),$peak,chr(32),0,chr(32),0,chr(32),$phys;"; r:"" 8:("perl -e ",(shq[pl])," -- ",($.z.P)); if[(r@0)=1; :0j 0j 0j 0j 0j 0j]; ns:scanints[jl r@1]; $[((#ns)>5); 6#ns; 0j 0j 0j 0j 0j 0j]}
 Qw::({[x] Qwm[x]};monoerr)
-Qfrdci::({[x] fn:x; if[((4:x)=0)&((#x)=2); fn:x@0]; sz:#6:cvec fn; mt:(.z.t-((jd 19700101)*86400))*60j; (sz;0j;mt)};monoerr)
+Qfrdci::({[x] fn:x; if[((4:x)=0)&((#x)=2); fn:x@0]; fc:cvec fn; sz:#6:fc; r:"" 8:("date -r ",(shq fc)," +%s"); sec:0j; if[(r@0)=0; ns:scanints[jl r@1]; if[((#ns)>0); sec:ns@0]]; (sz;0j;sec*60j)};monoerr)
 
 / ---- JSON / CSV ----
 jsonfmt::{[i;x] . "\\j ",($i); jk x}

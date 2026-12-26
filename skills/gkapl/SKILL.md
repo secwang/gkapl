@@ -24,7 +24,7 @@ write tests for the language, or use APL's array notation for computation.
 - Settings / precision / gk basics: `docs/SETTINGS.md`.
 - Benchmarks: `docs/BENCHMARK.md`.
 - Tests: `./t/run_tests` (loads `t/cases.k`, `t/cases_tacit.k`,
-  `t/cases_new.k`; 291 core cases, plus shell checks for redirect, K-mode
+  `t/cases_new.k`; 309 core cases, plus shell checks for redirect, K-mode
   `x`, workspace save/load, optional lib loading/`GKAPLPATH`, embedding and
   reload, and renamed-directory loading).  Companion gk skill:
   `skills/gk/SKILL.md`.  Optional lib tests: `./t/lib/run_tests`
@@ -53,7 +53,8 @@ write tests for the language, or use APL's array notation for computation.
   `lib/`, then `GKAPLPATH` (colon separated), trying
   `<dir>/<name>/<name>.gkapl` then `<dir>/<name>.gkapl`; script/workspace
   relative paths resolve against the current script directory first, then
-  CWD.  Startup is ~15-20 ms; `'all'` adds the
+  CWD.  Absolute package paths may name the `.gkapl` file, its package
+  folder, or a suffixless basename.  Startup is ~15-20 ms; `'all'` adds the
   lib load cost.  See `docs/GK.md` for gk runtime quirks.
 - Requires `gk`; locate via `../gk/gk`, `gk` on `PATH`, or `GK=/path/to/gk`.
 
@@ -188,14 +189,16 @@ Important details for agents:
   for gkapldb vs DuckDB (`examples/data/duckdb_bench.sql`).  See
   `docs/SPEC.md` §9.2 and `docs/BENCHMARK.md`.
 - **No complex, bignum or rational arithmetic**; i64/f64 only; integer
-  factorial overflow raises `DOMAIN ERROR`; `≡` compares ints/reals by
-  numeric value while keeping shape/rank.  `⊂`/`⊃` and
+  factorial overflow and i64 `+`/`-`/`×` overflow (including reduce/scan)
+  raise `DOMAIN ERROR`; integer literals outside signed 64-bit range raise
+  `DOMAIN ERROR`; `≡` compares ints/reals by numeric value while keeping
+  shape/rank.  `⊂`/`⊃` and
   nested arrays are approximations of gk lists; box drawing is not
   implemented.  **Index origin is always 0 following gk; `⎕IO` is not
   supported** (`⎕IO←0` and any `⎕IO` assignment are syntax errors; a bare
   read returns 0).  `⎕←`, `⎕`/`⍎`, `⎕TS`, `⎕AI`,
-  `⎕FRDCI` (gk-only file size + gk clock minimal compatibility),
-  `⎕re`/`⎕regex` are available by default; `lib/gkapldb/gkapldb.gkapl` and
+  `⎕FRDCI` (file size and modification time in 60ths of a second since the
+  Unix epoch), `⎕re`/`⎕regex`, and `⎕w` are available by default; `lib/gkapldb/gkapldb.gkapl` and
   the SQL package are available after `⎕loadlib`; most classic `⎕` system
   functions are not.  Classic dfns utilities
   (`birthday`, `days`, `date`, `easter`, `timestamp`, `cal`, `compidn`,
@@ -261,8 +264,9 @@ dfns/dops and trains; high-minus output `¯`).
    `examples/gkapl/hkex_matching_cases.gkapl`).  Cases use the K format:
    `cs:cs,,("name";"APL source";"expected output")` (or `cs2`/`cs3`/`cs4`/`cs5`/`cs6`
    in the dedicated files), then run `./t/run_tests` or `./t/lib/run_tests` —
-   expected/actual are compared after collapsing whitespace runs and
-   normalising `¯` to `-`.
+   expected/actual are compared after normalising `¯` to `-` and collapsing
+   horizontal whitespace runs; newlines remain significant, so multiline
+   output must match its line structure.
 5. For missing functionality, check `docs/SPEC.md` first; if a primitive is
    genuinely absent, it can be added in K under `std/prim.k`/`std/ops.k`, or a gk
    expression can be evaluated via K mode / helper with `gkapl.runstr`.

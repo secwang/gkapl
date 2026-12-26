@@ -13,5 +13,5 @@ Q8::({[x] 8:cvec x};{[x;y] x 8:y})
 Q0::({[x] 0:cvec x};{[x;y] (cvec x) 0:cvec y})
 Qgk::({[x] . cvec x};monoerr)
 
-shq::{[s] "'",ssr[s;"'";"'\''"],"'"}
+shq::{[s] "'",ssr[s;"'";"'\\''"],"'"}
 jl::{[r] n:#r; o:""; i:0; while[i<n; if[i>0; o:o,"\n"]; o:o,r@i; i+:1]; o}

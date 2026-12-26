@@ -17,7 +17,9 @@ issp:{[b] (b=32)|(b=9)|(b=13)}
 
 / parse numeric token text (ASCII, '-' high minus, 'e' exponent) -> number
 fx:{[s] c0:ic s@0; $[(c0=46); 0.0$("0",s); $[(c0=45); $[(ic s@1)=46; 0.0$("-0",1_s); 0.0$s]; 0.0$s]]}
-pnum:{[nb] $["J" in nb; '"COMPLEX"; $[("." in nb)|("e" in nb); fx nb; 0j$nb]]}
+/ integer literal in signed 64-bit range? (text has no '.'/'e')
+inrng:{[nb] bs:ic nb; n:#bs; neg:0; i:0; if[n>0; if[(bs@0)=45; neg:1; i:1]]; go:1; while[(i<n)&go; if[(bs@i)=48; i+:1]; if[i<n; if[~((bs@i)=48); go:0]]]; m:n-i; if[m=0; :1]; if[m>19; :0]; if[m<19; :1]; lim:$[neg; "9223372036854775808"; "9223372036854775807"]; lb:ic lim; j:0; r:1; while[(j<19)&(r=1); if[(bs@(i+j))>(lb@j); r:0]; if[((bs@(i+j))<(lb@j)); r=1; j:19]; j+:1]; r}
+pnum:{[nb] $["J" in nb; '"COMPLEX"; $[("." in nb)|("e" in nb); fx nb; $[inrng nb; 0j$nb; '"DOMAIN ERROR"]]]}
 
 / byte index just past an identifier starting at i
 idend:{[bs;i] n:#bs; j:i; go:1; while[(j<n)&go; b:bs@j; ascii:(alpb b)|(digb b); if[ascii; j+:1]; if[~ascii; if[b>127; dd:ud[bs;j]; if[(dd@0)=8710; j+:dd@1]; if[~((dd@0)=8710); go:0]]; if[b<128; go:0]]]; j}

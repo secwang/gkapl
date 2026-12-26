@@ -92,7 +92,7 @@ cd gkapl
 ./bin/gkapl                  # interactive APL REPL
 ./bin/gkapl script.gkapl     # run an APL file
 printf '2 3⍴⍳6\n' | ./bin/gkapl   # pipe mode (auto-quiet, no prompts)
-./t/run_tests                # run core APL language tests (291 cases)
+./t/run_tests                # run core APL language tests (309 cases)
 ./t/lib/run_tests            # run optional lib module tests (58 cases)
 ```
 
@@ -391,7 +391,7 @@ t/run_tests        sh shim: core tests + shell checks
 t/run_tests.k      K test runner (whitespace-collapsing comparison)
 t/cases.k          core compatibility cases (156)
 t/cases_tacit.k    dfn + dop + tacit/train cases (60)
-t/cases_new.k      key/stencil/variant/power/trains/domino/branch/jot/bug-regression cases (75)
+t/cases_new.k      key/stencil/variant/power/trains/domino/branch/jot/bug-regression cases (93)
 t/lib/cases.k      lib module test cases (58)
 t/lib/run_tests    lib module test runner (sh)
 t/lib/run_tests.k  K runner for t/lib cases
@@ -492,7 +492,7 @@ and evaluates it in gk's `gkapl` namespace via dot-eval.  This gives:
 
 ## Status / known limitations
 
-Implemented and covered by the core K test suite (291 core cases):
+Implemented and covered by the core K test suite (309 core cases):
 
 - core arithmetic, comparisons, match/tally/depth, residue/log/power/circle,
   factorial/binomial, lcm/gcd, nand/nor, nub sieve (`≠`);
@@ -550,8 +550,8 @@ Not implemented (some return `NYI` or `DOMAIN ERROR`):
 
 ```sh
 ./t/run_tests        # K runner plus shell checks (redirect, K-mode x, workspace, lib loading, embedding, renamed loader)
-# => passed 291/291
-# => PASS shell checks (redirect, K mode x, workspace, directives, )off, runfile, lib loading, GKAPLPATH, embedding, renamed loader, error location)
+# => passed 309/309
+# => PASS shell checks (redirect, K mode x, workspace, directives, )off, runfile, recursion, lib loading, package folders, GKAPLPATH, FRDCI mtime, quad W, embedding, renamed loader, error location)
 ./t/lib/run_tests    # optional lib modules (loads 'all'): 58 cases
 ./examples/k/exampletests  # lib + SQL/gkapldb/HKEX/public web/serialization
 ```
@@ -564,22 +564,27 @@ Not implemented (some return `NYI` or `DOMAIN ERROR`):
   multiline dfns, `⋄`/`◊` separators, comments and default left arguments)
   and tacit
   train cases (2-train, 3-train, dyadic forks, atops, dfn+train pipelines).
-- `t/cases_new.k` (75): `⌸` key, `⌺` stencil, `⍠` variant, `⍣` function
+- `t/cases_new.k` (93): `⌸` key, `⌺` stencil, `⍠` variant, `⍣` function
   operand/inverse, Jot `∘` compose/Bind, Agh-forks/inline trains,
   rectangular `⌹`, `→` branch, runtime name-resolution and bug regressions
-  (dfn locals, ragged display, overflow promotion, unclosed strings,
-  eager dfn syntax checks, local function recursion, conformability
-  rank/length errors, axis bounds, rank-2 indexed assignment, scalar
-  membership, factorial overflow, singular `⌹`, numeric `≡`).
+  (dfn locals, ragged display, checked i64 overflow and exact boundary
+  arithmetic, unclosed strings, eager dfn syntax checks, local and mutual
+  function recursion, function source display, parenthesized function
+  application, conformability rank/length errors, axis bounds, rank-2
+  indexed assignment, scalar membership, factorial overflow, singular `⌹`,
+  numeric `≡`).
 - `t/lib/cases.k` (58, run by `./t/lib/run_tests`): system exposure
   (`⎕md5`/`⎕sha2`/`⎕json`), CSV variant, dates/`dfns`, `cmpx`, boxed display,
   regex and `⎕assert`; `t/lib/run_tests.k` loads `'all'` first.
-- The K runner collapses whitespace runs to single spaces (so `1 2` and `12`
-  differ) and normalises `¯` to `-` before comparing expected and actual
-  output.  `t/run_tests` also checks stdout redirection to a regular file,
-  K-mode variable `x`, workspace `)save`/`)load` round-trips, optional lib
-  loading (`'all'`, `GKAPLPATH`), `gkapl.runfile`/`⎕runfile` embedding and
-  reload, and loading after renaming the project directory.
+- The K runner normalises `¯` to `-` and collapses horizontal whitespace
+  runs to one space (so `1 2` and `12` differ) before comparing expected and
+  actual output.  Newlines remain significant (spaces adjacent to newlines
+  are trimmed), so multiline output must match its line structure.  `t/run_tests` also checks stdout
+  redirection to a regular file, K-mode variable `x`, workspace
+  `)save`/`)load` round-trips, optional package loading (`'all'`,
+  `GKAPLPATH`, absolute suffixless paths), `gkapl.runfile`/`⎕runfile`
+  embedding, reload and recursion rejection, `⎕FRDCI` file mtime, `⎕w`, and
+  loading after renaming the project directory.
 - Example tests are kept in `examples/` and run with `./examples/k/exampletests`,
   which also runs `t/lib/run_tests` (SQL cases 14, gkapldb cases 22, HKEX
   matching cases, public web cases (`httpbin.org` + `wss://` echo services),
