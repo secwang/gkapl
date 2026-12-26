@@ -87,8 +87,8 @@ The launcher resolves symlinks, so a symlink anywhere on `PATH` works.
 
 ## Usage and REPL behaviour
 
-- Prompt is six spaces (`      `); a multi-line dfn continues with
-  `      ..` until braces balance.
+- Prompt is six spaces (`␣␣␣␣␣␣`, where `␣` marks a space); a multi-line
+  dfn continues with `␣␣␣␣␣␣..` until braces balance.
 - **No line editing** (arrows/history/cursor editing) is provided; wrap
   with an external `rlwrap` if desired.  gk's own REPL is also raw-input
   based.
