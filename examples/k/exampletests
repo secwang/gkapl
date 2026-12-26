@@ -1,6 +1,6 @@
 #!/bin/sh
 set -eu
-ROOT=$(cd "$(dirname "$0")/.." && pwd)
+ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 cd "$ROOT"
 GK=${GK:-$ROOT/../gk/gk}
 if [ ! -x "$GK" ]; then
@@ -29,7 +29,7 @@ echo "== example cases (SQL + gkapldb) =="
 "$GK" -q "$ROOT/examples/k/exampletests.k"
 
 echo "== HKEX matching example tests =="
-cat examples/hkex_matching.gkapl examples/hkex_matching_cases.gkapl > "$TMP"
+cat examples/gkapl/hkex_matching.gkapl examples/gkapl/hkex_matching_cases.gkapl > "$TMP"
 if OUT=$(bin/gkapl "$TMP" 2>&1); then
   printf '%s\n' "$OUT"
 else
@@ -42,7 +42,7 @@ printf '%s\n' "$OUT" | grep -q 'PASS hkex matching engine'
 if printf '%s\n' "$OUT" | grep -Eq 'ERROR|assertion failure'; then exit 1; fi
 
 echo "== web example tests (public httpbin.org / wss echo) =="
-if OUT=$(bin/gkapl "$ROOT/examples/web_cases.gkapl" 2>&1); then
+if OUT=$(bin/gkapl "$ROOT/examples/gkapl/web_cases.gkapl" 2>&1); then
   printf '%s\n' "$OUT"
 else
   ST=$?
@@ -54,7 +54,7 @@ printf '%s\n' "$OUT" | grep -q 'PASS web http/https/websocket'
 if printf '%s\n' "$OUT" | grep -Eq 'ERROR|assertion failure'; then exit 1; fi
 
 echo "== serialization example tests =="
-if OUT=$(bin/gkapl "$ROOT/examples/serialization.gkapl" 2>&1); then
+if OUT=$(bin/gkapl "$ROOT/examples/gkapl/serialization.gkapl" 2>&1); then
   printf '%s\n' "$OUT"
 else
   ST=$?
@@ -66,7 +66,7 @@ printf '%s\n' "$OUT" | grep -q 'PASS serialization roundtrip'
 if printf '%s\n' "$OUT" | grep -Eq 'ERROR|assertion failure'; then exit 1; fi
 
 echo "== demo output checks =="
-if OUT=$(bin/gkapl "$ROOT/examples/gkapldb.gkapl" 2>&1); then
+if OUT=$(bin/gkapl "$ROOT/examples/gkapl/gkapldb.gkapl" 2>&1); then
   :
 else
   ST=$?
@@ -82,7 +82,7 @@ if ! printf '%s\n' "$OUT" | grep -qx 'typed ts: 2026-12-26T12:34:56.789123456'; 
   echo "gkapldb demo wrong typed ts: $OUT" >&2
   exit 1
 fi
-if OUT=$(bin/gkapl "$ROOT/examples/aplutils.gkapl" 2>&1); then
+if OUT=$(bin/gkapl "$ROOT/examples/gkapl/aplutils.gkapl" 2>&1); then
   :
 else
   ST=$?

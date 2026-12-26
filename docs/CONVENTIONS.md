@@ -10,8 +10,9 @@ gkapl.k, load.k      K bootstrap/loader
 std/*.k             K kernel (default loaded; includes gk.k and assert.k)
 lib/*.k             optional K backends
 apl/lib/*.gkapl     optional APL libraries
-examples/*.gkapl    APL demos and standalone APL tests
-examples/k/*.k      K benchmarks, queries, case runner/fixtures
+examples/gkapl/*.gkapl  APL demos and standalone APL tests
+examples/k/*.k      K benchmarks, case runner/fixtures (plus shell runners)
+examples/data/*     data and benchmark assets
 t/                  core K test runner and fixtures
 ```
 
@@ -27,7 +28,7 @@ gk directly, or is host-side tooling:
 | Core gk bridge (`⎕0`–`⎕6`, `⎕8`, `⎕gk`, `cvec`, `shq`, `jl`) | `std/gk.k` |
 | Default system layers | `std/builtins.k`, `std/crypto.k`, `std/re.k`, `std/sys.k` |
 | Optional K backends | `lib/gkapldb.k`, `lib/sql.k` |
-| K benchmarks / K queries | `examples/k/*_bench.k`, `examples/k/gkapldb_queries.k` |
+| K benchmarks / K test harnesses | `examples/k/*_bench.k`, `examples/k/exampletests*`, `examples/k/*_cases.k` |
 | Host test runners and test fixture tables | `t/run_tests.k`, `t/cases*.k`, `t/lib/run_tests.k`, `t/lib/cases.k`, `examples/k/exampletests.k`, `examples/k/sql_cases.k`, `examples/k/gkapldb_cases.k` |
 
 Rules for `.k`:
@@ -50,7 +51,7 @@ Use `.gkapl` for everything an APL user reads, imports, or runs:
 |---|---|
 | Native assertion system function | `std/assert.k` (`⎕assert` + `assert` alias) |
 | Optional APL libraries | `apl/lib/dfns.gkapl`, `apl/lib/gkapldb.gkapl` |
-| APL demos and standalone APL tests | `examples/*.gkapl` (`hkex_matching`, `gkapldb`, `sql`, `web`, `cloc`, `aplutils`, `serialization`, `ipcdb_*`, ...) |
+| APL demos and standalone APL tests | `examples/gkapl/*.gkapl` (`hkex_matching`, `gkapldb`, `sql`, `web`, `cloc`, `aplutils`, `serialization`, `ipcdb_*`, ...) |
 
 Rules for `.gkapl`:
 
@@ -61,7 +62,7 @@ Rules for `.gkapl`:
 - Do not embed K programs.  Use the APL wrappers (`gdb_*`, `⎕csv`, `⎕http`,
   `⎕w`, ...) from `apl/lib/*.gkapl`/`std/gk.k`.  `⎕gk` is reserved for documented
   gk-interop bridge (`apl/lib/dfns.gkapl` newline constant) and interop demos
-  (`examples/serialization.gkapl`).
+  (`examples/gkapl/serialization.gkapl`).
 - Optional libraries pair with a same-stem K backend when needed:
   `lib/gkapldb.k` (K core/namespace) + `apl/lib/gkapldb.gkapl` (APL `gdb_*`
   wrappers).  A plain APL library such as `apl/lib/dfns.gkapl` needs no backend.
@@ -87,13 +88,14 @@ Rules for `.gkapl`:
 
 - `./t/run_tests` — core APL runtime cases (`t/cases*.k` fixtures).
 - `./t/lib/run_tests` — optional lib cases (`t/lib/cases.k` fixtures).
-- `./examples/exampletests` — example tests; K-driven SQL/gkapldb cases plus
+- `./examples/k/exampletests` — example tests; K-driven SQL/gkapldb cases plus
   standalone `.gkapl` tests (`hkex_matching_cases.gkapl`, `web_cases.gkapl`)
   and example demos.
 - New APL regression cases go into the appropriate `*_cases.k` fixture when
   they are literal APL snippets; new feature demos/examples go in
-  `examples/<name>.gkapl` and emit output with `⎕←`.  K-only benchmarks,
-  queries and the K example-case runner live in `examples/k/`.
+  `examples/gkapl/<name>.gkapl` and emit output with `⎕←`.  K-only benchmarks
+  and the K example-case runner live in `examples/k/`; data assets live in
+  `examples/data/`.
 
 ## Naming
 

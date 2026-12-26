@@ -1,4 +1,4 @@
-⍝ HKEX matching engine tests (run with examples/hkex_matching.gkapl)
+⍝ HKEX matching engine tests (run with examples/gkapl/hkex_matching.gkapl)
 ⍝ ---- deterministic test fixtures and assertions ----
 SeedStd←{
   r←InitBooks ⍬
@@ -158,7 +158,7 @@ z←MatchOrder (504 103 3 2 1 99.0 10)
 z←⎕assert (TradeCount ⍬)=2
 
 ⍝ ---- CSV / ⎕csv coverage ----
-lines←⎕fl 'examples/dummydata.csv'
+lines←⎕fl 'examples/data/dummydata.csv'
 z←⎕assert (≢lines)=10001
 rows←⎕csv lines
 z←⎕assert (≢rows)=10001

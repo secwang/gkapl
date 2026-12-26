@@ -28,7 +28,7 @@ write tests for the language, or use APL's array notation for computation.
   `x`, workspace save/load, optional lib loading/`GKAPLPATH`, embedding and
   reload, and renamed-directory loading).  Companion gk skill:
   `skills/gk/SKILL.md`.  Optional lib tests: `./t/lib/run_tests`
-  (58 cases; loads `'all'`).  Example tests: `./examples/exampletests` runs
+  (58 cases; loads `'all'`).  Example tests: `./examples/k/exampletests` runs
   lib + example tests (SQL, gkapldb, public web endpoints, HKEX).
 - **Standard library `std/` loads by default; optional modules live in `lib/`.**
   `load.k` loads the kernel (`std/tab.k`, `lex.k`, `prim.k`, `gk.k`, `ops.k`,
@@ -138,8 +138,8 @@ Important details for agents:
   server callbacks fire; keep stdin open for service scripts.  Client calls
   look like `h←'c' ⎕ipc ('127.0.0.1' 5612)` then
   `r←'a' ⎕ipc h 'select * from s'`; gk IPC serializes K values, so table
-  dictionaries cross directly.  See `examples/ipcdb_server.gkapl`,
-  `examples/ipcdb_client.gkapl` and `docs/SPEC.md` §9.1.
+  dictionaries cross directly.  See `examples/gkapl/ipcdb_server.gkapl`,
+  `examples/gkapl/ipcdb_client.gkapl` and `docs/SPEC.md` §9.1.
 - **Native assert (`std/assert.k`, loaded by default):** J-style `⎕assert`
   (`⎕assert cond`, `'msg' ⎕assert cond`, fails if any element is 0).
 - **Database core (`lib/gkapldb.k`, `apl/lib/gkapldb.gkapl`, load with
@@ -171,19 +171,16 @@ Important details for agents:
   `⎕sqlsave`, `⎕sqlload`, `⎕sqlpart`, `⎕sqltabs`.  Supports
   create/drop/insert/update/delete/select, where/group by/having/order
   by/limit/distinct, comma/inner/left/right joins, aggregates,
-  in/between/like.  `examples/` contains `.gkapl` demos; K benchmarks, queries, case
-  runner/fixtures live in `examples/k/`: `examples/sql.gkapl`,
-  `examples/sql_queries.gkapl`,
-  `examples/gkapldb.gkapl`, `examples/web.gkapl` (HTTP/HTTPS/POST/WS against
-  public `httpbin.org` and `wss://` echo services; requires network),
-  `examples/serialization.gkapl` (gk
-  `⎕1` binary serialization round-trip), `examples/hkex_matching.gkapl` (HKEX
-  matching engine ported in APL style over gkapldb, with `examples/dummydata.csv`).  q-style core query demo:
-  `../gk/gk -q examples/k/gkapldb_queries.k`; benchmark:
-  `../gk/gk -q examples/k/gkapldb_bench.k`, or
-  `./examples/bench_compare.sh` for gkapldb vs DuckDB
-  (`examples/duckdb_bench.sql`).  See `docs/SPEC.md` §9.2
-  and `docs/BENCHMARK.md`.
+  in/between/like.  `examples/` is split into `data/`, `gkapl/` and `k/`:
+  `examples/gkapl/sql.gkapl`, `examples/gkapl/gkapldb.gkapl`,
+  `examples/gkapl/web.gkapl` (HTTP/HTTPS/POST/WS against public `httpbin.org`
+  and `wss://` echo services; requires network),
+  `examples/gkapl/serialization.gkapl` (gk `⎕1` binary serialization round-trip),
+  `examples/gkapl/hkex_matching.gkapl` (HKEX matching engine ported in APL style
+  over gkapldb, with `examples/data/dummydata.csv`); benchmark:
+  `../gk/gk -q examples/k/gkapldb_bench.k`, or `./examples/k/bench_compare.sh`
+  for gkapldb vs DuckDB (`examples/data/duckdb_bench.sql`).  See
+  `docs/SPEC.md` §9.2 and `docs/BENCHMARK.md`.
 - **No complex, bignum or rational arithmetic**; i64/f64 only; integer
   factorial overflow raises `DOMAIN ERROR`; `≡` compares ints/reals by
   numeric value while keeping shape/rank.  `⊂`/`⊃` and
@@ -252,9 +249,9 @@ dfns/dops and trains; high-minus output `¯`).
    `t/cases_tacit.k` (dfns + tacit) or `t/cases_new.k` (new features/
    runtime name resolution/bug regressions), or `t/lib/cases.k` for
    lib-dependent features; example tests live in `examples/` and run through
-   `./examples/exampletests` (`examples/k/sql_cases.k`,
-   `examples/k/gkapldb_cases.k`, `examples/web_cases.gkapl`,
-   `examples/hkex_matching_cases.gkapl`).  Cases use the K format:
+   `./examples/k/exampletests` (`examples/k/sql_cases.k`,
+   `examples/k/gkapldb_cases.k`, `examples/gkapl/web_cases.gkapl`,
+   `examples/gkapl/hkex_matching_cases.gkapl`).  Cases use the K format:
    `cs:cs,,("name";"APL source";"expected output")` (or `cs2`/`cs3`/`cs4`/`cs5`/`cs6`
    in the dedicated files), then run `./t/run_tests` or `./t/lib/run_tests` —
    expected/actual are compared after collapsing whitespace runs and

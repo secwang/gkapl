@@ -1,7 +1,7 @@
 #!/bin/sh
 # Compare gkapldb and DuckDB on the same 100k-row workload (single thread).
 set -eu
-ROOT=$(cd "$(dirname "$0")/.." && pwd)
+ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 cd "$ROOT"
 GK=${GK:-../gk/gk}
 if [ ! -x "$GK" ]; then GK=$(command -v gk 2>/dev/null || true); fi
@@ -14,7 +14,7 @@ if ! command -v duckdb >/dev/null 2>&1; then
   cat "$TMP/gk.out"
   exit 0
 fi
-duckdb < examples/duckdb_bench.sql > "$TMP/duck.out" 2>/dev/null
+duckdb < examples/data/duckdb_bench.sql > "$TMP/duck.out" 2>/dev/null
 awk '
 NR==FNR {
   if ($0 ~ /^[0-9]+\.[0-9]+$/) {

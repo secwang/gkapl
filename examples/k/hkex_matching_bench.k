@@ -22,7 +22,7 @@ root:$[(root~"/"); ""; root]
 .k.gkapl.loadlib["gkapldb"]
 
 pr:{[s] "" 0: s,"\n"}
-eng:6:(root,"/examples/hkex_matching.gkapl")
+eng:6:(root,"/examples/gkapl/hkex_matching.gkapl")
 r:gkapl.runstr[eng]
 
 defs:"SeedBook←{\n"

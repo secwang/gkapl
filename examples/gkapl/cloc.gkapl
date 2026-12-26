@@ -1,6 +1,6 @@
 ⍝ cloc.gkapl — count lines in project .k and .gkapl files (cloc-style table).
 ⍝ Run from the repository root:
-⍝   bin/gkapl examples/cloc.gkapl
+⍝   bin/gkapl examples/gkapl/cloc.gkapl
 
 z←⎕loadlib 'sys'
 tmp←'/tmp/gkapl_cloc_paths.txt'

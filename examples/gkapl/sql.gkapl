@@ -1,5 +1,5 @@
 ⍝ gkapl SQL example — loads the optional SQL module (lib/sql.k)
-⍝ Run: bin/gkapl examples/sql.gkapl
+⍝ Run: bin/gkapl examples/gkapl/sql.gkapl
 
 z←⎕loadlib 'sql'
 ⎕← ⎕sh 'rm -rf /tmp/gkapl_db_demo'

@@ -7,8 +7,8 @@ gkapl is a lightweight APL implementation built **entirely on top of
 [gk](https://github.com/cmh25/gk) (K)**.  The loader, REPL, lexer,
 parser, compiler, primitives, operators, dfns, tacit trains and tests are
 all written in **K (gk)**.  Small POSIX `sh` launchers/tests (`bin/gkapl`,
-`t/run_tests`, `t/lib/run_tests`, `examples/exampletests`) and
-`examples/bench_compare.sh` support the K implementation; gk itself stays
+`t/run_tests`, `t/lib/run_tests`, `examples/k/exampletests`) and
+`examples/k/bench_compare.sh` support the K implementation; gk itself stays
 completely exposed and usable as K.
 
 The goal is a pragmatic, **MIT-licensed** compatibility layer:
@@ -248,16 +248,13 @@ r←t gdb_sel (⍬ ⍬ ('s' 'qty'))
 
 The standard SQL front end lives in `lib/sql.k` (load with `⎕loadlib 'sql'`;
 `sys` is already loaded; `⎕sql`, `⎕sqlsave`, `⎕sqlload`, `⎕sqlpart`,
-`⎕sqltabs` become available); `examples/` holds the `.gkapl` demos plus example tests,
-benchmarks and assets:
+`⎕sqltabs` become available); `examples/` is split into `data/`, `gkapl/` and `k/`:
 
 ```sh
-./bin/gkapl examples/sql.gkapl            # create/query/save/load/partition demo
-./bin/gkapl examples/sql_queries.gkapl    # classic SQL query patterns
-./bin/gkapl examples/gkapldb.gkapl        # gkapldb core API + time types demo
-../gk/gk -q examples/k/gkapldb_queries.k # q-style gkapldb functional queries
+./bin/gkapl examples/gkapl/sql.gkapl      # create/query/save/load/partition demo
+./bin/gkapl examples/gkapl/gkapldb.gkapl # gkapldb core API + time types demo
 ../gk/gk -q examples/k/gkapldb_bench.k   # gkapldb 100k-row benchmark
-./examples/bench_compare.sh               # gkapldb vs DuckDB (needs duckdb)
+./examples/k/bench_compare.sh             # gkapldb vs DuckDB (needs duckdb)
 ```
 
 **Time types / typed tables:** gk only has numeric/symbol/char atoms, so
@@ -290,7 +287,7 @@ composite keys with sorted binary search (single and multi-key), `aj` uses
 grouped binary search, `wj` uses prefix sums and sparse tables, and pure
 projections/full slices share columns without copying.  Run
 `../gk/gk -q examples/k/gkapldb_bench.k` for the 100k-row benchmark, or
-`./examples/bench_compare.sh` to compare gkapldb with DuckDB on the same workload.
+`./examples/k/bench_compare.sh` to compare gkapldb with DuckDB on the same workload.
 
 ### IPC database (KDB-style client/server)
 
@@ -300,8 +297,8 @@ encoding.  The example server runs in service mode and answers SQL strings
 (and `:tabs`, `:save`, `:load`, `:part`) over gk IPC:
 
 ```sh
-sleep 120 | ./bin/gkapl examples/ipcdb_server.gkapl   # terminal 1
-./bin/gkapl examples/ipcdb_client.gkapl               # terminal 2
+sleep 120 | ./bin/gkapl examples/gkapl/ipcdb_server.gkapl   # terminal 1
+./bin/gkapl examples/gkapl/ipcdb_client.gkapl               # terminal 2
 ```
 
 The client connects with `'c' ⎕ipc ('127.0.0.1' 5612)`, sends SQL with
@@ -324,7 +321,7 @@ first error and exit nonzero; script errors include `file:line:`),
 the REPL `\` APL↔K mode switch,
 language quick card, pitfalls/limitations, and the workflow for adding test
 cases to `t/cases.k` / `t/cases_tacit.k` / `t/cases_new.k` (core) or
-`t/lib/cases.k` (lib modules); example tests use `examples/exampletests`.
+`t/lib/cases.k` (lib modules); example tests use `examples/k/exampletests`.
 
 ## How it works
 
@@ -386,14 +383,15 @@ t/cases_new.k      key/stencil/variant/power/trains/domino/branch/jot/bug-regres
 t/lib/cases.k      lib module test cases (58)
 t/lib/run_tests    lib module test runner (sh)
 t/lib/run_tests.k  K runner for t/lib cases
-examples/exampletests  runs all example tests (lib/SQL/gkapldb/HKEX/web/serialization)
-examples/*.gkapl   APL demos and executable APL tests:
+examples/data/     data and benchmark assets:
+  duckdb_bench.sql   equivalent DuckDB single-thread benchmark SQL
+  dummydata.csv      HKEX dummy order-flow CSV used by matching example/tests
+examples/gkapl/    APL demos and executable APL tests:
   aplutils.gkapl         APLUtils utilities ported to dfns (runnable demo)
   sys.gkapl              system exposure demo (file / HTTP / JSON / sign)
   sys_service.gkapl      service-mode timer + IPC server demo
   gkapldb.gkapl          gkapldb core API + time types demo
   sql.gkapl              SQL demo: DDL/DML/save/load/partition
-  sql_queries.gkapl      classic SQL query patterns
   ipcdb_server.gkapl     KDB-style IPC database server (service mode)
   ipcdb_client.gkapl     IPC database client (SQL, :save/:load/:part)
   web.gkapl              public HTTP/HTTPS/POST/WebSocket demo (httpbin.org)
@@ -402,16 +400,14 @@ examples/*.gkapl   APL demos and executable APL tests:
   hkex_matching_cases.gkapl  HKEX matching engine tests
   serialization.gkapl    gk ⎕1 binary serialization round-trip tests
   cloc.gkapl             cloc-style summary of project .k and .gkapl files
-examples/k/        K-only benchmarks, queries and test harnesses:
+examples/k/        K-only benchmarks and test harnesses:
+  exampletests           shell runner for all example tests
   exampletests.k         K runner for SQL/gkapldb example cases
   sql_cases.k            SQL example cases
   gkapldb_cases.k        gkapldb core/APL API + time/typed-table/wj cases (22)
-  gkapldb_queries.k      KDB/q-style gkapldb functional query demo (K script)
   gkapldb_bench.k        100k-row gkapldb benchmark (K script, gk \t)
   hkex_matching_bench.k  HKEX matching engine throughput benchmark (K script, gk \t)
-examples/duckdb_bench.sql    equivalent DuckDB single-thread benchmark SQL
-examples/bench_compare.sh    runs both benchmarks and prints comparison table
-examples/dummydata.csv       HKEX dummy order-flow CSV used by matching example/tests
+  bench_compare.sh       runs both benchmarks and prints comparison table
 docs/SPEC.md       language specification / reference
 docs/CONVENTIONS.md  .k vs .gkapl layout and language conventions
 docs/GK.md         gk runtime notes and quirks relevant to gkapl
@@ -545,7 +541,7 @@ Not implemented (some return `NYI` or `DOMAIN ERROR`):
 # => passed 291/291
 # => PASS shell checks (redirect, K mode x, workspace, directives, )off, runfile, lib loading, GKAPLPATH, embedding, renamed loader, error location)
 ./t/lib/run_tests    # optional lib modules (loads 'all'): 58 cases
-./examples/exampletests  # lib + SQL/gkapldb/HKEX/public web/serialization
+./examples/k/exampletests  # lib + SQL/gkapldb/HKEX/public web/serialization
 ```
 
 - `t/cases.k` (156): core primitives, operators, axis, indexing,
@@ -572,7 +568,7 @@ Not implemented (some return `NYI` or `DOMAIN ERROR`):
   K-mode variable `x`, workspace `)save`/`)load` round-trips, optional lib
   loading (`'all'`, `GKAPLPATH`), `gkapl.runfile`/`⎕runfile` embedding and
   reload, and loading after renaming the project directory.
-- Example tests are kept in `examples/` and run with `./examples/exampletests`,
+- Example tests are kept in `examples/` and run with `./examples/k/exampletests`,
   which also runs `t/lib/run_tests` (SQL cases 14, gkapldb cases 22, HKEX
   matching cases, public web cases (`httpbin.org` + `wss://` echo services),
   and the binary serialization round-trip example; the web cases require

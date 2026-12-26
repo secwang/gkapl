@@ -1,8 +1,8 @@
 ⍝ gkapl IPC database client.
 ⍝ Start the server first:
-⍝   sleep 120 | ./bin/gkapl examples/ipcdb_server.gkapl
+⍝   sleep 120 | ./bin/gkapl examples/gkapl/ipcdb_server.gkapl
 ⍝ Then run:
-⍝   ./bin/gkapl examples/ipcdb_client.gkapl
+⍝   ./bin/gkapl examples/gkapl/ipcdb_client.gkapl
 
 z←⎕loadlib 'sys'
 h←'c' ⎕ipc ('127.0.0.1' 5612)

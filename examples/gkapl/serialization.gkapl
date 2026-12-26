@@ -1,6 +1,6 @@
 ⍝ serialization.gkapl — gk binary serialization round-trip tests.
 ⍝ Uses ⎕1 (gk 1:) to write K values to a file and read them back.
-⍝ Run: bin/gkapl examples/serialization.gkapl
+⍝ Run: bin/gkapl examples/gkapl/serialization.gkapl
 
 z←⎕loadlib 'sys'
 

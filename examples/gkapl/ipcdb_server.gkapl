@@ -1,7 +1,7 @@
 ⍝ gkapl IPC database server — KDB-style client/server over gk IPC.
 ⍝ Run (keep stdin open so gk's poll loop serves requests):
-⍝   sleep 120 | ./bin/gkapl examples/ipcdb_server.gkapl
-⍝ Then run examples/ipcdb_client.gkapl in another terminal.
+⍝   sleep 120 | ./bin/gkapl examples/gkapl/ipcdb_server.gkapl
+⍝ Then run examples/gkapl/ipcdb_client.gkapl in another terminal.
 ⍝
 ⍝ Requests are APL strings; gk IPC serializes the request and the result
 ⍝ (table dictionaries, strings, etc.) over its binary K wire protocol.

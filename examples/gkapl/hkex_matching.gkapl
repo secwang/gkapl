@@ -344,7 +344,7 @@ z←MatchOrder (301 103 3 1 1 100.0 20)
 ⎕← 'trade qty/price: ',⍕((gdb_get 'tradebook')['qty']),((gdb_get 'tradebook')['tradedprice'])
 ⎕← 'rejected orders: ',⍕≢(gdb_get 'rejectedbook')['oid']
 
-⍝ ---- reading the attached examples/dummydata.csv with ⎕csv ----
+⍝ ---- reading the attached examples/data/dummydata.csv with ⎕csv ----
 SymCode←{
   (⍵≡'FDP'): FDP
   (⍵≡'HSBC'): HSBC
@@ -372,7 +372,7 @@ CsvOrder←{
 }
 
 ReplayCsv←{
-  rows←⎕csv ⎕fl 'examples/dummydata.csv'
+  rows←⎕csv ⎕fl 'examples/data/dummydata.csv'
   data←rows[1+⍳⍵]
   z←CsvOrder¨data
   0
@@ -381,7 +381,7 @@ ReplayCsv←{
 ⍝ ---- CSV replay demo ---------------------------------------------
 z←InitBooks ⍬
 z←ReplayCsv 200
-⎕← 'csv rows parsed: ',⍕≢(⎕csv ⎕fl 'examples/dummydata.csv')
+⎕← 'csv rows parsed: ',⍕≢(⎕csv ⎕fl 'examples/data/dummydata.csv')
 ⎕← 'csv replayed 200 orders'
 ⎕← 'csv trades: ',⍕≢(gdb_get 'tradebook')['tid']
 ⎕← 'csv rejects: ',⍕≢(gdb_get 'rejectedbook')['oid']

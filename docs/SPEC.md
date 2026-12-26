@@ -406,9 +406,9 @@ Quad names resolve case-insensitively and are written in lowercase APL style.
   `h←'c' ⎕ipc ('127.0.0.1' 5612)`, `r←'a' ⎕ipc h 'select * from s'`,
   `'x' ⎕ipc h`.  gk IPC uses its binary K wire protocol (`bd`-serialized
   values), so strings, lists and table dictionaries cross the link directly.
-  KDB-style example: `examples/ipcdb_server.gkapl` (service mode, `5612`,
+  KDB-style example: `examples/gkapl/ipcdb_server.gkapl` (service mode, `5612`,
   SQL plus `:tabs`/`:save`/`:load`/`:part`) and
-  `examples/ipcdb_client.gkapl`.
+  `examples/gkapl/ipcdb_client.gkapl`.
 - Crypto: `⎕md5`, `⎕sha1`, `⎕sha2` (gk builtins), `keyPair ⎕enc text`,
   `keyPair ⎕dec text`; `⎕keccak text` returns the Keccak-256 hex digest;
   `⎕sign json` signs a Hyperliquid L1 action using the pure-K Keccak-256 +
@@ -491,32 +491,29 @@ would require a gk core change.
 
 **SQL front end**: `lib/sql.k` is optional source infrastructure; load it
 with `⎕loadlib 'sql'` (which also loads `sys`).  It exposes quad functions
-`⎕sql`, `⎕sqlsave`, `⎕sqlload`, `⎕sqlpart`, `⎕sqltabs`.  `examples/` contains
-`.gkapl` demos (each calls `⎕loadlib` explicitly), `.k` demos/benchmarks and
-test runners.  Run from the repository root:
+`⎕sql`, `⎕sqlsave`, `⎕sqlload`, `⎕sqlpart`, `⎕sqltabs`.  `examples/` is split
+into `gkapl/` demos, `k/` benchmarks/test harnesses and `data/` assets.  Run
+from the repository root:
 
-- `./bin/gkapl examples/sql.gkapl` — DDL/DML/select/save/load/partition demo
-- `./bin/gkapl examples/sql_queries.gkapl` — classic SQL query patterns
-- `./bin/gkapl examples/gkapldb.gkapl` — gkapldb core API + time types demo
-- `../gk/gk -q examples/k/gkapldb_queries.k` — q-style functional
-  queries on gkapldb
+- `./bin/gkapl examples/gkapl/sql.gkapl` — DDL/DML/select/save/load/partition demo
+- `./bin/gkapl examples/gkapl/gkapldb.gkapl` — gkapldb core API + time types demo
 - `../gk/gk -q examples/k/gkapldb_bench.k` — 100k-row benchmark
   (filter/group/sort/join/fby/asof/wj timings via gk `\t`)
-- `./examples/bench_compare.sh` — runs gkapldb and DuckDB (`examples/duckdb_bench.sql`)
+- `./examples/k/bench_compare.sh` — runs gkapldb and DuckDB (`examples/data/duckdb_bench.sql`)
   on the same 100k-row workload and prints side-by-side timings
 
 **Other examples / tests**: the standard library provides native `⎕assert`
 (`std/assert.k`; also `assert` alias; `⎕assert cond`, optional left message).
-`examples/serialization.gkapl` demonstrates and tests gk binary serialization
+`examples/gkapl/serialization.gkapl` demonstrates and tests gk binary serialization
 round-trips with `⎕1` for scalars, arrays, nested values, strings, i64,
-symbols and dictionaries.  `examples/web.gkapl`
+symbols and dictionaries.  `examples/gkapl/web.gkapl`
 demonstrates HTTP/HTTPS/POST/WebSocket via `⎕http`/`⎕ws` against public
-`httpbin.org` and `wss://` echo services; `examples/web_cases.gkapl` covers
+`httpbin.org` and `wss://` echo services; `examples/gkapl/web_cases.gkapl` covers
 it (the web tests require network access).
-`examples/hkex_matching.gkapl` ports the HKEX matching engine in APL style on
-top of gkapldb tables, reads the attached `examples/dummydata.csv` through `⎕csv`, and
-`examples/hkex_matching_cases.gkapl` contains its regression cases.  All
-example tests run via `./examples/exampletests`.  See `docs/GK.md` for gk language/runtime
+`examples/gkapl/hkex_matching.gkapl` ports the HKEX matching engine in APL style on
+top of gkapldb tables, reads the attached `examples/data/dummydata.csv` through `⎕csv`, and
+`examples/gkapl/hkex_matching_cases.gkapl` contains its regression cases.  All
+example tests run via `./examples/k/exampletests`.  See `docs/GK.md` for gk language/runtime
 quirks used by the implementation.
 
 The SQL example supports `create/drop table`, `insert`, `update`, `delete`,
