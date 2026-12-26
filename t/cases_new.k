@@ -68,6 +68,14 @@ cs5:cs5,,("name_retarget_type";"g←5\nf←{g+⍵}\nf 1\ng←{⍵×3}\nf 1";"6\n
 cs5:cs5,,("name_operator_forward";"f←{+op ⍵}\nop←{⍺⍺/⍵}\nf 1 2 3";"6")
 cs5:cs5,,("name_closure_retarget";"g←5\nmake←{f←{g+⍵} ⋄ f}\nh←make 0\nh 1\ng←{⍵×3}\nh 1";"6\n3\n")
 cs5:cs5,,("name_undefined";"f←{zznotdef ⍵}\nf 2";"VALUE ERROR")
+cs5:cs5,,("bracket_call_rhs_value";"g←{1 2 3}\nh←g[0]\n1+h[0]";"2")
+cs5:cs5,,("bracket_call_local_value";"g←{1 2 3}\nf←{h←g[0] ⋄ 1+h[0]}\nf 0";"2")
+/ ---- monadic not ----
+cs5:cs5,,("not_bool";"∼ 0 1 0";"1 0 1")
+cs5:cs5,,("not_nonzero";"~2";"0")
+cs5:cs5,,("not_empty";"0=≢∼⍬";"1")
+cs5:cs5,,("not_nested";"∼ (1 0)(0 1)";"0 1\n1 0\n")
+
 / ---- jot (∘): compose/Beside and Bind ----
 cs5:cs5,,("jot_compose_monadic";"(-∘-) 5";"5")
 cs5:cs5,,("jot_compose_dyadic";"10 (-∘+) 3";"7")

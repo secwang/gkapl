@@ -5,6 +5,11 @@ cvec::{[x] $[((4:x)=3); ,x; x]}
 / raw gk colon verbs exposed as ⎕0 ⎕1 ⎕2 ⎕3 ⎕4 ⎕5 ⎕6 ⎕8
 Q1::({[x] 1:cvec x};{[x;y] (cvec x) 1:y})
 Q2::({[x] 2:x};{[x;y] x 2:y})
+/ ⎕ffi: lib ⎕ffi (name valence) links a C extension built against gk.h.
+/ gk 2: wants an i32 valence; APL integers are i64.
+toi32::{[x] 0$$x}
+ffimk::{[lf;v] $[(v=0); ({[x] lf[]};monoerr); $[(v=1); ({[x] lf[x]};monoerr); $[(v=2); (monoerr;{[x;y] lf[x;y]}); '"DOMAIN ERROR"]]]}
+Qffi::(monoerr;{[lib;spec] v:toi32 spec@1; if[(v<0)|(v>2); '"DOMAIN ERROR"]; p:cvec lib; nm:cvec spec@0; lf:p 2:(nm;v); ffimk[lf;v]})
 Q3::({[x] 3:x};{[x;y] x 3:y})
 Q4::({[x] 4:x};{[x;y] x 4:y})
 Q5::({[x] 5:x};monoerr)

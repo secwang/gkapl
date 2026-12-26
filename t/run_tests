@@ -282,22 +282,12 @@ if grep -q 'after badk' "$TMP/usebadk.out"; then
 fi
 
 # ⎕w is default-loaded; niladic 6-long process report, ⎕w 0 is reserved 0 0
-printf "⎕←⍴⎕w\n⎕←⎕w 0\nx←⎕w\n⎕←0<x[0]\n" > "$TMP/wtest.gkapl"
+printf "⎕←⍴⎕w\n⎕←⎕w 0\nx←⎕w\n⎕←x[3 4]\n" > "$TMP/wtest.gkapl"
 OUT=$("$ROOT/bin/gkapl" "$TMP/wtest.gkapl" 2>&1)
 if [ "$OUT" != "6
 0 0
-1" ]; then
+0 0" ]; then
   echo "FAIL quad W report: got [$OUT]" >&2
-  exit 1
-fi
-
-# ⎕FRDCI reports the file modification time (60ths since Unix epoch), not now
-printf 'x' > "$TMP/mtime.txt"
-TZ=UTC touch -t 202001020304.05 "$TMP/mtime.txt"
-printf "⎕←(⎕frdci '%s/mtime.txt')[2]\n" "$TMP" > "$TMP/frdcimtime.gkapl"
-OUT=$("$ROOT/bin/gkapl" "$TMP/frdcimtime.gkapl" 2>&1)
-if [ "$OUT" != "$((1577934245*60))" ]; then
-  echo "FAIL FRDCI mtime: got [$OUT], want $((1577934245*60))" >&2
   exit 1
 fi
 
@@ -397,4 +387,47 @@ if ! printf '%s\n' "$OUT" | grep -q '900150983cd24fb0d6963f7d28e17f72'; then
   exit 1
 fi
 
-echo "PASS shell checks (redirect, K mode x, workspace, directives, )off, runfile, recursion, lib loading, package folders, GKAPLPATH, FRDCI mtime, quad W, embedding, renamed loader, error location)"
+# ⎕ffi: link a C extension built against gk.h when a compiler is available
+if command -v cc >/dev/null 2>&1 && [ -f "$ROOT/../gk/gk.h" ]; then
+  cat > "$TMP/ffi.c" <<'CEOF'
+#include "gk.h"
+GK_FN K ffiadd(K x, K y) { return gk_mkj(gk_j(x) + gk_j(y)); }
+GK_FN K ffistr(K x) { return gk_mkstr("hi from C"); }
+GK_FN K ffinil(K x) { return gk_mki(7); }
+GK_FN K ffiboom(K x) { return gk_err("ffi boom"); }
+CEOF
+  FFI_LDFLAGS="-shared -fPIC"
+  if [ "$(uname -s)" = Darwin ]; then FFI_LDFLAGS="$FFI_LDFLAGS -undefined dynamic_lookup"; fi
+  if cc $FFI_LDFLAGS -I"$ROOT/../gk" "$TMP/ffi.c" -o "$TMP/ffi.so" 2>/dev/null; then
+    printf "addf←'%s/ffi.so' ⎕ffi ('ffiadd' 2)\nstrf←'%s/ffi.so' ⎕ffi ('ffistr' 1)\nnilf←'%s/ffi.so' ⎕ffi ('ffinil' 0)\n⎕←2 addf 3\n⎕←strf 'x'\n⎕←nilf ⍬\n" "$TMP" "$TMP" "$TMP" > "$TMP/ffi.gkapl"
+    OUT=$("$ROOT/bin/gkapl" "$TMP/ffi.gkapl" 2>&1)
+    if [ "$OUT" != "5
+hi from C
+7" ]; then
+      echo "FAIL quad ffi: got [$OUT]" >&2
+      exit 1
+    fi
+    printf "boomf←'%s/ffi.so' ⎕ffi ('ffiboom' 1)\nboomf 'x'\n" "$TMP" > "$TMP/ffiboom.gkapl"
+    if "$ROOT/bin/gkapl" "$TMP/ffiboom.gkapl" > "$TMP/ffiboom.out" 2>&1; then
+      echo "FAIL quad ffi error status" >&2
+      exit 1
+    fi
+    grep -q 'ffi boom' "$TMP/ffiboom.out"
+    printf "badf←'%s/ffi.so' ⎕ffi ('ffiadd' 3)\n" "$TMP" > "$TMP/ffibadarity.gkapl"
+    if "$ROOT/bin/gkapl" "$TMP/ffibadarity.gkapl" > "$TMP/ffibadarity.out" 2>&1; then
+      echo "FAIL quad ffi unsupported arity accepted" >&2
+      exit 1
+    fi
+  fi
+fi
+
+# ⎕← applies to the whole expression and must not join a following train
+printf '⎕← - +/ 1 2 3\n⎕← ÷⍣¯1⊢4\n' > "$TMP/display.gkapl"
+OUT=$("$ROOT/bin/gkapl" "$TMP/display.gkapl" 2>&1)
+if [ "$OUT" != "¯6
+0.25" ]; then
+  echo "FAIL display trains: got [$OUT]" >&2
+  exit 1
+fi
+
+echo "PASS shell checks (redirect, K mode x, workspace, directives, )off, runfile, recursion, lib loading, package folders, GKAPLPATH, quad W, quad ffi, display trains, embedding, renamed loader, error location)"

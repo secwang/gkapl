@@ -57,6 +57,18 @@ fi
 printf '%s\n' "$OUT" | grep -q 'PASS serialization roundtrip'
 if printf '%s\n' "$OUT" | grep -Eq 'ERROR|assertion failure'; then exit 1; fi
 
+echo "== YAML tokenizer example tests =="
+if OUT=$(bin/gkapl "$ROOT/examples/gkapl/yaml.gkapl" 2>&1); then
+  printf '%s\n' "$OUT"
+else
+  ST=$?
+  printf '%s\n' "$OUT"
+  echo "YAML tests failed (status $ST)" >&2
+  exit 1
+fi
+printf '%s\n' "$OUT" | grep -q 'PASS yaml tokenizer'
+if printf '%s\n' "$OUT" | grep -Eq 'ERROR|assertion failure'; then exit 1; fi
+
 echo "== demo output checks =="
 if OUT=$(bin/gkapl "$ROOT/examples/gkapl/gkapldb.gkapl" 2>&1); then
   :

@@ -172,6 +172,7 @@ nubmask:{[x] n:#x; l:kv 0#0; i:0; while[i<n; hit:0; j:0; while[j<i; if[(x@j)~x@i
 uniq:{[x] n:#x; l:kv 0#0; i:0; while[i<n; if[~hasit[x@i;l]; l:l,,x@i]; i+:1]; $[(isat x)|((4:x)<0); prv l; l]}
 union2:{[x;y] uniq[x,y]}
 inter2:{[x;y] n:#x; l:kv 0#0; i:0; while[i<n; if[hasit[x@i;y]; l:l,,x@i]; i+:1]; $[(isat x)|((4:x)<0); prv l; l]}
+without1:{[x] n:#x; $[((n=0)&((#^x)>0)); x; eq2[x;0]]}
 without2:{[x;y] n:#x; l:kv 0#0; i:0; while[i<n; if[~hasit[x@i;y]; l:l,,x@i]; i+:1]; $[(isat x)|((4:x)<0); prv l; l]}
 
 / where / interval

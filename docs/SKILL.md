@@ -28,11 +28,11 @@ write tests for the language, or use APL's array notation for computation.
 - Settings / precision / gk basics: `docs/SETTINGS.md`.
 - Benchmarks: `docs/BENCHMARK.md`.
 - Tests: `./t/run_tests` (loads `t/cases.k`, `t/cases_tacit.k`,
-  `t/cases_new.k`; 318 core cases, plus shell checks for redirect, K-mode
+  `t/cases_new.k`; 324 core cases, plus shell checks for redirect, K-mode
   `x`, workspace save/load, optional lib loading/`GKAPLPATH`, embedding and
   reload, and renamed-directory loading).  Companion gk skill:
   `skills/gk/SKILL.md`.  Optional package tests: `./t/run_lib_tests`
-  (58 cases; loads `'all'`).  Example tests: `./examples/k/exampletests` runs
+  (56 cases; loads `'all'`).  Example tests: `./examples/k/exampletests` runs
   lib + example tests (SQL, gkapldb, public web endpoints, HKEX).
 - **Standard library `std/` loads by default; optional packages live in `lib/`.**
   `load.k` loads the kernel (`std/prim.k`, `ops.k`, `lex.k`, `registry.k`, `gk.k`,
@@ -138,8 +138,11 @@ Important details for agents:
 - **Numeric array operands to `⍤` can be ambiguous** (`f⍤0 1 2` lexes the
   digits as one rank vector).  Prefer variables or parentheses:
   `r←0 ⋄ f⍤r y`, or `(f⍤0) (1 2 3)`.
-- **System exposure:** core bridges `⎕0`..`⎕6`, `⎕8`, `⎕gk` live in
-  `std/gk.k` (always loaded).  Default `std/sys.k` adds lowercase system
+- **System exposure:** core bridges `⎕0`..`⎕6`, `⎕8`, `⎕gk`, `⎕ffi` live
+  in `std/gk.k` (always loaded).  `lib ⎕ffi (name valence)` links a C shared
+  object built against gk's `gk.h` and returns an APL function (valence 0 via
+  `f ⍬`, 1, or 2); APL numbers reach C as i64/f64 atoms and strings as char
+  vectors.  Default `std/sys.k` adds lowercase system
   functions: `⎕fr`/`path ⎕fw`/`path ⎕fa`/`⎕fl`/`path ⎕fwl`/`⎕fdel`/`⎕fren`
   (files), `⎕sh`/`⎕curl`/`⎕http`/`⎕ws`/`⎕sleep`, `⎕json`/`⎕csv` (text or
   line list), `⎕timer`/`⎕timeroff`, `⎕ipc`, `⎕keccak`/`⎕md5`/`⎕sha1`/`⎕sha2`,
@@ -203,11 +206,10 @@ Important details for agents:
   implemented.  **Index origin is always 0 following gk; `⎕IO` is not
   supported** (`⎕IO←0` and any `⎕IO` assignment are syntax errors; a bare
   read returns 0).  `⎕←`, `⎕`/`⍎`, `⎕TS`, `⎕AI`,
-  `⎕FRDCI` (file size and modification time in 60ths of a second since the
-  Unix epoch), `⎕re`/`⎕regex`, and `⎕w` are available by default; `lib/gkapldb/gkapldb.gkapl` and
+  `⎕re`/`⎕regex`, and `⎕w` are available by default; `lib/gkapldb/gkapldb.gkapl` and
   the SQL package are available after `⎕loadlib`; most classic `⎕` system
   functions are not.  Classic dfns utilities
-  (`birthday`, `days`, `date`, `easter`, `timestamp`, `cal`, `compidn`,
+  (`birthday`, `days`, `date`, `easter`, `timestamp`, `cal`,
   `cmpx`, `display`, `displays`, `displayr`) live in
   `lib/dfns/dfns.gkapl` (load with `⎕loadlib 'dfns'`).  See `docs/SPEC.md`
   §12 for the full list.

@@ -71,7 +71,7 @@ Use `.gkapl` for everything an APL user reads, imports, or runs:
 |---|---|
 | Native assertion system function | `std/assert.k` (`⎕assert` + `assert` alias) |
 | Optional APL packages | `lib/dfns/dfns.gkapl`, `lib/gkapldb/gkapldb.gkapl`, `lib/sql/sql.gkapl` |
-| APL demos and standalone APL tests | `examples/gkapl/*.gkapl` (`hkex_matching`, `gkapldb`, `sql`, `web`, `cloc`, `aplutils`, `serialization`, `ipcdb_*`, ...) |
+| APL demos and standalone APL tests | `examples/gkapl/*.gkapl` (`hkex_matching`, `gkapldb`, `sql`, `web`, `cloc`, `aplutils`, `serialization`, `yaml`, `ipcdb_*`, ...) |
 
 Rules for `.gkapl`:
 

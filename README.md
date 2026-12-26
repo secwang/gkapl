@@ -32,9 +32,11 @@ The goal is a pragmatic, **MIT-licensed** compatibility layer:
   ecosystem — we want APL symbols and semantics on a tiny, embeddable engine.
   gkapl's language core needs only gk and POSIX `/bin/sh`, and is trivial
   to install on Unix-like systems (macOS, Linux, FreeBSD and OpenBSD).
-  A few optional system functions shell out: `⎕ts`/`⎕ai`/`⎕w`/`⎕ws` use
-  `perl`, `⎕frdci` uses BSD/macOS `date -r`, and `⎕http`/`⎕curl`/`⎕ws`
-  need `curl`.
+  The only external utility used by the default runtime is `curl`, for
+  `⎕http`/`⎕curl`/`⎕ws`; time and memory functions use gk builtins.
+  Optional persistence packages and examples use standard POSIX shell
+  tools (`mkdir`/`find`/`rm`); build/test scripts use make and standard
+  POSIX utilities.
 - Classic APL interaction beyond workspace `)save`/`)load` (tradfns, the
   full `)`-command zoo, `⎕`-family bloat, line-edited REPL) is deliberately
   out of scope.
@@ -85,10 +87,9 @@ CMH25 for a superb implementation.
   then run scripts with `gkapl.runfile[path]` / `⎕runfile 'path'`.
 
 All APL logic is K.  The core language and optional packages need only gk
-and `/bin/sh`; the system functions in `std/sys.k` additionally invoke
-external tools where noted: `⎕ts`, `⎕ai`, `⎕w` and `⎕ws` use `perl`,
-`⎕frdci` uses BSD/macOS `date -r` (GNU `date` differs), and the HTTP/
-WebSocket functions use `curl`.
+and `/bin/sh`; the default runtime's only external utility is `curl`, used
+by `⎕http`, `⎕curl` and `⎕ws`.  `⎕ts`, `⎕ai` and `⎕w` use gk
+clocks (`⎕w` reads `/proc/self/statm` on Linux and returns zeros elsewhere).
 
 ## Quick start
 
@@ -99,8 +100,8 @@ cd gkapl
 ./bin/gkapl                  # interactive APL REPL
 ./bin/gkapl script.gkapl     # run an APL file
 printf '2 3⍴⍳6\n' | ./bin/gkapl   # pipe mode (auto-quiet, no prompts)
-./t/run_tests                # run core APL language tests (318 cases)
-./t/run_lib_tests            # run optional package tests (58 cases)
+./t/run_tests                # run core APL language tests (324 cases)
+./t/run_lib_tests            # run optional package tests (56 cases)
 ```
 
 APL source files use the default extension `.gkapl`.
@@ -447,10 +448,10 @@ std/               K kernel (always loaded by default):
   crypto.k         pure-K Keccak-256 + secp256k1 + Hyperliquid signer (.k.crypto)
   re.k             pure-K regex NFA matcher exposed as ⎕re / ⎕regex
   sys.k            APL-callable system exposure (files, shell, curl HTTP/WS,
-                   timer, IPC, JSON, CSV, time/⎕TS/⎕AI/⎕FRDCI, crypto, ⎕w)
+                   timer, IPC, JSON, CSV, time/⎕TS/⎕AI, crypto, ⎕w)
 lib/               optional APL packages (manual ⎕loadlib, not loaded by default):
   dfns/dfns.gkapl        classic Dyalog dfns: birthday, days, date, easter,
-                         timestamp, cal, compidn, cmpx, display/displays/displayr
+                         timestamp, cal, cmpx, display/displays/displayr
   gkapldb/gkapldb.gkapl  APL-facing gkapldb layer (snake_case gdb_*)
   gkapldb/gkapldb.k      pure-K database core in namespace .k.gkapldb
   sql/sql.gkapl          SQL package entry (public ⎕sql API)
@@ -459,8 +460,8 @@ t/run_tests        sh shim: core tests + shell checks
 t/run_tests.k      K test runner (newline-preserving comparison)
 t/cases.k          core compatibility cases (156)
 t/cases_tacit.k    dfn + dop + tacit/train cases (60)
-t/cases_new.k      key/stencil/variant/power/trains/domino/branch/jot/bug-regression cases (102)
-t/cases_lib.k      optional package test cases (58)
+t/cases_new.k      key/stencil/variant/power/trains/domino/branch/jot/bug-regression cases (108)
+t/cases_lib.k      optional package test cases (56)
 t/run_lib_tests    optional package test runner (sh)
 t/run_lib_tests.k  K runner for t/cases_lib.k
 examples/data/     data and benchmark assets:
@@ -480,6 +481,7 @@ examples/gkapl/    APL demos and executable APL tests:
   hkex_matching_cases.gkapl  HKEX matching engine tests
   serialization.gkapl    gk ⎕1 binary serialization round-trip tests
   cloc.gkapl             cloc-style summary of project .k and .gkapl files
+  yaml.gkapl             block-YAML tokenizer in dense APL (dayaml Y.apln port)
 examples/k/        K-only benchmarks and test harnesses:
   exampletests           shell runner for all example tests
   exampletests.k         K runner for SQL/gkapldb example cases
@@ -576,11 +578,12 @@ and evaluates it in gk's `gkapl` namespace via dot-eval.  This gives:
 
 ## Status / known limitations
 
-Implemented and covered by the core K test suite (318 core cases):
+Implemented and covered by the core K test suite (324 core cases):
 
 - core arithmetic, comparisons, match/tally/depth, residue/log/power/circle,
   factorial/binomial, lcm/gcd, nand/nor, nub sieve (`≠`);
-- `⍴ ⍳ , ⍒ ⍋ ⌽ ⊖ ⍉ ↑ ↓ ⊂ ⊃ ∊ ⍷ ⍸ ⌷ ⍕ ⍎ ⊥ ⊤ ⍟ ⌹ ∪ ∩ ∼ ⊣ ⊢ ⎕←`;
+- `⍴ ⍳ , ⍒ ⍋ ⌽ ⊖ ⍉ ↑ ↓ ⊂ ⊃ ∊ ⍷ ⍸ ⌷ ⍕ ⍎ ⊥ ⊤ ⍟ ⌹ ∪ ∩ ∼ ⊣ ⊢ ⎕←`
+  (including monadic `∼`/`~` not);
 - operators `¨ / ⌿ \ ⍀ . ∘. ⍤ ⍣ ∘ ⍨ ⌸ ⌺ ⍠` including rank 0/1/general,
   dyadic rank, active axis for reduce/scan/reverse/rotate, inner/outer
   products (vectors and rank-2 matrices), Jot `∘` compose/Beside and
@@ -599,9 +602,9 @@ Implemented and covered by the core K test suite (318 core cases):
 - rectangular `⌹` least-squares / pseudo-inverse and scalar/vector solve;
 - optional APL package (load with `⎕loadlib 'dfns'`): classic dfns utilities
   in `lib/dfns/dfns.gkapl` (`birthday`, `days`, `date`, `easter`, `timestamp`, `cal`,
-  `compidn`, `cmpx`, and boxed display `display`, `displays`, `displayr`);
+  `cmpx`, and boxed display `display`, `displays`, `displayr`);
 - default `std/` exposures: core gk bridge `std/gk.k` (`⎕0`–`⎕6`/`⎕8`,
-  `⎕gk`); `std/sys.k` (`⎕TS`, `⎕AI`, `⎕FRDCI`, file/shell/HTTP/WebSocket/JSON/
+  `⎕gk`); `std/sys.k` (`⎕TS`, `⎕AI`, file/shell/HTTP/WebSocket/JSON/
   CSV/timer/IPC/`⎕w`); `std/builtins.k` (all gk builtins as `⎕<name>`);
   `std/crypto.k` (pure-K Keccak-256 + secp256k1 + Hyperliquid signing in
   `.k.crypto`); `std/re.k` (`⎕re`/`⎕regex` NFA regex);
@@ -621,7 +624,7 @@ Not implemented (some return `NYI` or `DOMAIN ERROR`):
 - **`⎕IO` support**: index origin is always 0 following gk; `⎕IO←0` and
   any other `⎕IO` setting are unsupported (bare `⎕IO` read returns 0);
 - tradfns, namespaces, most classic `⎕` system functions
-  (`⎕FIO`, `⎕CR`, `⎕FX`, …) — `⎕←`, `⎕`/`⍎`, `⎕TS`, `⎕AI`, `⎕FRDCI`
+  (`⎕FIO`, `⎕CR`, `⎕FX`, …) — `⎕←`, `⎕`/`⍎`, `⎕TS`, `⎕AI`
   and the lowercase exposure in §9.1 / `lib/gkapldb/gkapldb.gkapl` and the SQL package
   (`⎕sql`, file/shell/JSON/CSV/crypto/...) are wired;
 - GNU APL's 1-element `⊤`/`⊥` edge cases, collating-sequence grade, etc.;
@@ -634,9 +637,9 @@ Not implemented (some return `NYI` or `DOMAIN ERROR`):
 
 ```sh
 ./t/run_tests        # K runner plus shell checks (redirect, K-mode x, workspace, lib loading, embedding, renamed loader)
-# => passed 318/318
-# => PASS shell checks (redirect, K mode x, workspace, directives, )off, runfile, recursion, lib loading, package folders, GKAPLPATH, FRDCI mtime, quad W, embedding, renamed loader, error location)
-./t/run_lib_tests    # optional packages (loads 'all'): 58 cases
+# => passed 324/324
+# => PASS shell checks (redirect, K mode x, workspace, directives, )off, runfile, recursion, lib loading, package folders, GKAPLPATH, quad W, embedding, renamed loader, error location)
+./t/run_lib_tests    # optional packages (loads 'all'): 56 cases
 ./examples/k/exampletests  # lib + SQL/gkapldb/HKEX/public web/serialization
 ```
 
@@ -648,8 +651,8 @@ Not implemented (some return `NYI` or `DOMAIN ERROR`):
   multiline dfns, `⋄`/`◊` separators, comments and default left arguments)
   and tacit
   train cases (2-train, 3-train, dyadic forks, atops, dfn+train pipelines).
-- `t/cases_new.k` (102): `⌸` key, `⌺` stencil, `⍠` variant, `⍣` function
-  operand/inverse, Jot `∘` compose/Bind, Agh-forks/inline trains,
+- `t/cases_new.k` (108): `⌸` key, `⌺` stencil, `⍠` variant, `⍣` function
+  operand/inverse, monadic not, Jot `∘` compose/Bind, Agh-forks/inline trains,
   rectangular `⌹`, `→` branch, runtime name-resolution and bug regressions
   (dfn locals, ragged display, checked i64 overflow and exact boundary
   arithmetic, unclosed strings, eager dfn syntax checks, local and mutual
@@ -657,7 +660,7 @@ Not implemented (some return `NYI` or `DOMAIN ERROR`):
   application, conformability rank/length errors, axis bounds, rank-2
   indexed assignment, scalar membership, factorial overflow, singular `⌹`,
   numeric `≡`).
-- `t/cases_lib.k` (58, run by `./t/run_lib_tests`): system exposure
+- `t/cases_lib.k` (56, run by `./t/run_lib_tests`): system exposure
   (`⎕md5`/`⎕sha2`/`⎕json`), CSV variant, dates/`dfns`, `cmpx`, boxed display,
   regex and `⎕assert`; `t/run_lib_tests.k` loads `'all'` first.
 - The K runner normalises `¯` to `-` and collapses horizontal whitespace
@@ -667,8 +670,11 @@ Not implemented (some return `NYI` or `DOMAIN ERROR`):
   redirection to a regular file, K-mode variable `x`, workspace
   `)save`/`)load` round-trips, optional package loading (`'all'`,
   `GKAPLPATH`, absolute suffixless paths), `gkapl.runfile`/`⎕runfile`
-  embedding, reload and recursion rejection, `⎕FRDCI` file mtime, `⎕w`, and
+  embedding, reload and recursion rejection, `⎕w`, and
   loading after renaming the project directory.
+- `examples/gkapl/yaml.gkapl` is a dense APL block-YAML tokenizer adapted
+  from xelxebar/dayaml's Dyalog `Y.apln`; it runs its own Y.apln-derived
+  regression suite and prints `PASS yaml tokenizer`.
 - Example tests are kept in `examples/` and run with `./examples/k/exampletests`,
   which also runs `t/run_lib_tests` (SQL cases 14, gkapldb cases 22, HKEX
   matching cases, public web cases (`httpbin.org` + `wss://` echo services),

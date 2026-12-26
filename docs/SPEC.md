@@ -274,7 +274,7 @@ ERROR` (or `NYI` where noted).
 | `⋆` | power | error | power `x⋆y` |
 | `∪` | union | unique (order-preserving) | union |
 | `∩` | inter | error | intersection (left order) |
-| `∼` / `~` | without | error | items of `x` not in `y` |
+| `∼` / `~` | without | not (`1` where `x=0`, `0` elsewhere; empty maps to itself) | items of `x` not in `y` |
 | `⊣` | left | identity | return left argument |
 | `⊢` | right | identity | return right argument |
 | `⎕←` | display | print value, return `nul` | error |
@@ -339,14 +339,11 @@ Operators bind tighter than trains; operators may be chained (`+/¨`,
   mode, and `⎕IO←0` or any other assignment to `⎕IO` is a syntax error
   (a bare `⎕IO` read is only a read-only compatibility stub returning
   `0`).
-- System functions `⎕TS`, `⎕AI` and `⎕FRDCI` come from default-loaded
-  `std/sys.k`: `⎕TS` is the local timestamp as a 7-vector
-  `(year month day hour minute second millisecond)`; `⎕AI` is account/session
-  info `(0; elapsed_ms; elapsed_ms; 0)` used by `cmpx`; `⎕FRDCI file` (or
-  `(file;component)`) returns `(size; 0; mtime×60)`.  `size` is `#6:file`;
-  the timestamp is the file's actual modification time (`date -r file
-  +%s`, portable across macOS and GNU/Linux) in 60ths of a second since
-  the Unix epoch, used by `compidn`.
+- System functions `⎕TS` and `⎕AI` come from default-loaded
+  `std/sys.k` and use gk clocks: `⎕TS` is the local timestamp as a 7-vector
+  `(year month day hour minute second millisecond)` from `ltime` (ms is 0);
+  `⎕AI` is account/session info `(0; elapsed_ms; elapsed_ms; 0)` from
+  `.z.t` (second resolution) used by `cmpx`.
 - `⎕←` — traditional APL display using the APL formatter (same text as
   top-level results: integers without `j`, strings unquoted); returns `nul`
   so the REPL does not print it twice.
@@ -360,8 +357,9 @@ Operators bind tighter than trains; operators may be chained (`+/¨`,
 ### 9.1 gk system exposure
 
 Core gk bridges live in `std/gk.k` (loaded by default): the raw colon verbs
-`⎕0` `⎕1` `⎕2` `⎕3` `⎕4` `⎕5` `⎕6` `⎕8`, and `⎕gk` for evaluating gk
-expressions.  Default-loaded `std/sys.k` provides the system wrappers;
+`⎕0` `⎕1` `⎕2` `⎕3` `⎕4` `⎕5` `⎕6` `⎕8`, `⎕gk` for evaluating gk
+expressions, and `⎕ffi` for linking C extensions.  Default-loaded
+`std/sys.k` provides the system wrappers;
 `std/builtins.k` exposes every gk reserved builtin from `.r` as `⎕<name>`
 (for example `⎕sin`, `⎕sqrt`, `⎕getenv`, `⎕jk`, `⎕kj`).
 System functions are stored as lightweight function pairs in gk globals
@@ -373,6 +371,13 @@ Quad names resolve case-insensitively and are written in lowercase APL style.
   `path ⎕fwl lines` write text lines, `⎕fdel path`, `old ⎕fren new`;
   `⎕0` is the raw core gk `0:` verb (lines, CSV/fixed-width schema read, dict CSV
   write).
+- Native FFI (`std/gk.k`): `lib ⎕ffi (name valence)` links a C shared object
+  built against gk's `gk.h` (gk `lib 2:(name;valence)`) and returns an APL
+  function pair for valence 0 (`f ⍬`), 1 or 2.  Arguments and results are gk
+  values (APL numeric literals arrive as i64/f64 atoms, strings as char
+  vectors), and `gk_err` messages surface as APL errors.  `⎕2` remains the raw
+  gk `2:` verb: it expects an i32 valence and returns a linked function value
+  rather than an APL function pair.
 - Shell / HTTP / WebSocket via shell + curl: `⎕sh cmd`,
   `⎕curl args`, `⎕http url` (GET), `url ⎕http body` (POST JSON),
   `url ⎕ws message` (WebSocket one-shot; curl 8.11+ for `ws://`),
@@ -389,8 +394,7 @@ Quad names resolve case-insensitively and are written in lowercase APL style.
   accepted); `delimiter ⎕csv rows` formats rows as CSV.  Variant options
   work on `⎕csv`, e.g. `(⎕csv⍠('Separator' ';')) 'a;b;c'` parses
   semicolon-separated fields.
-- Time: `⎕TS` (local timestamp), `⎕AI` (session times in ms),
-  `⎕FRDCI` (file information/timestamp).
+- Time: `⎕TS` (local timestamp), `⎕AI` (session times in ms).
 - Regex: `pattern ⎕re text` (alias `⎕regex`) returns `1` if the whole text
   matches `pattern`, else `0`.  Implemented as a pure-K NFA in default-loaded
   `std/re.k`.
@@ -399,7 +403,7 @@ Quad names resolve case-insensitively and are written in lowercase APL style.
   groups `(...)`, alternation `|`, and quantifiers `* + ? {m} {m,} {m,n}`
   (use `.*pat.*` for substring search).
 - Classic dfns utilities (`lib/dfns/dfns.gkapl`, load with `⎕loadlib 'dfns'`): `birthday`, `days`,
-  `date`, `easter`, `timestamp`, `cal`, `compidn`, `cmpx`, `display`,
+  `date`, `easter`, `timestamp`, `cal`, `cmpx`, `display`,
   `displays`, `displayr` (0-based; `cal` renders month/year cards, `cmpx`
   supports raw/cpu/cols/secs options; the display utilities return
   newline-separated UTF-8 strings with Unicode box drawing, including
@@ -521,6 +525,8 @@ symbols and dictionaries.  `examples/gkapl/web.gkapl`
 demonstrates HTTP/HTTPS/POST/WebSocket via `⎕http`/`⎕ws` against public
 `httpbin.org` and `wss://` echo services; `examples/gkapl/web_cases.gkapl` covers
 it (the web tests require network access).
+`examples/gkapl/yaml.gkapl` is a dense-APL block-YAML tokenizer adapted from
+xelxebar/dayaml's Dyalog `Y.apln`, with the Y.apln test cases ported to `⎕assert`.
 `examples/gkapl/hkex_matching.gkapl` ports the HKEX matching engine in APL style on
 top of gkapldb tables, reads the attached `examples/data/dummydata.csv` through `⎕csv`, and
 `examples/gkapl/hkex_matching_cases.gkapl` contains its regression cases.  All
