@@ -1,5 +1,6 @@
 ⍝ Classic Dyalog dfns ported to gkapl (0-based indexing, following gk).
-⍝ Dates: birthday, days, date, easter, timestamp, cal, compidn; plus cmpx.
+⍝ Dates: birthday, days, date, easter, timestamp, cal, compidn; plus cmpx
+⍝ and boxed display/displays/displayr.
 
 pad2←{
   s←⍕⍵
@@ -289,7 +290,7 @@ cmpx←{
   (n,w)⍴,rows2
 }
 
-⍝ ---- display / displays / displayr (merged from display.gkapl) ----
+⍝ ---- display / displays / displayr ----
 
 dspnl←⎕gk 'ci 10'
 
