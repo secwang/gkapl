@@ -1,101 +1,102 @@
 / gkapl primitive and operator registry: the single declaration point.
-/ Each entry is keyed by its canonical APL token name and records:
+/ Simplicity comes first: each entry declares only the primitive data.
 /   k  kind (`fn / `op / `spec / `punct)
 /   g  primary display glyph (also used for dfn source display)
 /   a  extra accepted glyph spellings (GNU APL aliases)
 / Function entries (`fn) add:
-/   p   function pair value (monadic; dyadic) or axis-capable 4-list
-/   n   legacy pair-global names kept as aliases (optional)
-/   inv 1 marks the pair as its own inverse (optional)
-/   im/id  monadic/dyadic inline codegen lambdas (optional)
-/   rid reduce identity, rf fast reduce, sf fast scan (optional)
-/   em/ed fast each monadic/dyadic handlers (optional)
-/   di  dyadic power-inverse lambda (optional)
-/   role  fast-path role symbol (`plus / `times) (optional)
-/   si scan-inverse pair or `selfscan (optional)
+/   p    function pair value (monadic; dyadic) or axis-capable 4-list
+/   inv  1 marks the pair as its own inverse (optional)
+/   di   dyadic power-inverse lambda (optional)
+/   si   scan-inverse pair or `selfscan (optional)
+/   rid  reduce identity (optional)
+/   rf   fast reduce handler (optional)
+/   sf   fast scan handler (optional)
 / Operator entries (`op) add:
-/   c   constructor function name (global emitted by the compiler)
-/   m   mode: `post (c[base]), `arg (c[base;operand]), `jot (special)
-/   dy  value-left dyadic handler name, e.g. "slashd" (optional)
-/   bare/bp  bare-operator pair global name and pair value (optional)
-/ regbuild derives gd (glyph table), dfnglyph, f<name> globals, inline
-/ tables, fast-path tables, inverse entries and operator dispatch from reg.
+/   c    constructor function name (global emitted by the compiler)
+/   m    mode: `post (c[base]), `arg (c[base;operand]), `jot (special)
+/   dy   value-left dyadic handler name, e.g. "slashd" (optional)
+/   bare bare-operator pair name, e.g. "fslash" (optional)
+/ regbuild derives gd (glyph table), dfnglyph, f<name> globals, reduce/scan
+/ tables, inverse entries and operator dispatch from reg.
 
 mkd:{[ps] d:.(); i:0; while[i<#ps; kk:ps@i; vv:ps@(i+1); d[kk]:vv; i+:2]; d}
 reg:.()
 defreg:{[nm;k;g;a;x] x[`k]:k; x[`g]:g; x[`a]:a; reg::.[reg;(),nm;:;x]; nul}
-deffn:{[nm;g;a;p;x] x[`p]:p; defreg[nm;`fn;g;a;x]}
-defop:{[nm;g;a;c;m;x] x[`c]:c; x[`m]:m; defreg[nm;`op;g;a;x]}
+deffn:{[nm;g;a;p;s] x:mkd s; x[`p]:p; defreg[nm;`fn;g;a;x]}
+defp:{[nm;g;p] deffn[nm;g;();p;()]}
+defa:{[nm;g;a;p] deffn[nm;g;a;p;()]}
+defi:{[nm;g;p] deffn[nm;g;();p;(`inv;1)]}
+defop:{[nm;g;a;c;m;s] x:mkd s; x[`c]:c; x[`m]:m; defreg[nm;`op;g;a;x]}
 defsym:{[nm;k;g;a] defreg[nm;k;g;a;.()]}
 
 / ---- primitive functions ----
-deffn[`plus;"+";();(fasn;add2);mkd[(`inv;1;`im;{[e] e};`id;{[l;r] sx[("add2[";l;";";r;"]")]};`rid;0j;`rf;{[x] $[isivec[x]; redplus x; +/x]};`sf;{[x] $[isivec[x]; scanplus x; +\x]};`si;(invscanplus;monoerr);`di;{[x;y] y-x};`role;`plus;`em;{[x] x};`ed;{[x;y] add2[x;y]})]]
-deffn[`minus;"-";();(sneg;sub2);mkd[(`inv;1;`im;{[e] sx[("sneg[";e;"]")]};`id;{[l;r] sx[("sub2[";l;";";r;"]")]};`di;{[x;y] x-y};`em;{[x] sneg[x]};`ed;{[x;y] sub2[x;y]})]]
-deffn[`times;"×";();(sgnv;mul2);mkd[(`id;{[l;r] sx[("mul2[";l;";";r;"]")]};`rid;1j;`rf;{[x] $[isivec[x]; redtimes x; */x]};`sf;{[x] $[isivec[x]; scantimes x; *\x]};`di;{[x;y] y%x};`role;`times;`ed;{[x;y] mul2[x;y]})]]
-deffn[`divide;"÷";();(%;div2);mkd[(`inv;1;`im;{[e] sx[("(%(";e;"))")]};`id;{[l;r] sx[("div2[";l;";";r;"]")]};`di;{[x;y] x%y};`em;{[x] %x};`ed;{[x;y] x%y})]]
-deffn[`ceiling;"⌈";();(apceil;mx);mkd[(`n;(,"fceil");`im;{[e] sx[("(apceil (";e;"))")]};`id;{[l;r] sx[("mx[";l;";";r;"]")]};`rf;{[x] |/x};`sf;{[x] |\x};`em;{[x] apceil x};`ed;{[x;y] x|y})]]
-deffn[`floor;"⌊";();(apfloor;mn);mkd[(`im;{[e] sx[("(apfloor (";e;"))")]};`id;{[l;r] sx[("mn[";l;";";r;"]")]};`rf;{[x] &/x};`sf;{[x] &\x};`em;{[x] apfloor x};`ed;{[x;y] x&y})]]
-deffn[`abs;"|";(,"∣");(sabs;resv);mkd[(`im;{[e] sx[("sabs[";e;"]")]};`em;{[x] sabs[x]})]]
-deffn[`binom;"!";();(factv;chov);.()]
-deffn[`circle;"○";();({[x] x*3.141592653589793};circ2v);.()]
-deffn[`and;"∧";();(monoerr;lcmv);mkd[(`rid;1j;`rf;{[x] lcm/x})]]
-deffn[`or;"∨";();(monoerr;gcdv);mkd[(`rid;0j;`rf;{[x] gcd/x})]]
-deffn[`nand;"⍲";();(monoerr;nand2);.()]
-deffn[`nor;"⍱";();(monoerr;nor2);.()]
-deffn[`less;"<";();(monoerr;lt2);mkd[(`n;(,"flt");`id;{[l;r] sx[("lt2[";l;";";r;"]")]};`ed;{[x;y] x<y})]]
-deffn[`le;"≤";();(monoerr;le);.()]
-deffn[`equal;"=";();(monoerr;eq2);mkd[(`n;(,"feq");`id;{[l;r] sx[("eq2[";l;";";r;"]")]};`ed;{[x;y] x=y})]]
-deffn[`ge;"≥";();(monoerr;ge);.()]
-deffn[`greater;">";();(monoerr;gt2);mkd[(`n;(,"fgt");`id;{[l;r] sx[("gt2[";l;";";r;"]")]};`ed;{[x;y] x>y})]]
-deffn[`neq;"≠";();(nubmask;neq);mkd[(`si;`selfscan)]]
-deffn[`match;"≡";();(depth;matcheq);.()]
-deffn[`notmatch;"≢";();(tally;{[x;y] 1-matcheq[x;y]});mkd[(`n;(,"ftally"))]]
-deffn[`rho;"⍴";(,"ρ");(shp0;rho2);.()]
-deffn[`comma;",";();(ravel;cat2);mkd[(`rid;emp)]]
-deffn[`comma1;"⍪";();(fasn;lam2);.()]
-deffn[`rev;"⌽";();(revlast;rotlast2;revaxm;rotaxd);mkd[(`inv;1)]]
-deffn[`rev1;"⊖";();(revfirst;rotfirst2;revaxm;rotaxd);mkd[(`inv;1)]]
-deffn[`transpose;"⍉";();(trans;trans2;nyi2;nyi2);mkd[(`inv;1)]]
-deffn[`take;"↑";();(first1;take2m;nyi2;nyi2);.()]
-deffn[`drop;"↓";();(monoerr;drop2m;nyi2;nyi2);.()]
-deffn[`enclose;"⊂";();(box;nyi2);mkd[(`n;(,"fbox"))]]
-deffn[`pick;"⊃";();(first1;pick2);mkd[(`n;(,"fdisclose"))]]
-deffn[`index;"⌷";();(monoerr;index2);.()]
-deffn[`member;"∊";(,"ϵ");(enlist1;member2);.()]
-deffn[`find;"⍷";();(monoerr;find2);.()]
-deffn[`interval;"⍸";();(where1;interval2);.()]
-deffn[`iota;"⍳";(,"ι");(iota1;iota2);.()]
-deffn[`gradeup;"⍋";();({[x] sIO+<x};nyi2);mkd[(`n;(,"fgrade"))]]
-deffn[`gradedown;"⍒";();({[x] sIO+>x};nyi2);mkd[(`n;(,"fgraded"))]]
-deffn[`format;"⍕";();({[x] fmtval x};nyi2);.()]
-deffn[`execute;"⍎";();(execstr;nyi2);.()]
-deffn[`domino;"⌹";();(dom1;dom2);.()]
-deffn[`decode;"⊥";();(monoerr;decode2);.()]
-deffn[`encode;"⊤";();(monoerr;encode2);.()]
-deffn[`loga;"⍟";();({[x] mo[log;x]};{[x;y] (mo[log;y])%mo[log;x]});.()]
-deffn[`roll;"?";();(roll1;roll2);.()]
-deffn[`power;"⋆";(,"*");({[x] mo[exp;x]};pow2);.()]
-deffn[`inter;"∩";();(monoerr;inter2);.()]
-deffn[`union;"∪";();(uniq;union2);.()]
-deffn[`without;"∼";(,"~");(monoerr;without2);.()]
-deffn[`left;"⊣";();(fasn;{x});mkd[(`inv;1)]]
-deffn[`right;"⊢";();(fasn;{y});mkd[(`inv;1)]]
-deffn[`display;"⎕←";();(disp;monoerr);.()]
+deffn[`plus;"+";();(fasn;add2);(`inv;1;`rid;0j;`rf;rfplus;`sf;sfplus;`si;(invscanplus;monoerr);`di;diadd)]
+deffn[`minus;"-";();(sneg;sub2);(`inv;1;`di;disub)]
+deffn[`times;"×";();(sgnv;mul2);(`rid;1j;`rf;rftimes;`sf;sftimes;`di;dimul)]
+deffn[`divide;"÷";();(%;div2);(`inv;1;`di;didiv)]
+deffn[`ceiling;"⌈";();(apceil;mx);(`rf;rfmax;`sf;sfmax)]
+deffn[`floor;"⌊";();(apfloor;mn);(`rf;rfmin;`sf;sfmin)]
+defa[`abs;"|";(,"∣");(sabs;resv)]
+defp[`binom;"!";(factv;chov)]
+defp[`circle;"○";({[x] x*3.141592653589793};circ2v)]
+deffn[`and;"∧";();(monoerr;lcmv);(`rid;1j;`rf;rflcm)]
+deffn[`or;"∨";();(monoerr;gcdv);(`rid;0j;`rf;rfgcd)]
+defp[`nand;"⍲";(monoerr;nand2)]
+defp[`nor;"⍱";(monoerr;nor2)]
+defp[`less;"<";(monoerr;lt2)]
+defp[`le;"≤";(monoerr;le)]
+defp[`equal;"=";(monoerr;eq2)]
+defp[`ge;"≥";(monoerr;ge)]
+defp[`greater;">";(monoerr;gt2)]
+deffn[`neq;"≠";();(nubmask;neq);(`si;`selfscan)]
+defp[`match;"≡";(depth;matcheq)]
+defp[`notmatch;"≢";(tally;{[x;y] 1-matcheq[x;y]})]
+defa[`rho;"⍴";(,"ρ");(shp0;rho2)]
+deffn[`comma;",";();(ravel;cat2);(`rid;emp)]
+defp[`comma1;"⍪";(fasn;lam2)]
+defi[`rev;"⌽";(revlast;rotlast2;revaxm;rotaxd)]
+defi[`rev1;"⊖";(revfirst;rotfirst2;revaxm;rotaxd)]
+defi[`transpose;"⍉";(trans;trans2;nyi2;nyi2)]
+defp[`take;"↑";(first1;take2m;nyi2;nyi2)]
+defp[`drop;"↓";(monoerr;drop2m;nyi2;nyi2)]
+defp[`enclose;"⊂";(box;nyi2)]
+defp[`pick;"⊃";(first1;pick2)]
+defp[`index;"⌷";(monoerr;index2)]
+defa[`member;"∊";(,"ϵ");(enlist1;member2)]
+defp[`find;"⍷";(monoerr;find2)]
+defp[`interval;"⍸";(where1;interval2)]
+defa[`iota;"⍳";(,"ι");(iota1;iota2)]
+defp[`gradeup;"⍋";({[x] sIO+<x};nyi2)]
+defp[`gradedown;"⍒";({[x] sIO+>x};nyi2)]
+defp[`format;"⍕";({[x] fmtval x};nyi2)]
+defp[`execute;"⍎";(execstr;nyi2)]
+defp[`domino;"⌹";(dom1;dom2)]
+defp[`decode;"⊥";(monoerr;decode2)]
+defp[`encode;"⊤";(monoerr;encode2)]
+defp[`loga;"⍟";({[x] mo[log;x]};{[x;y] (mo[log;y])%mo[log;x]})]
+defp[`roll;"?";(roll1;roll2)]
+defa[`power;"⋆";(,"*");({[x] mo[exp;x]};pow2)]
+defp[`inter;"∩";(monoerr;inter2)]
+defp[`union;"∪";(uniq;union2)]
+defa[`without;"∼";(,"~");(monoerr;without2)]
+defi[`left;"⊣";(fasn;{x})]
+defi[`right;"⊢";(fasn;{y})]
+defp[`display;"⎕←";(disp;monoerr)]
 
 / ---- primitive operators ----
-defop[`each;"¨";();"opeach";`post;.()]
-defop[`slash;"/";();"opred";`post;mkd[(`dy;"slashd";`bare;"fslash";`bp;(monoerr;{[x;y] rep2[x;y]}))]]
-defop[`slash1;"⌿";();"opred1";`post;mkd[(`dy;"slash1d";`bare;"fslash";`bp;(monoerr;{[x;y] rep2[x;y]}))]]
-defop[`bslash;"\\";();"opscan";`post;mkd[(`dy;"bslashd";`bare;"fbslash";`bp;(monoerr;{[x;y] nyi2[x;y]}))]]
-defop[`bslash1;"⍀";();"opscan1";`post;mkd[(`dy;"bslash1d";`bare;"fbslash";`bp;(monoerr;{[x;y] nyi2[x;y]}))]]
-defop[`dot;".";();"opinner";`arg;.()]
-defop[`jot;"∘";();"";`jot;.()]
-defop[`rank;"⍤";();"oprank";`arg;.()]
-defop[`powerop;"⍣";();"oppow";`arg;.()]
-defop[`commute;"⍨";();"opcomm";`post;.()]
-defop[`key;"⌸";();"opkey";`post;.()]
-defop[`stencil;"⌺";();"opstencil";`arg;.()]
-defop[`variant;"⍠";();"opvariant";`arg;.()]
+defop[`each;"¨";();"opeach";`post;()]
+defop[`slash;"/";();"opred";`post;(`dy;"slashd";`bare;"fslash")]
+defop[`slash1;"⌿";();"opred1";`post;(`dy;"slash1d";`bare;"fslash")]
+defop[`bslash;"\\";();"opscan";`post;(`dy;"bslashd";`bare;"fbslash")]
+defop[`bslash1;"⍀";();"opscan1";`post;(`dy;"bslash1d";`bare;"fbslash")]
+defop[`dot;".";();"opinner";`arg;()]
+defop[`jot;"∘";();"";`jot;()]
+defop[`rank;"⍤";();"oprank";`arg;()]
+defop[`powerop;"⍣";();"oppow";`arg;()]
+defop[`commute;"⍨";();"opcomm";`post;()]
+defop[`key;"⌸";();"opkey";`post;()]
+defop[`stencil;"⌺";();"opstencil";`arg;()]
+defop[`variant;"⍠";();"opvariant";`arg;()]
 
 / ---- special names and punctuation ----
 defsym[`alpha;`spec;"⍺";()]
@@ -129,18 +130,12 @@ regbuild:{[]
   redidreg::()
   redfastreg::()
   scanfreg::()
-  eachmreg::()
-  eachdreg::()
   scaninvreg::()
   dyinvreg::()
-  rolereg::.()
-  breg::.()
   opreg::.()
   opdy::.()
   opbare::.()
   oplead::.()
-  inlmono::.()
-  inldyad::.()
   gsrc:""
   ks:!reg
   i:0
@@ -160,21 +155,6 @@ regbuild:{[]
       if[~(isfn[p]); '"REGISTRY ERROR"]
       freg::.[freg;(),nm;:;p]
       gsrc:gsrc,(".k.gkapl.f",($nm),"::.k.gkapl.freg[`",($nm),"];")
-      xn:e[`n]
-      if[~(nul~xn);
-        j:0
-        while[j<#xn;
-          gsrc:gsrc,(".k.gkapl.",(xn@j),"::.k.gkapl.freg[`",($nm),"];")
-          j+:1]
-      ]
-    ]
-    if[k=`op;
-      v:e[`bp]
-      if[~(nul~v);
-        bn:e[`bare]
-        breg::.[breg;(),`$bn;:;v]
-        gsrc:gsrc,(".k.gkapl.",bn,"::.k.gkapl.breg[`",bn,"];")
-      ]
     ]
     i+:1]
   . gsrc
@@ -187,13 +167,8 @@ regbuild:{[]
       v:e[`rid]; if[~(nul~v); redidreg::redidreg,,(p;v)]
       v:e[`rf]; if[~(nul~v); redfastreg::redfastreg,,(p;v)]
       v:e[`sf]; if[~(nul~v); scanfreg::scanfreg,,(p;v)]
-      v:e[`em]; if[~(nul~v); eachmreg::eachmreg,,(p;v)]
-      v:e[`ed]; if[~(nul~v); eachdreg::eachdreg,,(p;v)]
       v:e[`si]; if[~(nul~v); iv:$[(v~`selfscan); opscanraw[p]; v]; scaninvreg::scaninvreg,,(p;iv)]
       v:e[`di]; if[~(nul~v); dyinvreg::dyinvreg,,(p;v)]
-      v:e[`role]; if[~(nul~v); rolereg::.[rolereg;(),v;:;p]]
-      v:e[`im]; if[~(nul~v); inlmono::.[inlmono;(),`$("f",$nm);:;v]]
-      v:e[`id]; if[~(nul~v); inldyad::.[inldyad;(),`$("f",$nm);:;v]]
     ]
     if[k=`op;
       if[(nul~(e[`c]))|(nul~(e[`m])); '"REGISTRY ERROR"]

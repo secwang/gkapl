@@ -134,18 +134,18 @@ Rules for `.gkapl`:
 
 - **Primitive**: implement the monadic/dyadic K helpers in `std/prim.k` (or
   reuse existing ones), then add one `deffn[...]` entry in
-  `std/registry.k`.  The entry gives the canonical APL token name, primary
+  `std/registry.k` (`defp` for plain primitives, `defa` when glyph aliases
+  are declared, `defi` for self-inverse primitives).  The entry gives the canonical APL token name, primary
   glyph, alias glyphs, pair value (2-list `(monadic; dyadic)` or axis-capable
-  4-list) and optional properties: `n` legacy pair-global names, `inv` for a
-  self-inverse pair, `im`/`id` inline codegen lambdas, `rid`/`rf`/`sf` reduce
-  identity and fast reduce/scan handlers, `em`/`ed` fast each handlers,
-  `di` dyadic power-inverse, `role` fast-path role, and `si` scan inverse.  `regbuild[]` derives `gd` (glyph -> token), `dfnglyph`,
-  the `f<name>` globals and all lookup tables from `reg`.
+  4-list) and optional properties: `inv` for a self-inverse pair, `di` dyadic
+  power-inverse, `si` scan inverse, `rid` reduce identity, and `rf`/`sf`
+  fast reduce/scan handlers.  `regbuild[]` derives `gd` (glyph -> token),
+  `dfnglyph`, the `f<name>` globals and all lookup tables from `reg`.
 - **Operator**: implement its constructor `op<name>` in `std/ops.k` and add
   one `defop[...]` entry in `std/registry.k` (constructor name, mode `post`
   for `c[base]`, `arg` for `c[base;operand]`, or `jot`, plus optional `dy`
-  value-left handler and `bare`/`bp` bare-operator pair name/value).  The compiler dispatches from
-  `opreg`, `opdy`, `opbare` and `oplead`.
+  value-left handler and `bare` bare-operator pair name).  The compiler
+  dispatches from `opreg`, `opdy`, `opbare` and `oplead`.
 - **System function**: define `Q<lowercase-name>::pair` in `std/sys.k` (or a
   package backend); `⎕name` resolves case-insensitively to that global.  The
   gk reserved-builtin wrappers in `std/builtins.k` are generated from their

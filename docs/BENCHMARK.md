@@ -1,5 +1,9 @@
 # gkapl performance notes
 
+> Historical measurements: these numbers were recorded before later changes
+> and have not been re-measured.  Re-run the commands in this document for
+> current figures.
+
 Measurements: Apple Silicon macOS, wall-clock time per process invocation,
 minimum of 3 runs, including process/loader startup.  Default core startup
 (language core only; optional `lib/` modules are not loaded) is about

@@ -30,9 +30,11 @@ The goal is a pragmatic, **MIT-licensed** compatibility layer:
   trains (`f g h x`).
 - **Lightweight and Unix-friendly**: we do not need the whole classic APL
   ecosystem — we want APL symbols and semantics on a tiny, embeddable engine.
-  gkapl has no dependency beyond gk and POSIX `/bin/sh`, is trivial to install
-  on Unix-like systems, and aims to run cleanly on macOS, Linux and BSD
-  systems such as FreeBSD and OpenBSD as well.
+  gkapl's language core needs only gk and POSIX `/bin/sh`, and is trivial
+  to install on Unix-like systems (macOS, Linux, FreeBSD and OpenBSD).
+  A few optional system functions shell out: `⎕ts`/`⎕ai`/`⎕w`/`⎕ws` use
+  `perl`, `⎕frdci` uses BSD/macOS `date -r`, and `⎕http`/`⎕curl`/`⎕ws`
+  need `curl`.
 - Classic APL interaction beyond workspace `)save`/`)load` (tradfns, the
   full `)`-command zoo, `⎕`-family bloat, line-edited REPL) is deliberately
   out of scope.
@@ -82,7 +84,11 @@ CMH25 for a superb implementation.
   process, load `\l /path/to/gkapl/load.k` at any time (reloads are no-ops),
   then run scripts with `gkapl.runfile[path]` / `⎕runfile 'path'`.
 
-There is no other runtime dependency; all APL logic is K.
+All APL logic is K.  The core language and optional packages need only gk
+and `/bin/sh`; the system functions in `std/sys.k` additionally invoke
+external tools where noted: `⎕ts`, `⎕ai`, `⎕w` and `⎕ws` use `perl`,
+`⎕frdci` uses BSD/macOS `date -r` (GNU `date` differs), and the HTTP/
+WebSocket functions use `curl`.
 
 ## Quick start
 
@@ -93,7 +99,7 @@ cd gkapl
 ./bin/gkapl                  # interactive APL REPL
 ./bin/gkapl script.gkapl     # run an APL file
 printf '2 3⍴⍳6\n' | ./bin/gkapl   # pipe mode (auto-quiet, no prompts)
-./t/run_tests                # run core APL language tests (314 cases)
+./t/run_tests                # run core APL language tests (318 cases)
 ./t/run_lib_tests            # run optional package tests (58 cases)
 ```
 
@@ -411,9 +417,9 @@ load.k             entry/loader: resolves std/ and lib/, loads std/ by default,
                    path search and embedding helpers
 std/               K kernel (always loaded by default):
   registry.k       single primitive/operator registry: canonical names, glyphs
-                   and GNU APL aliases, function pairs, display glyphs, inline
-                   codegen, fast paths, inverses and operator dispatch; derives
-                   gd, dfnglyph, f<name> globals and lookup tables from reg
+                   and GNU APL aliases, function pairs, display glyphs,
+                   reduce/scan handlers, inverses and operator dispatch;
+                   derives gd, dfnglyph, f<name> globals and lookup tables
   lex.k            UTF-8 APL lexer: numbers (¯, .4, E, J-detection),
                    strings, names, quad names, glyphs, comments, newlines
   prim.k           runtime: function objects, array helpers, primitive impls
@@ -453,7 +459,7 @@ t/run_tests        sh shim: core tests + shell checks
 t/run_tests.k      K test runner (newline-preserving comparison)
 t/cases.k          core compatibility cases (156)
 t/cases_tacit.k    dfn + dop + tacit/train cases (60)
-t/cases_new.k      key/stencil/variant/power/trains/domino/branch/jot/bug-regression cases (98)
+t/cases_new.k      key/stencil/variant/power/trains/domino/branch/jot/bug-regression cases (102)
 t/cases_lib.k      optional package test cases (58)
 t/run_lib_tests    optional package test runner (sh)
 t/run_lib_tests.k  K runner for t/cases_lib.k
@@ -498,15 +504,16 @@ LICENSE            MIT license
 Primitive and operator registration is data-driven from one place,
 `std/registry.k`.  Adding a primitive means adding its implementation helpers
 in `std/prim.k` (or reusing existing helpers) and one `deffn[...]` entry with
-its canonical name, glyph(s), pair value and optional inline/fast-path/inverse
-properties; `regbuild[]` derives the glyph table `gd`, display table
-`dfnglyph`, `f<name>` runtime globals, inline codegen, fast reduce/scan/each
-tables, inverse registry and operator dispatch.  Adding an operator means
-implementing its constructor in `std/ops.k` and adding one `defop[...]` entry
-(`post`/`arg`/`jot` mode, optional value-left handler and bare pair).
-System functions are `Q<lowercase-name>::pair` definitions (as in `std/sys.k`);
-`⎕name` resolves case-insensitively to that global.  Reserved gk builtins are
-wrapped automatically from the single name list in `std/builtins.k`.
+its canonical name, glyph(s), pair value and optional properties (semantic
+`inv`/`di`/`si`/`rid`, plus `rf`/`sf` reduce and scan handlers);
+`regbuild[]` derives the glyph table `gd`, display table `dfnglyph`,
+`f<name>` runtime globals, reduce/scan tables, inverse registry and operator
+dispatch.  Adding an operator means implementing its constructor in
+`std/ops.k` and adding one `defop[...]` entry (`post`/`arg`/`jot` mode,
+optional value-left handler and bare pair).  System functions are
+`Q<lowercase-name>::pair` definitions (as in `std/sys.k`); `⎕name` resolves
+case-insensitively to that global.  Reserved gk builtins are wrapped
+automatically from the single name list in `std/builtins.k`.
 
 ### Naming and namespaces
 
@@ -569,7 +576,7 @@ and evaluates it in gk's `gkapl` namespace via dot-eval.  This gives:
 
 ## Status / known limitations
 
-Implemented and covered by the core K test suite (314 core cases):
+Implemented and covered by the core K test suite (318 core cases):
 
 - core arithmetic, comparisons, match/tally/depth, residue/log/power/circle,
   factorial/binomial, lcm/gcd, nand/nor, nub sieve (`≠`);
@@ -627,7 +634,7 @@ Not implemented (some return `NYI` or `DOMAIN ERROR`):
 
 ```sh
 ./t/run_tests        # K runner plus shell checks (redirect, K-mode x, workspace, lib loading, embedding, renamed loader)
-# => passed 314/314
+# => passed 318/318
 # => PASS shell checks (redirect, K mode x, workspace, directives, )off, runfile, recursion, lib loading, package folders, GKAPLPATH, FRDCI mtime, quad W, embedding, renamed loader, error location)
 ./t/run_lib_tests    # optional packages (loads 'all'): 58 cases
 ./examples/k/exampletests  # lib + SQL/gkapldb/HKEX/public web/serialization
@@ -641,7 +648,7 @@ Not implemented (some return `NYI` or `DOMAIN ERROR`):
   multiline dfns, `⋄`/`◊` separators, comments and default left arguments)
   and tacit
   train cases (2-train, 3-train, dyadic forks, atops, dfn+train pipelines).
-- `t/cases_new.k` (98): `⌸` key, `⌺` stencil, `⍠` variant, `⍣` function
+- `t/cases_new.k` (102): `⌸` key, `⌺` stencil, `⍠` variant, `⍣` function
   operand/inverse, Jot `∘` compose/Bind, Agh-forks/inline trains,
   rectangular `⌹`, `→` branch, runtime name-resolution and bug regressions
   (dfn locals, ragged display, checked i64 overflow and exact boundary
