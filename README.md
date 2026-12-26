@@ -7,9 +7,9 @@ gkapl is a lightweight APL implementation built **entirely on top of
 [gk](https://github.com/cmh25/gk) (K)**.  The loader, REPL, lexer,
 parser, compiler, primitives, operators, dfns, tacit trains and tests are
 all written in **K (gk)**.  Small POSIX `sh` launchers/tests (`bin/gkapl`,
-`t/run_tests`, `lib/run_tests`, `examples/exampletests`), `examples/bench_compare.sh`,
-and the local Python test server `examples/web_test_server.py` support the K
-implementation; gk itself stays completely exposed and usable as K.
+`t/run_tests`, `lib/run_tests`, `examples/exampletests`) and
+`examples/bench_compare.sh` support the K implementation; gk itself stays
+completely exposed and usable as K.
 
 The goal is a pragmatic, **MIT-licensed** compatibility layer:
 
@@ -402,9 +402,8 @@ examples/sql.gkapl       SQL demo: DDL/DML/save/load/partition
 examples/sql_queries.gkapl  classic SQL query patterns
 examples/ipcdb_server.gkapl  KDB-style IPC database server (service mode)
 examples/ipcdb_client.gkapl  IPC database client (SQL, :save/:load/:part)
-examples/web.gkapl       local HTTP/HTTPS/POST/WebSocket demo
-examples/web_test_server.py  deterministic local HTTP/HTTPS/WS/WSS test server
-examples/web_cases.gkapl     local HTTP/HTTPS/WebSocket tests
+examples/web.gkapl       public HTTP/HTTPS/POST/WebSocket demo (httpbin.org)
+examples/web_cases.gkapl     public HTTP/HTTPS/WebSocket tests (network)
 examples/hkex_matching.gkapl  HKEX-style matching engine demo (gkapldb-backed)
 examples/hkex_matching_cases.gkapl  HKEX matching engine tests
 examples/serialization.gkapl  gk ⎕1 binary serialization round-trip tests
@@ -548,7 +547,7 @@ Not implemented (some return `NYI` or `DOMAIN ERROR`):
 # => passed 289/289
 # => PASS shell checks (redirect, K mode x, workspace, directives, )off, runfile, lib loading, GKAPLPATH, embedding, renamed loader, error location)
 ./lib/run_tests      # optional lib modules (loads 'all'): 58 cases
-./examples/exampletests  # lib + SQL/gkapldb/HKEX/local web/serialization
+./examples/exampletests  # lib + SQL/gkapldb/HKEX/public web/serialization
 ```
 
 - `t/cases.k` (156): core primitives, operators, axis, indexing,
@@ -577,9 +576,9 @@ Not implemented (some return `NYI` or `DOMAIN ERROR`):
   reload, and loading after renaming the project directory.
 - Example tests are kept in `examples/` and run with `./examples/exampletests`,
   which also runs `lib/run_tests` (SQL cases 14, gkapldb cases 22, HKEX
-  matching cases, local web cases using `examples/web_test_server.py`, and
-  the binary serialization round-trip example; no external network is
-  required).
+  matching cases, public web cases (`httpbin.org` + `wss://` echo services),
+  and the binary serialization round-trip example; the web cases require
+  network access).
 
 ## Benchmarks
 

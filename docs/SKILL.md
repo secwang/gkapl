@@ -28,7 +28,7 @@ write tests for the language, or use APL's array notation for computation.
   reload, and renamed-directory loading).  Companion gk skill:
   `skills/gk/SKILL.md`.  Optional lib tests: `./lib/run_tests`
   (58 cases; loads `'all'`).  Example tests: `./examples/exampletests` runs
-  lib + example tests (SQL, gkapldb, local web server, HKEX).
+  lib + example tests (SQL, gkapldb, public web endpoints, HKEX).
 - **Standard library `std/` loads by default; optional modules live in `lib/`.**
   `load.k` loads the kernel (`std/tab.k`, `lex.k`, `prim.k`, `ops.k`,
   `comp.k`, `run.k`, `ws.k`), script engine (`std/script.k` with
@@ -172,8 +172,9 @@ Important details for agents:
   in/between/like.  `examples/` contains `.gkapl` demos (plus `.k` demos,
   benchmarks and test runners): `examples/sql.gkapl`,
   `examples/sql_queries.gkapl`,
-  `examples/gkapldb.gkapl`, `examples/web.gkapl` (HTTP/HTTPS/WS against the
-  local `examples/web_test_server.py`), `examples/serialization.gkapl` (gk
+  `examples/gkapldb.gkapl`, `examples/web.gkapl` (HTTP/HTTPS/POST/WS against
+  public `httpbin.org` and `wss://` echo services; requires network),
+  `examples/serialization.gkapl` (gk
   `⎕1` binary serialization round-trip), `examples/hkex_matching.gkapl` (HKEX
   matching engine ported in APL style over gkapldb, with `examples/dummydata.csv`).  q-style core query demo:
   `../gk/gk -q examples/gkapldb_queries.k`; benchmark:

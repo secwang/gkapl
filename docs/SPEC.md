@@ -502,9 +502,9 @@ provides the J-style `assert` utility (`assert cond`, optional left message).
 `examples/serialization.gkapl` demonstrates and tests gk binary serialization
 round-trips with `⎕1` for scalars, arrays, nested values, strings, i64,
 symbols and dictionaries.  `examples/web.gkapl`
-demonstrates HTTP/HTTPS/POST/WebSocket via `⎕http`/`⎕ws` against the local
-deterministic `examples/web_test_server.py`; `examples/web_cases.gkapl` covers
-it (tests use no external network).
+demonstrates HTTP/HTTPS/POST/WebSocket via `⎕http`/`⎕ws` against public
+`httpbin.org` and `wss://` echo services; `examples/web_cases.gkapl` covers
+it (the web tests require network access).
 `examples/hkex_matching.gkapl` ports the HKEX matching engine in APL style on
 top of gkapldb tables, reads the attached `examples/dummydata.csv` through `⎕csv`, and
 `examples/hkex_matching_cases.gkapl` contains its regression cases.  All

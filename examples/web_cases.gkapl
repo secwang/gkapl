@@ -1,14 +1,13 @@
-⍝ Web integration tests against the local deterministic server
-⍝ (examples/web_test_server.py; started by examples/exampletests).
+⍝ Web integration tests against public HTTP/WebSocket echo services.
 z←⎕loadlib 'sys'
-h←⎕http 'http://127.0.0.1:18080/get'
-z←assert (0<≢h)∧(∨/,('"gkapl":"ok"'⍷h))
-s←⎕http 'https://localhost:18443/get'
-z←assert (0<≢s)∧(∨/,('"gkapl":"ok"'⍷s))
-p←'http://127.0.0.1:18080/post' ⎕http '{"hello":"gkapl"}'
+h←⎕http 'http://httpbin.org/get?gkapl=ok'
+z←assert (0<≢h)∧(∨/,('"gkapl"'⍷h))
+s←⎕http 'https://httpbin.org/get?gkapl=ok'
+z←assert (0<≢s)∧(∨/,('"gkapl"'⍷s))
+p←'https://httpbin.org/post' ⎕http '{"hello":"gkapl"}'
 z←assert (0<≢p)∧(∨/,('gkapl'⍷p))∧(∨/,('"hello"'⍷p))
-w←'ws://127.0.0.1:18081/ws' ⎕ws 'ping gkapl'
+w←'wss://ws.postman-echo.com/raw' ⎕ws 'ping gkapl'
 z←assert (0<≢w)∧(∨/,('ping gkapl'⍷w))
-x←'wss://localhost:18444/ws' ⎕ws 'secure gkapl'
+x←'wss://echo.websocket.org' ⎕ws 'secure gkapl'
 z←assert (0<≢x)∧(∨/,('secure gkapl'⍷x))
 'PASS web http/https/websocket'
