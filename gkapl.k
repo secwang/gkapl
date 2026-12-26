@@ -1,4 +1,4 @@
-\l gkapl
+\l gkapl/load.k
 / gkapl.k -- pure-K loader / REPL.
 / Run: bin/gkapl  or  GKPATH=.. gk -q gkapl.k  or  gk -q gkapl.k -- script.apl
 / Default mode is APL.  A line containing just the backslash character toggles to K (gk) mode and back.

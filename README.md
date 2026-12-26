@@ -29,6 +29,8 @@ The goal is a pragmatic compatibility layer:
 - A POSIX shell for the `bin/gkapl` / `t/run_tests` launchers.  You can
   bypass them: `cd gkapl && GKPATH=.. gk -q gkapl.k -- script.apl`.
 
+Full language reference: [`docs/SPEC.md`](docs/SPEC.md).
+
 ## Usage
 
 ```sh

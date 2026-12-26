@@ -1,0 +1,350 @@
+# gkapl Language Specification (working reference)
+
+gkapl is an APL surface layer implemented in K on top of gk.  This document
+describes the language as implemented by the current K sources (`lex.k`,
+`comp.k`, `prim.k`, `ops.k`, `run.k`).  It is a working reference for the
+supported subset; divergences from GNU APL / Dyalog APL are listed at the end.
+
+## 1. Execution model
+
+- A **session** is one gk process.  Every APL line (or file chunk) is lexed,
+  parsed, compiled to gk source, and evaluated inside gk in the `gkapl`
+  namespace.
+- APL **global variables** live as gk variables in the `gkapl` namespace
+  (mangled names starting with `v`; system variables `sIO`, `sCT`, ...).
+  They are shared by all APL code in the same gk process, including inside
+  dfns (read access), until the gk process exits.
+- **Dfn locals** compile to gk lambda locals: fresh per call, lexical.
+- **K mode** (toggled from the REPL) evaluates K in the root `.k` namespace
+  of the same gk process, so K variables, gk builtins and the gkapl package
+  helpers are directly reachable.  APL globals are not visible as bare names
+  in K; they live under the `gkapl` namespace (`gkapl.v...`).
+- Functions are first-class values (see §5).
+
+## 2. Lexical structure
+
+Input is UTF-8 bytes.  The lexer produces tokens for numbers, strings,
+identifiers, quad names, glyphs, punctuation, and newlines (newline = `⋄`
+statement separator).
+
+### 2.1 Comments and separators
+
+- `⍝` starts a comment to end of line.
+- `⋄` and newline separate statements.  Inside a dfn, newline and `⋄` both
+  separate dfn clauses/statements.
+- `;` separates bracket index axes (inside `[...]`).
+
+### 2.2 Numbers
+
+- Integers (i64) and reals (f64): `1`, `2.5`, `.5`, `¯3.14` (high minus),
+  exponent `1.5e¯3` / `1E5`.
+- A run of adjacent numeric tokens forms one numeric vector; if any item is
+  real the whole vector is real.
+- `J` complex literals are tokenised and rejected with `COMPLEX`.
+- Bignums and rationals are not supported.
+
+### 2.3 Strings and characters
+
+- `'...'` is a character vector (UTF-8 bytes); `''` inside denotes one quote.
+- There are no double-quoted strings in APL source.
+- Monadic `⍕` / output print strings without quotes.
+
+### 2.4 Identifiers
+
+- Names start with an ASCII letter, `_` or `∆`, followed by letters, digits,
+  `_` or `∆`.  Names are case-sensitive.
+- Quad names: `⎕` followed by letters/digits (`⎕IO`, `⎕CT`, ...).  Bare `⎕`
+  is monadic execute; `⎕←` is display.
+- Reserved special tokens: `⍺ ⍵` (left/right argument), `⍺⍺ ⍵⍵` (operator
+  operands), `∇` (self), `∇∇` (reserved), `⍬` (empty numeric vector).
+
+### 2.5 Glyphs
+
+Primitive/operator glyphs are listed in §7 and §8.  GNU APL alternative
+spellings accepted by the lexer:
+
+| canonical | accepted aliases |
+|---|---|
+| `⍴` | `ρ` (U+03C1) |
+| `⍳` | `ι` (U+03B9) |
+| `∊` | `ϵ` |
+| `∼` | `~` |
+| `∣` | `\|` |
+| `⋄` | `◊` |
+
+## 3. Syntax and parsing
+
+- APL expressions evaluate **right to left**.  A dyadic function consumes the
+  value immediately to its left and the entire expression to its right;
+  monadic functions consume the expression to their right.
+- Juxtaposed values form a **strand**: `1 2 3` (numeric vector),
+  `(1 2)(3 4)` (nested items), `'ab' 'cd'`.  A scalar adjacent to a vector
+  is kept as a strand item (nesting is subject to gk's array model, §9).
+- **Assignment** `name←expr`, chained `a←b←expr`, indexed
+  `name[i;j]←expr`, and quad assignment `⎕IO←0` are supported.  Assignment
+  is quiet (no display).  Assignment returns its value when parenthesised.
+- **Indexing** is postfix: `x[i]`, `x[i;j]`, elided axes `x[;2]`, vector
+  indices `x[1 3]`, and assignment to selected positions.  Index origin is
+  `⎕IO` (default 1).
+- **Function application by brackets**: `f[a]` applies monadically, `f[a;b]`
+  dyadically (also used for user functions and derived functions).
+- **Axis brackets** immediately after a primitive/derived function:
+  `+/[1]m`, `+\[2]m`, `⌽[1]m`, `a⌽[2]m`.  Axis numbers follow `⎕IO`.
+- **Dfn literals** `{...}` may span lines (the REPL accumulates them).
+- **Trains** (§6) are recognised only in isolated function contexts: the
+  entire right-hand side of an assignment, or a fully parenthesised function
+  expression.  In ordinary expressions, adjacent functions behave as nested
+  right-to-left application (`x f g y` is `x f (g y)`; `f g x` is
+  `f (g x)`).
+
+## 4. Values and types
+
+| kind | representation |
+|---|---|
+| numeric scalar | i64 integer or f64 real |
+| character scalar | one byte/character |
+| character vector | string (gth char vector) |
+| numeric/character array | gk vector or nested list; shape via `⍴`, rank from shape |
+| nested array | gk nested list (APL nesting distinction approximated) |
+| function | gk list `(monadic; dyadic)`; axis-capable functions are `(m;d;axm;axd)` |
+| operator (dop) | tagged list ``(`dop; lambda; arity)`` |
+
+Scalar extension applies in conformable dyadic scalar functions; shapes must
+otherwise be equal, with `RANK ERROR` for rank mismatch and `LENGTH ERROR`
+for shape mismatch.
+
+## 5. Dfns (Dyalog-style)
+
+- `{⍵+1}` monadic; `{⍺+⍵}` dyadic; a dfn with no occurrence of `⍺` also
+  accepts a dyadic call and ignores the left argument.  Calling a dfn that
+  mentions `⍺` monadically raises `VALUE ERROR`.
+- **Guards**: `{cond1: expr1 ⋄ cond2: expr2 ⋄ default}`.  Clauses are
+  tested in order; the first true guard returns its expression; a final
+  unguarded clause is the default.  If no guard matches and there is no
+  default, `DOMAIN ERROR` is raised.  Statements before the first guarded
+  clause execute first.
+- **Locals**: any name assigned (`a←...`) in a dfn body is local (lexical,
+  fresh per call).  Reading a name not local resolves to the enclosing dfn
+  frame, then to gk globals / APL globals.
+- **Recursion**: `∇` inside a dfn denotes the dfn itself (monadic or
+  dyadic according to usage).  Self-reference uses a shared frame cell so
+  the derived function sees itself.
+- **Nested dfns and local functions**: a dfn may contain inner dfns and
+  local function definitions (`f←{...}`); closures capture outer locals.
+  Local function-valued variables are tracked by the parser for later calls.
+- **Dfn operators (dops)**: a dfn containing `⍺⍺` and/or `⍵⍵` is an
+  operator.  `⍺⍺` is the left operand function, `⍵⍵` the right operand
+  function (a dop using `⍵⍵` is dyadic, otherwise monadic).  Operands are
+  applied as normal functions and may themselves be primitives, dfns,
+  derived functions, or named function values.  Dops may be:
+  - inline in operator position: `+{⍺⍺/⍵}1 2 3`;
+  - assigned to a name and used as an operator: `op←{⍺⍺/⍵}` then
+    `+ op 1 2 3`;
+  - dyadic: `x f {⍺⍺ ⍵⍵ ⍵} g y`.
+  Inside a dop, `∇` denotes the derived function; `∇∇` is not implemented.
+- Dfns have no control-flow keywords, tradfns, namespaces or `⎕FX`.
+
+## 6. Tacit programming (trains)
+
+A sequence of function units (primitives, derived functions, dfns, named
+functions) in an isolated function context forms a train:
+
+- **2-train (atop)** `(f g)`:
+  - monadic: `f g ⍵`
+  - dyadic: `f (⍺ g ⍵)`
+- **3-train (fork)** `(f g h)`:
+  - monadic: `(f ⍵) g (h ⍵)`
+  - dyadic: `(⍺ f ⍵) g (⍺ h ⍵)`
+- **Longer trains** nest from the right:
+  - even length: `atop(f0, train(rest))`
+  - odd length: `fork(f0, f1, train(rest after f0,f1))`
+
+Accepted contexts:
+
+- assignment RHS: `mean←+/÷≢`; then `mean 1 2 3 4` → `2.5`;
+- parenthesised function expression applied or assigned:
+  `(+/÷≢) 1 2 3 4`, `f←(⊢-≢)`;
+- trains may contain operators (`+/` is one function unit), dfns, and named
+  functions; e.g. `(+⌈⌊) 2.5` → `2.5`, `2 (+-×) 3` → `¯5`.
+
+Not supported in trains: array left tines (Agh-forks), and unparenthesised
+inline trains with an argument (`f g h x` is parsed as ordinary right-to-left
+application, not a fork; write `(f g h) x`).
+
+## 7. Primitive functions
+
+Legend: M = monadic, D = dyadic.  "error" means monadic/dyadic `VALENCE
+ERROR` (or `NYI` where noted).
+
+| glyph | name | M | D |
+|---|---|---|---|
+| `+` | plus | conjugate (identity on reals) | add |
+| `-` | minus | negate | subtract |
+| `×` | times | signum | multiply |
+| `÷` | divide | reciprocal | divide |
+| `⌈` | ceiling | ceiling | maximum |
+| `⌊` | floor | floor | minimum |
+| `\|` / `∣` | abs | absolute value | residue (`x\|y = y-x×⌊y÷x`) |
+| `!` | binom | factorial | binomial `x!y = y choose x` |
+| `○` | circle | pi times | circle functions (codes 0..3, 5..7, ¯1..¯3, ¯5..¯7) |
+| `∧` | and | error | lcm (boolean AND) |
+| `∨` | or | error | gcd (boolean OR) |
+| `⍲` | nand | error | boolean NAND |
+| `⍱` | nor | error | boolean NOR |
+| `<` | less | error | less than |
+| `≤` | le | error | ≤ |
+| `=` | equal | error | = |
+| `≥` | ge | error | ≥ |
+| `>` | greater | error | > |
+| `≠` | neq | nub sieve (first-occurrence mask) | not equal |
+| `≡` | match | depth | match (1/0) |
+| `≢` | notmatch | tally | not-match (1/0) |
+| `⍴` / `ρ` | rho | shape | reshape (cycles data; fill for empty) |
+| `,` | comma | ravel (flatten) | catenate (basic vectors/atoms) |
+| `⍪` | comma1 | identity | laminate (vectors/rank-2 row stack) |
+| `⌽` | rev | reverse last axis | rotate last axis (`a⌽x` left by `a`) |
+| `⊖` | rev1 | reverse first axis | rotate first axis |
+| `⍉` | transpose | reverse axes | transpose by permutation (`p⍉x`, `⎕IO`-based) |
+| `↑` | take | first item | take (rank 1; rank 2 with left vector `rows cols`) |
+| `↓` | drop | error | drop (rank 1; rank 2 with left vector) |
+| `⊂` | enclose | box (enlist approximation) | NYI |
+| `⊃` | pick | first / disclose approximation | pick by index path |
+| `⌷` | index | error | index (same as pick, basic) |
+| `∊` | member | enlist / flatten | membership |
+| `⍷` | find | error | find pattern in vector (`x⍷y`) |
+| `⍸` | interval | where (indices of 1s, `⎕IO`-based) | interval index (count of `x≤y`) |
+| `⍳` / `ι` | iota | index generator (scalar `n`) | index of (vector `x`, not found = `⎕IO`+`≢x`) |
+| `⍋` | gradeup | grade ascending (`⎕IO`-based) | NYI |
+| `⍒` | gradedown | grade descending | NYI |
+| `⍕` | format | format value to characters | NYI |
+| `⍎` | execute | execute APL string | NYI |
+| `⌹` | domino | matrix inverse / reciprocal | solve `x⌹y` (square, via inverse × y) |
+| `⊥` | decode | error | base-value decode (`a⊥x`) |
+| `⊤` | encode | error | encode (`a⊤x`, scalar or vector bases) |
+| `⍟` | loga | natural logarithm | logarithm base `x` |
+| `?` | roll | roll random (`?0` real in [0,1); `?n` integer) | deal `m?n` distinct |
+| `⋆` | power | error | power `x⋆y` |
+| `∪` | union | unique (order-preserving) | union |
+| `∩` | inter | error | intersection (left order) |
+| `∼` / `~` | without | error | items of `x` not in `y` |
+| `⊣` | left | identity | return left argument |
+| `⊢` | right | identity | return right argument |
+| `⎕←` | display | print value, return `nul` | error |
+| `⍬` | zilde | empty numeric vector | — |
+
+Notes:
+
+- Numeric/simple arrays use gk recursion for most arithmetic; scalar
+  extension and shape checks follow APL conformability.
+- `⌽ ⊖ ⌽[axis] a⌽[axis]` and `+/[axis]`, `+\[axis]` are axis-capable.
+- `↑`/`↓` on rank-2 arrays require a 2-element left argument (`rows cols`).
+- `,` on rank-2 arrays currently stacks rows (gk catenate), not APL last-axis
+  catenate; use explicit transpose for last-axis joins.
+- `⊂`/`⊃` are approximations built on gk lists (§9).
+
+## 8. Operators
+
+Operators bind tighter than trains; operators may be chained (`+/¨`,
+`f⍤1¨`).
+
+| operator | arity | meaning / implementation |
+|---|---|---|
+| `¨` | monadic | Each: `f¨x` applies `f` to every item of `x`; dyadic `x f¨y` applies `f` pairwise with scalar extension |
+| `/` | monadic | Reduce along last axis (`f/x`, right-associative); empty identity for `+`, `×`, `∧`, `∨`, `,`; otherwise `DOMAIN ERROR`.  With an array left argument, dyadic replicate (`a/x`) |
+| `⌿` | monadic | Reduce along first axis (`f⌿x`); array left argument also replicates |
+| `\` | monadic | Scan along last axis (prefix reductions as right folds per prefix); array left argument → NYI (expand) |
+| `⍀` | monadic | Scan along first axis; expand NYI |
+| `.` | dyadic | Inner product `f.g`: vectors, rank-2 × vector/matrix, scalars; monadic is self inner product |
+| `∘.` | derived | Outer product: `∘.f` applied dyadically `x (∘.f) y` (atom pairs, result shape `(⍴x),⍴y`) |
+| `⍤` | dyadic | Rank: `f⍤r` (monadic cell rank `r`), dyadic `x f⍤r y` or `x f⍤rl rr y`; negative ranks count from the right; frames must agree (or one frame empty) |
+| `⍣` | dyadic | Power: `f⍣n` / `x f⍣n y` with integer `n≥0` applied n times; function operand and negative exponents NYI |
+| `∘` | dyadic | Compose (atop-like): `f∘g` monadic `f(g⍵)`; dyadic `x f (g y)` |
+| `⍨` | monadic | Commute: `f⍨` monadic `x f x`; dyadic `x f⍨ y` is `y f x` |
+| `⌸` | monadic | Key: parsed, runtime NYI |
+| `⌺` | dyadic | Stencil: parsed, runtime NYI |
+| `⍠` | dyadic | Variant: parsed, currently returns the operand unchanged |
+| `[axis]` | postfix | Axis specification for reduce/scan/reverse/rotate (`⎕IO`-based) |
+| user dop | — | Dfn with `⍺⍺`/`⍵⍵` used as operator (inline or named) |
+
+## 9. System variables and system functions
+
+- `⎕IO` — index origin, default `1`, assignable (`⎕IO←0`).  Applies to
+  indexing, iota, grade, where, interval, encode/decode, axis numbering,
+  rotate, transpose permutation.
+- `⎕←` — display value (uses the formatter; returns `nul` so the REPL does
+  not print it twice).
+- `⎕` / `⍎` (monadic) — execute an APL string in the current session.
+- `⎕CT`, `⎕PP`, `⎕PW`, `⎕ML`, `⎕RL` exist as variables but do not affect
+  behaviour yet.
+- Other `⎕` names (`⎕FIO`, `⎕JSON`, `⎕SQL`, `⎕CR`, `⎕FX`, ...) are not
+  implemented.
+
+## 10. Errors
+
+Error names produced by the layer or mapped from gk errors:
+
+`DOMAIN ERROR`, `RANK ERROR`, `LENGTH ERROR`, `INDEX ERROR`, `VALUE ERROR`,
+`SYNTAX ERROR`, `VALENCE ERROR`, `NYI`, `COMPLEX`, `LIMIT ERROR`,
+`WS FULL`.
+
+Assignments and successful expressions produce no error output.  In the
+REPL/script runner execution stops at the first error in a chunk.
+
+## 11. Output and display
+
+- Scalars/vectors print with spaces between items; matrices print one row
+  per line; rank > 2 prints rows row-major; `¯` is used for negatives;
+  negative zero prints as `0`.
+- Functions (when displayed) print as gk source/values.
+- Box drawing for nested arrays is not implemented (nested arrays print via
+  gk's generic representation).
+
+## 12. Known differences from GNU APL / Dyalog APL
+
+1. **Array model**: gk auto-promotes equal-length nested lists to rectangular
+   arrays; APL's nested/boxed distinction and shape of nested vectors differ
+   (`(1 2)(3 4)` is a gk matrix-like value; `⊂`/`⊃` approximate boxes).
+2. **Numbers**: no complex, bignum or rational arithmetic (i64/f64 only).
+3. **Primitives**: several dyadic forms are NYI (see table); `,` on matrices
+   stacks rows; take/drop beyond rank 2 are NYI; `⌹` rectangular solve NYI.
+4. **Operators**: `⌸`/`⌺` stubs; `⍣` function operand/inverse NYI; `\`/`⍀`
+   expand NYI; rank frames must agree; variant is a no-op.
+5. **Trains**: only isolated 2/3+ trains; no Agh-forks; unparenthesised
+   inline `f g h x` is ordinary application.
+6. **Dfns**: no tradfns, no control-flow keywords, no namespaces, `∇∇` NYI;
+   dyadic 2-train/operator operand details follow the implemented rules above.
+7. **System**: `⎕` family mostly absent; `⎕IO` is the main honoured variable.
+8. **Display**: no APL box-drawing/column alignment; `⎕PP` ignored; division
+   by zero yields gk infinities.
+
+## 13. Quick examples
+
+```apl
+⍳5                       ⍝ 1 2 3 4 5
++/⍳5                     ⍝ 15
+2 3⍴⍳6                   ⍝ 1 2 3 / 4 5 6
+⌽[1]2 3⍴⍳6               ⍝ axis reverse
+2 3⍴⍳6 +.× 1 2 3         ⍝ reshape/apply right-to-left
+mean←+/÷≢                 ⍝ tacit 3-train fork
+mean 1 2 3 4             ⍝ 2.5
+2 (+-×) 3                ⍝ ¯1 (dyadic fork)
+f←{⍵≤1:1 ⋄ ⍵×∇⍵-1}
+f 6                      ⍝ 720
+f←{⍵≤1:⍵ ⋄ (∇⍵-1)+∇⍵-2}
+f 10                     ⍝ 55
++{⍺⍺/⍵}1 2 3             ⍝ 6 (dfn operator)
+```
+
+## 14. REPL / loader
+
+- `gkapl.k` (K): reads lines with gk `0:""`; accumulates braces/quotes for
+  multiline dfns; tracks consecutive empty reads to detect EOF (3);
+  blank lines are ignored.
+- Default mode: APL.  A line consisting of `\` toggles to K (gk) mode
+  (prompt `k) `); `\` again returns to APL.  K mode evaluates K via `.`,
+  printing `5:` results; a leading simple `name:...` is rewritten to
+  `name::...` so variables are global.
+- `)OFF`, `)off`, `\\` quit.  No line editing is provided; use an external
+  `rlwrap` if desired.
+- `bin/gkapl` is a `/bin/sh` shim that sets `GKPATH`, sets a quiet flag for
+  piped stdin, and execs `gk -q gkapl.k -- "$@"`.
