@@ -31,7 +31,7 @@ opscan:{[f] mf:{[x] scanlast[f;x]}; df:{[x;y] nyi2[x;y]}; am:{[ax;x] axscan[f;ax
 opscan1:{[f] mf:{[x] scanfirst[f;x]}; df:{[x;y] nyi2[x;y]}; am:{[ax;x] axscan[f;ax;x]}; ad:{[ax;x;y] nyi2[x;y]}; (mf;df;am;ad)}
 
 / ---- each ----
-opeach:{[f] mf:nul; df:nul; if[f~fplus; mf:{[x] x}; df:{[x;y] x+y}]; if[f~fminus; mf:{[x] -x}; df:{[x;y] x-y}]; if[f~fdivide; mf:{[x] %x}; df:{[x;y] x%y}]; if[f~fabs; mf:{[x] abs x}]; if[f~ffloor; mf:{[x] floor x}; df:{[x;y] x&y}]; if[f~fceil; mf:{[x] ceil x}; df:{[x;y] x|y}]; if[f~ftimes; df:{[x;y] x*y}]; if[f~flt; df:{[x;y] x<y}]; if[f~fgt; df:{[x;y] x>y}]; if[f~feq; df:{[x;y] x=y}]; if[nul~mf; mf:{[x] fv:f@0; $[isat x; fv[x]; fv' x]}]; if[nul~df; df:{[x;y] fv:f@1; x fv' y}]; (mf;df)}
+opeach:{[f] mf:nul; df:nul; if[f~fplus; mf:{[x] x}; df:{[x;y] x+y}]; if[f~fminus; mf:{[x] -x}; df:{[x;y] x-y}]; if[f~fdivide; mf:{[x] %x}; df:{[x;y] x%y}]; if[f~fabs; mf:{[x] abs x}]; if[f~ffloor; mf:{[x] apfloor x}; df:{[x;y] x&y}]; if[f~fceil; mf:{[x] apceil x}; df:{[x;y] x|y}]; if[f~ftimes; df:{[x;y] x*y}]; if[f~flt; df:{[x;y] x<y}]; if[f~fgt; df:{[x;y] x>y}]; if[f~feq; df:{[x;y] x=y}]; if[nul~mf; mf:{[x] fv:f@0; $[isat x; fv[x]; fv' x]}]; if[nul~df; df:{[x;y] fv:f@1; x fv' y}]; (mf;df)}
 
 / ---- commute ----
 opcomm:{[f] mf:{[x] ap2[f;x;x]}; df:{[x;y] ap2[f;y;x]}; (mf;df)}
@@ -75,7 +75,6 @@ opouter:{[f] mf:{[x] nyi x}; df:{[x;y] outer2[f;x;y]}; (mf;df)}
 repv:{[a;x] n:#a; r:0#x; i:0; while[i<n; c:a@i; if[c>0; r:r,(c#x@i)]; i+:1]; r}
 rep2:{[a;x] $[(isat a)&(isat x); repv[(,a);,x]; $[((#^x)=1); repv[a;x]; reprow[a;x]]]}
 reprow:{[a;x] n:#a; l:kv 0#0; i:0; while[i<n; c:a@i; if[c>0; j:0; while[j<c; l:l,,x@i; j+:1]]; i+:1]; l}
-reprow:{[a;x] n:#a; l:kv 0#0; i:0; while[i<n; c:a@i; if[c>0; j:0; while[j<c; l:l,,x@i; j+:1]]; i+:1]; l}
 slashd:{[L;R] $[isfn L; ap1[opred[L];R]; rep2[L;R]]}
 slash1d:{[L;R] $[isfn L; ap1[opred1[L];R]; rep2[L;R]]}
 bslashd:{[L;R] $[isfn L; ap1[opscan[L];R]; nyi2[L;R]]}
@@ -83,14 +82,14 @@ bslash1d:{[L;R] $[isfn L; ap1[opscan1[L];R]; nyi2[L;R]]}
 
 / ---- bracket application / indexing ----
 bap:{[f;args] a:$[((4:args)>0); ,args; args]; n:#a; $[(n=1); ap1[f;a@0]; $[(n=2); ap2[f;a@0;a@1]; '"VALENCE ERROR"]]}
-ix1:{[x;i] n:axn x; ii:$[isat i; ,i; i]; j:ii-sIO; $[(|/ (j<0))|(|/ (~(j<n))); '"INDEX ERROR"; x@j]}
+ix1:{[x;i] n:axn x; ii:$[isat i; ,i; i]; j:ii-sIO; $[(|/ (j<0))|(|/ (~(j<n))); '"INDEX ERROR"; $[(isat i)&((rnk x)=1); (x@j)@0; x@j]]}
 ix2:{[x;i;j] s:^x; r1:ixrow[x;i]; $[(nul~j); r1; ixcol[r1;j]]}
 ixrow:{[x;i] $[(nul~i); x; ix1[x;i]]}
 ixcol:{[x;j] jj:$[isat j; ,j; j]; js:jj-sIO; n:((^x)@1); $[(|/ (js<0))|(|/ (~(js<n))); '"INDEX ERROR"; ({[r;jj] r@jj}[;js])' x]}
 ixn:{[x;i] n:axn x; ii:$[isat i; ,i; i]; j:ii-sIO; $[(|/ (j<0))|(|/ (~(j<n))); '"INDEX ERROR"; $[(isat i); x@(j@0); (x@j)]]}
 ix:{[v;ax] args:1_ax; $[isfn v; bap[v;args]; ixarr[v;args]]}
 ixarr:{[v;args] n:#args; $[(rnk v)=1; ix1[v;args@0]; $[(rnk v)=2; $[(n=1); ixrow[v;args@0]; ix2[v;args@0;args@1]]; nyi v]]}
-setix:{[v;idx;rhs] s:$[isat idx; ,idx; idx]; $[(rnk v)=1; setix1[v;s@0;rhs]; nyi2[v;idx]]}
+setix:{[v;idx;rhs] s:$[isat idx; ,idx; idx]; $[(rnk v)=1; setix1[v;s;rhs]; nyi2[v;idx]]}
 setix1:{[v;ii;rhs] j:ii-sIO; n:axn v; $[(|/ (j<0))|(|/ (~(j<n))); '"INDEX ERROR"; @[v;j;:;rhs]]}
 
 / ---- user-defined operator application ----

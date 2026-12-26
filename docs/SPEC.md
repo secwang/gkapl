@@ -11,14 +11,14 @@ supported subset; divergences from GNU APL / Dyalog APL are listed at the end.
   parsed, compiled to gk source, and evaluated inside gk in the `gkapl`
   namespace.
 - APL **global variables** live as gk variables in the `gkapl` namespace
-  (mangled names starting with `v`; system variables `sIO`, `sCT`, ...).
+  (mangled names starting with `V`; system variables `sIO`, `sCT`, ...).
   They are shared by all APL code in the same gk process, including inside
   dfns (read access), until the gk process exits.
 - **Dfn locals** compile to gk lambda locals: fresh per call, lexical.
 - **K mode** (toggled from the REPL) evaluates K in the root `.k` namespace
   of the same gk process, so K variables, gk builtins and the gkapl package
   helpers are directly reachable.  APL globals are not visible as bare names
-  in K; they live under the `gkapl` namespace (`gkapl.v...`).
+  in K; they live under the `gkapl` namespace (`gkapl.V...`).
 - Functions are first-class values (see §5).
 
 ## 2. Lexical structure
@@ -90,7 +90,8 @@ spellings accepted by the lexer:
   dyadically (also used for user functions and derived functions).
 - **Axis brackets** immediately after a primitive/derived function:
   `+/[1]m`, `+\[2]m`, `⌽[1]m`, `a⌽[2]m`.  Axis numbers follow `⎕IO`.
-- **Dfn literals** `{...}` may span lines (the REPL accumulates them).
+- **Dfn literals** `{...}` may span lines in scripts and the REPL; inside a
+  dfn, newline and `⋄` are equivalent statement separators.
 - **Trains** (§6) are recognised only in isolated function contexts: the
   entire right-hand side of an assignment, or a fully parenthesised function
   expression.  In ordinary expressions, adjacent functions behave as nested
@@ -117,12 +118,25 @@ for shape mismatch.
 
 - `{⍵+1}` monadic; `{⍺+⍵}` dyadic; a dfn with no occurrence of `⍺` also
   accepts a dyadic call and ignores the left argument.  Calling a dfn that
-  mentions `⍺` monadically raises `VALUE ERROR`.
-- **Guards**: `{cond1: expr1 ⋄ cond2: expr2 ⋄ default}`.  Clauses are
-  tested in order; the first true guard returns its expression; a final
-  unguarded clause is the default.  If no guard matches and there is no
-  default, `DOMAIN ERROR` is raised.  Statements before the first guarded
-  clause execute first.
+  mentions `⍺` monadically raises `VALUE ERROR` unless it has a default left
+  argument.
+- **Multiline bodies**: the body may span lines.  Physical newlines, `⋄` and
+  `◊` are equivalent statement separators; blank lines and `⍝` comments are
+  ignored.
+- **Commit order**: local assignments and guards may be interleaved in any
+  order.  The first unguarded expression encountered evaluates and commits
+  the result immediately; subsequent clauses are unreachable.  If a guard is
+  true, its expression is evaluated and commits immediately, and later
+  clauses are skipped.  Assignments and display (`⎕←`) execute as statements
+  and do not commit a result.
+- **Guards**: `cond: expr`.  Guards are tested in order; the first true guard
+  returns its expression; an unguarded expression is the default result.  If
+  no guard matches and there is no default, `DOMAIN ERROR` is raised.
+  Leading assignments execute first.
+- **Default left argument**: `⍺←expr` at the start of a clause gives `⍺` a
+  default when the dfn is called monadically; `expr` is evaluated only in
+  the monadic call.  In a dyadic call `⍺` is the caller's left argument and
+  the default clause is skipped.
 - **Locals**: any name assigned (`a←...`) in a dfn body is local (lexical,
   fresh per call).  Reading a name not local resolves to the enclosing dfn
   frame, then to gk globals / APL globals.
@@ -271,13 +285,50 @@ Operators bind tighter than trains; operators may be chained (`+/¨`,
 - `⎕IO` — index origin, default `1`, assignable (`⎕IO←0`).  Applies to
   indexing, iota, grade, where, interval, encode/decode, axis numbering,
   rotate, transpose permutation.
-- `⎕←` — display value (uses the formatter; returns `nul` so the REPL does
-  not print it twice).
+- `⎕←` — display value via gk's `5:` representation; returns `nul` so the
+  REPL does not print it twice.
 - `⎕` / `⍎` (monadic) — execute an APL string in the current session.
 - `⎕CT`, `⎕PP`, `⎕PW`, `⎕ML`, `⎕RL` exist as variables but do not affect
   behaviour yet.
 - Other `⎕` names (`⎕FIO`, `⎕JSON`, `⎕SQL`, `⎕CR`, `⎕FX`, ...) are not
   implemented.
+
+### 9.1 gk system exposure (`sys.k`)
+
+`sys.k` defines lightweight function pairs stored as gk globals
+`Q<lowercase-name>`.  Quad system names resolve case-insensitively and are
+written in lowercase APL style.  `builtins.k` automatically exposes every gk
+reserved builtin from `.r` as `⎕<name>` (for example `⎕sin`, `⎕sqrt`,
+`⎕getenv`, `⎕jk`, `⎕kj`); the raw colon verbs are `⎕0` `⎕1` `⎕2` `⎕3` `⎕4`
+`⎕5` `⎕6` `⎕8`, and `⎕gk` evaluates a gk expression:
+
+- File I/O: `⎕fr path` read raw bytes, `path ⎕fw data` write bytes,
+  `path ⎕fa data` append bytes, `⎕fl path` read text lines,
+  `path ⎕fwl lines` write text lines, `⎕fdel path`, `old ⎕fren new`;
+  `⎕0` is the raw gk `0:` verb (lines, CSV/fixed-width schema read, dict CSV
+  write).
+- Shell / HTTP / WebSocket via shell + curl: `⎕sh cmd`,
+  `⎕curl args`, `⎕http url` (GET), `url ⎕http body` (POST JSON),
+  `url ⎕ws message` (WebSocket one-shot; curl 8.11+ for `ws://`),
+  `⎕sleep ms`.
+- JSON / CSV: `⎕json text` parses JSON (gk `kj`);
+  `indent ⎕json value` formats JSON (gk `jk`); `⎕csv text` parses CSV text
+  into nested rows; `delimiter ⎕csv rows` formats rows as CSV.
+- Timer: `interval ⎕timer fn` sets, `⎕timer ⍬` queries, `⎕timeroff ⍬`
+  disables.  gk timer ticks require gk's top-level poll loop; see service
+  mode below.
+- IPC: `op ⎕ipc arg` with single-char op codes — `'c'` connect
+  `(host;port)`, `'s'` send `(handle;msg)`, `'a'` ask `(handle;msg)`,
+  `'x'` close `handle`, `'q'` stop listener; `port ⎕ipc handler` (or
+  `port ⎕ipcl handler`) serves both sync and async messages to APL
+  `handler`.
+- Crypto: `⎕md5`, `⎕sha1`, `⎕sha2` (gk builtins), `keyPair ⎕enc text`,
+  `keyPair ⎕dec text`; `⎕keccak text` returns the Keccak-256 hex digest;
+  `⎕sign json` signs a Hyperliquid L1 action using the pure-K Keccak-256 +
+  secp256k1 / EIP-712 implementation in `crypto.k`.
+- Service mode: `⎕service ⍬` makes a script return to gk's own REPL poll
+  loop instead of exiting, so `⎕timer` callbacks and `⎕ipc` handlers fire.
+  Keep stdin open (e.g. `sleep 30 | bin/gkapl service.gkapl`).
 
 ## 10. Errors
 

@@ -1,0 +1,16 @@
+⍝ gkapl service mode: gk REPL poll loop drives timer + IPC handlers.
+⍝ Run with stdin kept open, e.g.:
+⍝   sleep 30 | ./bin/gkapl examples/sys_service.gkapl
+⍝ Client:
+⍝   h←'c' ⎕ipc ('127.0.0.1' 5611)
+⍝   'a' ⎕ipc h 41
+⍝   'x' ⎕ipc h
+
+tick←{⎕←'tick'}
+0.2 ⎕timer tick
+⎕timer ⍬
+
+answer←{⍵+1}
+5611 ⎕ipc answer
+
+⎕service ⍬

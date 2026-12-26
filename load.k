@@ -5,3 +5,6 @@
 \l gkapl/ops.k
 \l gkapl/comp.k
 \l gkapl/run.k
+\l gkapl/builtins.k
+\l gkapl/crypto.k
+\l gkapl/sys.k

@@ -7,7 +7,7 @@ gkapl is a lightweight APL implementation built **entirely on top of
 [gk](https://github.com/cmh25/gk) (K)**.  The loader, REPL, lexer,
 parser, compiler, primitives, operators, dfns, tacit trains and tests are
 all written in **K (gk)**; the only non-K files are two tiny POSIX `sh` shims
-(`bin/gkapl`, `t/run_tests`) that locate the `gk` binary and `exec` it.
+(`bin/gkapl`, `t/run_tests`) that locate the `gk` binary and `exec` it, plus
 gk itself stays completely exposed and usable as K.
 
 The goal is a pragmatic, **MIT-licensed** compatibility layer:
@@ -60,7 +60,7 @@ CMH25 for a superb implementation.
 - **gk** — the K interpreter this project is built on.  `bin/gkapl` looks for
   `../gk/gk`, then `gk` on `PATH`; override with `GK=/path/to/gk`.
 - A POSIX `/bin/sh` for the two launcher shims.  You can bypass them:
-  `GKPATH=.. gk -q gkapl.k -- script.apl` from the project directory.
+  `GKPATH=.. gk -q gkapl.k -- script.gkapl` from the project directory.
 
 There is no other runtime dependency; all APL logic is K.
 
@@ -71,10 +71,12 @@ git clone https://github.com/secwang/gkapl.git
 cd gkapl
 
 ./bin/gkapl                  # interactive APL REPL
-./bin/gkapl script.apl       # run an APL file
+./bin/gkapl script.gkapl     # run an APL file
 printf '2 3⍴⍳6\n' | ./bin/gkapl   # pipe mode (auto-quiet, no prompts)
-./t/run_tests                # run the test suite (176 cases)
+./t/run_tests                # run the test suite (219 cases)
 ```
+
+APL source files use the default extension `.gkapl`.
 
 Install the command globally (make `gkapl` available from any directory):
 
@@ -101,8 +103,8 @@ The launcher resolves symlinks, so a symlink anywhere on `PATH` works.
   and results are printed with K's printable form; a leading simple
   assignment `name:...` is rewritten to `name::...` so K variables persist
   across lines.  APL globals live in the `gkapl` namespace and can be read
-  from K as `gkapl.v<name>` (e.g. APL `x` → `gkapl.vx`).
-- In script/pipe mode (`gkapl file.apl` or redirected stdin) prompts are
+  from K as `gkapl.V<name>` (e.g. APL `x` → `gkapl.Vx`).
+- In script/pipe mode (`gkapl file.gkapl` or redirected stdin) prompts are
   suppressed automatically.
 - APL variables are gk variables in the `gkapl` namespace; they are shared
   across all lines/calls of one gk session and vanish when the process
@@ -153,7 +155,7 @@ gkapl.k            pure-K loader / REPL:
                    - default APL mode; `\` toggles K (gk) mode; blank lines
                      are skipped; three consecutive empty reads = EOF
                    - script mode reads the file named after `--` with 0:
-bin/gkapl          9-line /bin/sh shim: resolve symlinks, locate gk, set
+bin/gkapl          17-line /bin/sh shim: resolve symlinks, locate gk, set
                    GKPATH, set quiet flag for piped stdin, exec gk gkapl.k
 load.k             package entry, loads the K files below
 tab.k              glyph -> token table (includes GNU APL aliases)
@@ -173,10 +175,17 @@ prim.k             runtime: function objects, array helpers, primitive pairs
 ops.k              operators, rank, axis wrappers, indexing, inner/outer,
                    trains, dfn-operator runtime, fast reduce/scan/each paths
 run.k              run chunks: split on ⋄/newline, compile, evaluate, format
+sys.k              light APL-callable system exposure (files, shell, curl
+                   HTTP/WS, timer, IPC, JSON, CSV, crypto, Hyperliquid sign)
+builtins.k         auto-exposed gk reserved builtins as ⎕<name>
 t/run_tests        sh shim: set GKPATH and run t/run_tests.k
 t/run_tests.k      K test runner (whitespace-insensitive comparison)
-t/cases.k          core compatibility cases (136)
-t/cases_tacit.k    dfn + dop + tacit/train cases (40)
+t/cases.k          core compatibility cases (159)
+t/cases_tacit.k    dfn + dop + tacit/train cases (60)
+examples/aplutils.gkapl  APLUtils utilities ported to dfns (runnable demo)
+examples/sys.gkapl       system exposure demo (file / HTTP / JSON / sign)
+examples/sys_service.gkapl  service-mode timer + IPC server demo
+crypto.k        pure-K Keccak-256 + secp256k1 + Hyperliquid signer
 docs/SPEC.md       language specification / reference
 docs/SKILL.md      agent-first usage skill
 docs/BENCHMARK.md  benchmark method and results
@@ -195,7 +204,7 @@ and evaluates it in gk's `gkapl` namespace via dot-eval.  This gives:
   `(monadic; dyadic)`; axis-capable functions carry extra hooks
   `(monadic; dyadic; axmon; axdyad)`.
 - **APL variables** live as gk variables in the `gkapl` namespace (mangled
-  names `v...`; system variables `sIO`, `sCT`, …); top-level assignments use
+  names `V...`; system variables `sIO`, `sCT`, …); top-level assignments use
   gk global assignment inside dot-eval, so they persist across lines.
 - **dfn locals / ⍺ ⍵ ∇** compile to gk lambda parameters and lexical locals;
   recursion uses the self-binding frame pattern.
@@ -226,7 +235,7 @@ and evaluates it in gk's `gkapl` namespace via dot-eval.  This gives:
 
 ## Status / known limitations
 
-Implemented and covered by the K test suite (176 cases):
+Implemented and covered by the K test suite (219 cases):
 
 - core arithmetic, comparisons, match/tally/depth, residue/log/power/circle,
   factorial/binomial, lcm/gcd, nand/nor, nub sieve (`≠`);
@@ -236,8 +245,9 @@ Implemented and covered by the K test suite (176 cases):
   (vectors and rank-2 matrices), power with integer exponent;
 - bracket indexing (scalar/vector/elided axes), indexed assignment, `⎕IO`,
   `⎕←` display, `⎕`/`⍎` execute;
-- Dyalog dfns: monadic/dyadic, guards, `∇`, locals, nested dfns, local
-  functions, dfn operators (monadic and dyadic dops), named dops;
+- Dyalog dfns: monadic/dyadic, multiline bodies using newlines/`⋄`/`◊`,
+  guards, commit order, `⍺←` default left argument, `∇`, locals, nested
+  dfns, local functions, dfn operators (monadic and dyadic dops), named dops;
 - Dyalog trains: 2-train atop, 3-train fork, longer trains, parenthesised
   and assigned trains, trains mixed with dfns/operators;
 - REPL mode toggle between APL and K (gk), blank-line tolerant, file/pipe
@@ -264,13 +274,16 @@ Not implemented (some return `NYI` or `DOMAIN ERROR`):
 
 ```sh
 ./t/run_tests        # sh shim + K runner: sets GKPATH, runs gk -q t/run_tests.k
-# => passed 176/176
+# => passed 219/219
 ```
 
-- `t/cases.k` (136): core primitives, operators, axis, indexing, system
-  variables, plus a small set of GNU APL compatibility examples (`tc:...`).
-- `t/cases_tacit.k` (40): Dyalog dfn/dop examples (Mean, factorial,
-  Fibonacci, GCD, sort, guards, recursion, operators, nesting) and tacit
+- `t/cases.k` (159): core primitives, operators, axis, indexing, system
+  variables, comment handling, plus a small set of GNU APL compatibility
+  examples (`tc:...`).
+- `t/cases_tacit.k` (60): Dyalog dfn/dop examples (Mean, factorial,
+  Fibonacci, GCD, sort, guards, commit order, recursion, operators, nesting,
+  multiline dfns, `⋄`/`◊` separators, comments and default left arguments)
+  and tacit
   train cases (2-train, 3-train, dyadic forks, atops, dfn+train pipelines).
 - The K runner normalises whitespace and `¯`/`-` before comparing expected
   and actual output.

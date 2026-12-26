@@ -15,7 +15,7 @@ write tests for the language, or use APL's array notation for computation.
 ## 1. Where things are
 
 - CLI: `gkapl` (if installed on `PATH`), or `./bin/gkapl` inside the repo.
-- Direct K entry: `gk -q gkapl.k -- script.apl` with `GKPATH` pointing at
+- Direct K entry: `gk -q gkapl.k -- script.gkapl` with `GKPATH` pointing at
   the project's parent directory.
 - Language reference: `docs/SPEC.md`.
 - Settings / precision / gk basics: `docs/SETTINGS.md`.
@@ -33,7 +33,7 @@ stdin is piped or a file argument is given.
 printf 'x←⍳5\n+/x\n' | gkapl
 
 # run an APL script file
-gkapl script.apl
+gkapl script.gkapl
 
 # inside the repo without installing
 printf '2 3⍴⍳6\n' | ./bin/gkapl
@@ -56,7 +56,7 @@ Important details for agents:
   `\` switches to **K (gk) mode** (prompt `k) `); another `\` returns to APL.
   In K mode the line is evaluated as K in the same gk process (output via
   `5:`), and simple leading assignments (`a:...`) are made global.  Use this
-  when you need a gk builtin or missing feature, or to inspect `gkapl.v...`
+  when you need a gk builtin or missing feature, or to inspect `gkapl.V...`
   APL globals from K.
 - **No line editing**; blank lines are ignored; EOF/Ctrl-D or `)OFF`/`\\`
   exits.
@@ -76,6 +76,17 @@ Important details for agents:
 - **Numeric array operands to `⍤` can be ambiguous** (`f⍤0 1 2` lexes the
   digits as one rank vector).  Prefer variables or parentheses:
   `r←0 ⋄ f⍤r y`, or `(f⍤0) (1 2 3)`.
+- **System exposure (`sys.k`):** lowercase quad system functions wrap gk
+  facilities; quad names are resolved case-insensitively:
+  `⎕fr`/`path ⎕fw`/`path ⎕fa`/`⎕fl`/`path ⎕fwl`/`⎕fdel`/`⎕fren`/`⎕0`
+  (files), `⎕sh`/`⎕curl`/`⎕http`/`⎕ws`/`⎕sleep`,
+  `⎕json`/`⎕csv`, `⎕timer`/`⎕timeroff`, `⎕ipc`, `⎕keccak`/`⎕md5`/`⎕sha1`/`⎕sha2`,
+  `⎕enc`/`⎕dec`, and `⎕sign` (pure-K Hyperliquid EIP-712/secp256k1 signing). All gk
+  reserved builtins are also exposed as `⎕<name>` via `builtins.k`, with raw
+  colon verbs `⎕0`..`⎕8` and `⎕gk` for arbitrary gk expressions.
+  `⎕service ⍬` returns a script to gk's REPL poll loop so timer and IPC
+  server callbacks fire; keep stdin open for service scripts.  See
+  `docs/SPEC.md` §9.1.
 - **No complex, bignum or rational arithmetic**; i64/f64 only.  `⊂`/`⊃` and
   nested arrays are approximations of gk lists; box drawing is not
   implemented.  `⌸`, `⌺`, `⍣` with function operand/inverse, and most `⎕`
@@ -113,7 +124,7 @@ dfns/dops and trains; high-minus output `¯`).
 
 1. Write the APL program to a file (one statement per line) rather than
    trying to escape glyphs in shell one-liners.
-2. Run it with `gkapl file.apl` (or `./bin/gkapl file.apl` in the repo).
+2. Run it with `gkapl file.gkapl` (or `./bin/gkapl file.gkapl` in the repo).
 3. Inspect output: errors stop the chunk at the first bad statement; fix and
    rerun.  Use `⍴` or reduce to scalars for compact checks.
 4. For language changes add a case to `t/cases.k` (core) or

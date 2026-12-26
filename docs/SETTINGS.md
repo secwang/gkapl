@@ -80,7 +80,7 @@ Equivalent direct invocation without the shim (from the project root):
 
 ```sh
 GKPATH="$(cd .. && pwd)" gk -q gkapl.k                  # REPL
-GKPATH="$(cd .. && pwd)" gk -q gkapl.k -- script.apl    # script
+GKPATH="$(cd .. && pwd)" gk -q gkapl.k -- script.gkapl  # script
 ```
 
 ## 3. gk basics relevant to gkapl
@@ -89,12 +89,12 @@ GKPATH="$(cd .. && pwd)" gk -q gkapl.k -- script.apl    # script
 
 - `\l gkapl/load.k` loads the whole APL layer into the `gkapl` namespace.
 - Root namespace is `.k`; the APL layer lives in `.k.gkapl`:
-  - APL global `x` is gk variable `gkapl.vx` (mangled: `v` prefix, names
+  - APL global `x` is gk variable `gkapl.Vx` (mangled: `V` prefix, names
     are ASCII letters/digits with escapes; quad `⎕IO` is `gkapl.sIO`).
   - Helper functions are `gkapl.lex`, `gkapl.pe`, `gkapl.runstr`,
     `gkapl.oprank`, `gkapl.tralist`, etc.
 - From K mode you can inspect APL globals: type `\` then
-  `gkapl.vx`.
+  `gkapl.Vx`.
 - `\d ns` changes the current namespace; avoid changing it inside the
   gkapl REPL because the APL layer expects to evaluate in the root scope.
 - gk names cannot contain `_` (it is the drop verb); APL names containing
@@ -128,7 +128,7 @@ gk [-q] [-i PORT] [-f PORT] [script] [-- args...]
 - `-q` suppresses the gk banner.
 - `-i PORT` / `-f PORT` start an IPC listener.
 - The first non-flag token is the script; later tokens become user arguments
-  in `.z.i`; `--` ends flag parsing (this is how `bin/gkapl script.apl`
+  in `.z.i`; `--` ends flag parsing (this is how `bin/gkapl script.gkapl`
   passes the file to `gkapl.k` via `.z.i`).
 - Exit status: `\\` / EOF exit 0; `exit n` exits n; a script that cannot be
   opened or input ending in an open error console exits 1.
@@ -165,14 +165,14 @@ gk [-q] [-i PORT] [-f PORT] [script] [-- args...]
 # precision in an interactive or piped APL session
 printf '\\p 4\n○1\n' | gkapl          # -> 3.142 (plus prompt-free output)
 # settings inside a script
-cat > s.apl <<'APL'
+cat > s.gkapl <<'APL'
 \p 5
 ○1
 APL
-gkapl s.apl                            # -> 3.1416
+gkapl s.gkapl                          # -> 3.1416
 
 # K mode (enter a line with just \)
-#   gkapl.vx     → value of APL variable x
+#   gkapl.Vx     → value of APL variable x
 #   \p 17        → full f64 precision
 #   . "\\p 4"    → set precision from K
 ```

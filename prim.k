@@ -20,7 +20,7 @@ nyi:{[x] '"NYI"}
 nyi2:{[x;y] '"NYI"}
 
 / ---- name mangling & source formatting ----
-men:{[nm] bs:ic nm; o:"v"; i:0; n:#bs; while[i<n; b:bs@i; $[(b=113); o:o,"qq"; ((b>47)&b<58)|((b>64)&b<91)|((b>96)&b<123); o:o,ci b; o:o,"q",hb ,ci b]; i+:1]; o}
+men:{[nm] bs:ic nm; o:"V"; i:0; n:#bs; while[i<n; b:bs@i; $[(b=113); o:o,"qq"; ((b>47)&b<58)|((b>64)&b<91)|((b>96)&b<123); o:o,ci b; o:o,"q",hb ,ci b]; i+:1]; o}
 mqn:{[nm] "s",nm}
 escs:{[s] bs:ic s; o:""; i:0; n:#bs; while[i<n; b:bs@i; $[b=34; o:o,"\\\""; b=92; o:o,"\\\\"; b=10; o:o,"\\n"; b=9; o:o,"\\t"; (b>31)&b<127; o:o,ci b; b>127; o:o,ci b; o:o,"\\",hb ,ci b]; i+:1]; "\"",o,"\""}
 nfmt:{[v] t:4:v; s:$v; $[(t=2)|(t=9); $[("." in s)|("e" in s)|("n" in s)|("i" in s); s; s,".0"]; (t=1)|(t=8); s,"j"; s]}
@@ -45,6 +45,9 @@ bd2:{[s;v] h:s@0; tail:1_s; w:*/tail; sub:kv(h#0); i:0; while[i<h; sub[i]:bildee
 rs:{[sh;x] s:normsh sh; n:*/s; r:0#0j; if[n>0; v:fl x; if[(#v)=0; v:,fillof x]; w:$[((#v)=n); v; cyc[n;v]]; if[1=#s; r:w]; if[1<#s; if[((4:x)<0)|((4:x)>0); r:s#w]; if[((4:x)=0); r:bildeep[s;w]]]]; r}
 
 / ---- atom operations ----
+gcond:{[c] t:4:c; $[(t>0); $[(c=1);1; $[(c=0);0; '"DOMAIN ERROR"]]; $[((t<0)&((#c)=1)); gcond[c@0]; '"DOMAIN ERROR"]]}
+apfloor:{[x] t:4:x; $[((t=2)|(t=9)); (_x)*1j; $[((t=(-2))|(t=(-9))); (_x)*1j; x]]}
+apceil:{[x] -apfloor[-x]}
 sgn:{[x] $[x>0;1; $[x<0;-1;0]]}
 fact:{[x] $[x<2;1j; x*fact[x-1]]}
 resat:{[x;y] y-x*(_ (y%x))}
@@ -75,7 +78,6 @@ revaxm:{[ax;x] r:rnk x; ai:ax-sIO; out:x; if[r<2; out:revlast[x]]; if[r=2; out:$
 rotaxd:{[ax;a;x] r:rnk x; ai:ax-sIO; out:nul; if[r<2; out:rotlast2[a;x]]; if[r=2; out:$[(ai=0); rotfirst2[a;x]; rotlast2[a;x]]]; if[r>2; if[ai=(r-1); out:rotlast2[a;x]]; if[~(ai=(r-1)); p:axperm[r;ai]; y:trperm[x;p]; out:trperm[rotlast2[a;y];invperm[p]]]]; out}
 trans:{[x] r:rnk x; out:x; if[r=2; out:+x]; if[r>2; out:trperm[x;(r-1)-!r]]; out}
 trans2:{[a;x] pv:$[isat a; ,a; a]; p:pv-sIO; r:rnk x; out:nul; if[((#p)=r); out:$[((r=2)&(p~1 0)); +x; $[((p~!r)); x; trperm[x;p]]]]; if[~((#p)=r); '"LENGTH ERROR"']; out}
-revfirst:{[x] $[isat x; x; |x]}
 
 
 circat:{[c;x] $[(c=0); sqrt[1-x*x]; $[(c=1); sin[x]; $[(c=2); cos[x]; $[(c=3); tan[x]; $[(c=5); sinh[x]; $[(c=6); cosh[x]; $[(c=7); tanh[x]; $[(c=(-1)); asin[x]; $[(c=(-2)); acos[x]; $[(c=(-3)); atan[x]; $[(c=(-5)); asinh[x]; $[(c=(-6)); acosh[x]; $[(c=(-7)); atanh[x]; nyi2[c;x]]]]]]]]]]]]]]}
@@ -111,18 +113,21 @@ shp0:{[x] ^x}
 rho2:{[a;x] rs[a;x]}
 
 / iota / index of
-iota1:{[x] $[(isat x)&(~(x<0)); sIO+!x; nyi x]}
-iota2:{[x;y] sIO+(x?/y)}
+iota1:{[x] $[isat x; $[(~(x<0)); sIO+!x; nyi x]; $[((4:x)<0); $[((#x)=1); iota1[x@0]; nyi x]; nyi x]]}
+iota2:{[x;y] p:numpair[x;y]; sIO+(((p@0)?/)(p@1))}
 
 / comma / catenate
 ravel:{[x] fl x}
-cat2:{[x;y] $[(isat x)&(isat y); x,y; $[isat x; x,y; $[isat y; x,y; x,y]]]}
+numty:{[t] ((t=1)|(t=2)|(t=8)|(t=9))|((t=(-1))|(t=(-2))|(t=(-8))|(t=(-9)))}
+fltty:{[t] (t=2)|(t=9)|(t=(-2))|(t=(-9))}
+numpair:{[x;y] tx:4:x; ty:4:y; $[((numty[tx])&(numty[ty])); $[((fltty[tx])|(fltty[ty])); ((x*1.0);(y*1.0)); ((x*1j);(y*1j))]; (x;y)]}
+cat2:{[x;y] p:numpair[x;y]; (p@0),p@1}
 
 / reverse / rotate (last axis) and first-axis variants
 revlast:{[x] $[((#^x)<2); |x; (revlast') x]}
 revfirst:{[x] $[isat x; x; |x]}
 rotate2:{[a;x] $[(isat a)&(1=#^x); rot1[x;a]; nyi2[a;x]]}
-rot1:{[x;a] n:#x; $[n=0; x; k:a-(n*_ (a%n)); x@((k+!n)!n)]}
+rot1:{[x;a] n:#x; if[n=0; :x]; k:a-(n*_ (a%n)); x@((k+!n)!n)}
 
 / take / drop (rank 1)
 take1:{[a;x] n:a; f:fillof x; m:#x; $[(~(n<0)); tkp[x;n;m;f]; tkm[x;-n;m;f]]}
@@ -154,8 +159,6 @@ where1:{[x] sIO+&x}
 / membership / find
 enlist1:{[x] fl x}
 member2:{[x;y] n:#x; r:kv(n#0); i:0; while[i<n; r[i]:hasit[x@i;y]; i+:1]; prv r}
-find2:{[x;y] nyi2[x;y]}
-
 / encode / decode
 decode2:{[a;x] v:x; r:0; i:0; n:#v; while[i<n; r:(r*a)+v@i; i+:1]; r}
 encode2:{[a;x] $[isat a; x!a; encl[a;x]]}
@@ -186,8 +189,8 @@ fplus:(fasn;add2)
 fminus:(-;-)
 ftimes:(sgnv;mul2)
 fdivide:(%;div2)
-fceil:(ceil;mx)
-ffloor:(floor;mn)
+fceil:(apceil;mx)
+ffloor:(apfloor;mn)
 fabs:(abs;resv)
 fbinom:(factv;chov)
 fand:(monoerr;lcmv)

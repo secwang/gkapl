@@ -1,0 +1,159 @@
+⍝ APLUtils utilities ported to gkapl dfns
+⍝ Source: https://github.com/blakemcbride/APLUtils (Utils.apl)
+⍝ Traditional ∇ definitions rewritten as standard multiline dfns.
+
+CS←{
+  ⍝ strip leading and trailing blanks
+  s←,⍵
+  0=≢s: s
+  (¯1+(' '≠s)⍳1)↓(1-((' '≠⌽s)⍳1))↓s
+}
+
+LJ←{
+  ⍝ left justify
+  (¯1+⎕IO++/∧\⍵=' ')⌽⍵
+}
+
+RJ←{
+  ⍝ right justify
+  (-(¯1+⎕IO++/∧\⌽⍵=' '))⌽⍵
+}
+
+CCJ←{
+  ⍝ center justify to its own width
+  z←' '=⍵
+  (⌈0.5×(+/∧\z)-+/∧\⌽z)⌽⍵
+}
+
+CJ←{
+  ⍝ center justify in width ⍺ (left padding only, as in APLUtils)
+  n←⍺
+  x←(¯1+(⍵≠' ')⍳1)↓(1-((⌽⍵)≠' ')⍳1)↓⍵
+  ((0⌈⌊0.5×n-⍴x)⍴' '),x
+}
+
+UL←{
+  ⍝ underline non-blank span of ⍵ with character ⍺
+  ul←⍺
+  z←⍵≠' '
+  (' ',ul)[1+(∨\z)∧⌽∨\⌽z]
+}
+
+Rep←{
+  ⍝ repeat each item of ⍵ ⍺ times
+  n←⍺
+  v←⍵
+  ,⍉(n,⍴v)⍴v
+}
+
+Subscn←{
+  ⍝ subtract ⍺ from ⍵ cumulatively, stopping at zero
+  x←⍵
+  y←⍺
+  x⌊0⌈(+⍀x)-y
+}
+
+Trunc←{
+  ⍝ truncate ⍵ to ⍺ decimal places
+  p←⍺
+  m←⍵×10*p
+  (10*-p)×(×m)×⌊|m
+}
+
+Convt←{
+  ⍝ convert decimal numbers ⍵ to base ⍺ digits
+  b←⍺
+  n←⍵
+  z←⌈/n
+  ⍉((1+⌊(⍟(0=z)+z)÷⍟b)⍴b)⊤n
+}
+
+Unique←{
+  ⍝ first occurrence of each item of ⍵
+  m←⍵⍳⍵
+  k←⍳⍴⍵
+  (m=k)/⍵
+}
+
+Iota←{
+  ⍝ monadic ⍳ or (start; step; count) range
+  v←,⍵
+  3=⍴v: (v[1])+(v[2])×¯1+⍳v[3]
+  ⍳v
+}
+
+Parse←{
+  ⍝ split ⍵ on delimiter ⍺; return blank-padded matrix
+  d←⍺
+  v←,⍵
+  0=≢v: 0 0⍴' '
+  p←⍸v=d
+  starts←1,(p+1)
+  ends←(p-1),≢v
+  lens←⌊0⌈1+ends-starts
+  w←⌈/lens
+  j←⍳w
+  valid←lens∘.≥j
+  idx←starts∘.+j-1
+  idx←(idx×valid)+(1-valid)
+  flat←(,v)[((,idx)-(1-⎕IO))]
+  flat[⍸,1-valid]←' '
+  (⍴valid)⍴flat
+}
+
+CSVdequote←{
+  ⍝ remove surrounding quotes and collapse doubled quotes in one field
+  q←'"'
+  s←,⍵
+  n←≢s
+  2>n: s
+  quoted←(s[1]=q)∧(s[n]=q)
+  keep←((1-quoted),((n-2)⍴1),(1-quoted))
+  s←keep/s
+  m←s=q
+  keep←(1-m)∨m∧≠\m
+  keep/s
+}
+
+CSVParse←{
+  ⍝ split a CSV record into fields, respecting quotes and doubled quotes
+  d←','
+  q←'"'
+  split←{
+    v←,⍵
+    0=≢v: ⊂''
+    inq←≠\v=q
+    sep←(v=d)∧1-inq
+    p←⍸sep
+    0=≢p: ⊂CSVdequote v
+    k←1↑p
+    head←(k-1)↑v
+    tail←k↓v
+    (⊂CSVdequote head),(∇ tail)
+  }
+  split ⍵
+}
+
+⍝ --- demo ----------------------------------------------------
+CS '   abc  '
+LJ '   abc  '
+RJ '   abc  '
+CCJ '  ab  '
+10 CJ 'ab'
+'*' UL '  title  '
+3 Rep 1 2
+3 Subscn 1 2 3 4
+2 Trunc 3.14159
+2 Trunc ¯3.14159
+2 Convt 5 6
+10 Convt 123
+Unique 3 1 2 1 3
+Iota 2 3 4
+Iota 5
+',' Parse 'a,b,cd'
+CSVdequote '"a""b"'
+x←CSVParse '"a""b","c,d",e'
+⍴x
+x[1]
+x[2]
+x[3]
