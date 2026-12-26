@@ -1,8 +1,8 @@
 # gkapl Language Specification (working reference)
 
 gkapl is an APL surface layer implemented in K on top of gk.  This document
-describes the language as implemented by the current K sources (`lex.k`,
-`comp.k`, `prim.k`, `ops.k`, `run.k`).  It is a working reference for the
+describes the language as implemented by the current K sources (`std/lex.k`,
+`std/comp.k`, `std/prim.k`, `std/ops.k`, `std/run.k`).  It is a working reference for the
 supported subset; divergences from GNU APL / Dyalog APL are listed at the end.
 
 ## 1. Execution model
@@ -23,11 +23,15 @@ supported subset; divergences from GNU APL / Dyalog APL are listed at the end.
   by a global-assignment generation counter, so recursion, mutual calls,
   forward references and a name changing between array and function all
   follow the current global value.  Nested dfns preserve lexical captures.
-- **Core vs optional lib modules**: `load.k` loads only the language core
-  (`tab`, `lex`, `prim`, `ops`, `comp`, `run`).  System exposure, crypto,
-  display, regex, gkapldb, SQL, dfns utilities and `assert` live in `lib/`
-  and are loaded explicitly with `⎕loadlib 'name'` (or `gkapl.loadlib` in K
-  mode; `'all'` loads every module).
+- **Standard library vs optional lib modules**: `load.k` loads `std/` by
+  default (kernel `tab`/`lex`/`prim`/`ops`/`comp`/`run`/`ws`, script engine
+  `script.k`, and standard `utils.gkapl` with `assert`).  Optional modules
+  (`sys`/`builtins`/`crypto`/`re`/`dfns`+`display`/`gkapldb`/`sql`) live in
+  `lib/` and are loaded explicitly with `⎕loadlib 'name'` (or
+  `gkapl.loadlib` in K mode; `'lib'`/`'all'` loads every optional module;
+  `'std'`/`'utils'` are already-loaded no-ops).  `load.k` is idempotent and
+  can be loaded from another K process at any time to run `.gkapl` scripts
+  via `gkapl.runfile` / `⎕runfile`.
 - **K mode** (toggled from the REPL) evaluates K in the root `.k` namespace
   of the same gk process, so K variables, gk builtins and the gkapl package
   helpers are directly reachable.  APL globals are not visible as bare names
@@ -491,7 +495,7 @@ repository root:
 - `./examples/bench_compare.sh` — runs gkapldb and DuckDB (`examples/duckdb_bench.sql`)
   on the same 100k-row workload and prints side-by-side timings
 
-**Other examples / tests**: `lib/utils.gkapl` (load with `⎕loadlib 'utils'`)
+**Other examples / tests**: `std/utils.gkapl` (loaded by default with the standard library)
 provides the J-style `assert` utility (`assert cond`, optional left message).
 `examples/serialization.gkapl` demonstrates and tests gk binary serialization
 round-trips with `⎕1` for scalars, arrays, nested values, strings, i64,
@@ -631,6 +635,17 @@ Classic APL session workspaces are saved/loaded with `)save` and `)load`
   classic APL `)LOAD` workspace replacement.  K-mode variables and optional
   `lib/` K files are separate; reload modules with `⎕loadlib` when the
   restored functions depend on them.
+
 - Workspaces are binary (`1:`); they are not JSON/text.  Saved state includes
   only APL globals (`V*` in `.k.gkapl`) plus workspace metadata; runtime
   helpers and K-mode variables are not saved.
+- **Loading paths**: `load.k` derives the root from its own path;
+  `std/` is loaded by default and `lib/` on demand.  Custom library names
+  search the current script directory, CWD, `lib/`, and `GKAPLPATH`
+  (colon-separated); paths containing `/` or ending `.k`/`.gkapl` are used
+  directly.  Script runs (`runfile`/`⎕runfile`, `bin/gkapl script`) push the
+  script's directory as the current script directory: relative `runfile`,
+  `)load`, and `)save` paths resolve against it first, then CWD; interactive
+  sessions use CWD.  `load.k` can be loaded repeatedly from another K
+  process; only the first load executes, preserving APL state, and
+  `gkapl.runfile[path]` / `⎕runfile 'path'` execute further scripts.

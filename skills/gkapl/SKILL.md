@@ -26,14 +26,24 @@ write tests for the language, or use APL's array notation for computation.
   `x`, and renamed-directory loading).  Companion gk skill: `skills/gk/SKILL.md`.  Optional lib tests: `./lib/run_tests`
   (58 cases; loads `'all'`).  Example tests: `./examples/exampletests` runs
   lib + example tests (SQL, gkapldb, local web server, HKEX).
-- **Core is the default; optional modules live in `lib/`.**  At startup only
-  the language core (`tab.k`, `lex.k`, `prim.k`, `ops.k`, `comp.k`, `run.k`)
-  is loaded.  Load optional modules explicitly with
-  `⎕loadlib 'sys'`, `'gkapldb'`, `'sql'`, `'dfns'` (includes display.gkapl), `'re'`,
-  `'utils'`, `'builtins'`, `'crypto'` or `'all'` (K mode:
-  `gkapl.loadlib["sys"]`).  Example scripts call `⎕loadlib` themselves.
-  Startup is ~15-20 ms with core only; `'all'` adds the lib load cost.
-  See `docs/GK.md` for gk runtime quirks.
+- **Standard library `std/` loads by default; optional modules live in `lib/`.**
+  `load.k` loads the kernel (`std/tab.k`, `lex.k`, `prim.k`, `ops.k`,
+  `comp.k`, `run.k`, `ws.k`), script engine (`std/script.k` with
+  `runfile`/`⎕runfile`) and standard utilities (`std/utils.gkapl`: `assert`).
+  Load optional modules explicitly with `⎕loadlib 'sys'`, `'gkapldb'`,
+  `'sql'`, `'dfns'` (includes display.gkapl), `'re'`, `'builtins'`,
+  `'crypto'`, `'lib'` (all optional modules) or `'all'` (same; std already
+  loaded); `std`/`utils` are no-ops.  K mode: `gkapl.loadlib["sys"]`.
+  Example scripts call `⎕loadlib` themselves.
+- **Embedding and paths**: `\l /path/to/gkapl/load.k` can be loaded at any
+  time from another K process (repeated loads are no-ops and preserve APL
+  state); run other scripts with `gkapl.runfile[path]` or
+  `⎕runfile 'path'`.  Loader roots and lib search paths derive from
+  `load.k`'s own path (independent of directory name/CWD); custom libs are
+  searched in current script dir, CWD, `lib/`, then `GKAPLPATH` (colon
+  separated); script/workspace relative paths resolve against the current
+  script directory first, then CWD.  Startup is ~15-20 ms; `'all'` adds the
+  lib load cost.  See `docs/GK.md` for gk runtime quirks.
 - Requires `gk`; locate via `../gk/gk`, `gk` on `PATH`, or `GK=/path/to/gk`.
 
 ## 2. Agent invocation contract
@@ -122,8 +132,8 @@ Important details for agents:
   `r←'a' ⎕ipc h 'select * from s'`; gk IPC serializes K values, so table
   dictionaries cross directly.  See `examples/ipcdb_server.gkapl`,
   `examples/ipcdb_client.gkapl` and `docs/SPEC.md` §9.1.
-- **Utilities (`lib/utils.gkapl`, load with `⎕loadlib 'utils'`):** J-style
-  `assert` (`assert cond`, `'msg' assert cond`, fails if any element is 0).
+- **Utilities (`std/utils.gkapl`, loaded by default):** J-style `assert`
+  (`assert cond`, `'msg' assert cond`, fails if any element is 0).
 - **Database core (`lib/gkapldb.k`, `lib/gkapldb.gkapl`, load with
   `⎕loadlib 'gkapldb'`):** tables are gk dictionaries of column vectors;
   code lives in namespace `.k.gkapldb` with `snake_case` APL wrappers
@@ -234,7 +244,7 @@ dfns/dops and trains; high-minus output `¯`).
    expected/actual are compared after collapsing whitespace runs and
    normalising `¯` to `-`.
 5. For missing functionality, check `docs/SPEC.md` first; if a primitive is
-   genuinely absent, it can be added in K under `prim.k`/`ops.k`, or a gk
+   genuinely absent, it can be added in K under `std/prim.k`/`std/ops.k`, or a gk
    expression can be evaluated via K mode / helper with `gkapl.runstr`.
 
 ## 5. Examples with expected output

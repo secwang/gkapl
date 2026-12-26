@@ -128,11 +128,16 @@ matters when writing K infrastructure (`lib/crypto.k`, `lib/gkapldb.k`,
   `q` as `qq`.  dfn-local assignments compile to gk lambda locals
   (`Vname:` inside the dfn lambda), so they are fresh per call and do not
   leak to APL globals.
-- Core `load.k` loads only the language core; optional modules in `lib/`
-  are loaded manually via `⎕loadlib 'name'` / `gkapl.loadlib`.  Namespace-
-  specific modules (`crypto` -> `.k.crypto`, `gkapldb` -> `.k.gkapldb`) use
-  namespace-local loaders, and lib K files use top-level `::` definitions so
-  loading from APL/loader function frames persists globally.  The loader
-  restores `\d .k.gkapl` after loading lib files.
-- `load.k`/lib files are found relative to `.z.filepath`; `GKPATH` and the
-  directory name are not required for gkapl itself.
+- `load.k` loads the standard library `std/` by default; optional modules
+  in `lib/` are loaded manually via `⎕loadlib 'name'` / `gkapl.loadlib`
+  (`'lib'`/`'all'` loads all optional modules).  Namespace-specific modules
+  (`crypto` -> `.k.crypto`, `gkapldb` -> `.k.gkapldb`) use namespace-local
+  loaders, and lib K files use top-level `::` definitions so loading from
+  APL/loader function frames persists globally.  The loader restores
+  `\d .k.gkapl` as needed.
+- The loader root is derived from `load.k`'s `.z.filepath`; `std/` and
+  `lib/` are relative to it, so `GKPATH` and the directory name are not
+  required.  Custom lib search uses current script dir, CWD, `lib/`, then
+  `GKAPLPATH`.  `load.k` is idempotent (repeat loads are no-ops preserving
+  state) and exposes `runfile`/`⎕runfile`; script-relative paths resolve
+  against the current script directory first, then CWD.

@@ -32,8 +32,9 @@ The goal is a pragmatic, **MIT-licensed** compatibility layer:
   gkapl has no dependency beyond gk and POSIX `/bin/sh`, is trivial to install
   on Unix-like systems, and aims to run cleanly on macOS, Linux and BSD
   systems such as FreeBSD and OpenBSD as well.
-- Classic APL interaction (tradfns, `)`-command zoo, `⎕`-family bloat,
-  line-edited REPL) is deliberately out of scope.
+- Classic APL interaction beyond workspace `)save`/`)load` (tradfns, the
+  full `)`-command zoo, `⎕`-family bloat, line-edited REPL) is deliberately
+  out of scope.
 
 ## About gk
 
@@ -73,7 +74,9 @@ CMH25 for a superb implementation.
 - A POSIX `/bin/sh` for the two launcher shims.  You can bypass them:
   `gk -q gkapl.k -- script.gkapl` from the project directory (the loader
   resolves its own directory, so it does not require the directory to be
-  named `gkapl` or a matching `GKPATH`).
+  named `gkapl` or a matching `GKPATH`).  To embed gkapl in another K
+  process, load `\l /path/to/gkapl/load.k` at any time (reloads are no-ops),
+  then run scripts with `gkapl.runfile[path]` / `⎕runfile 'path'`.
 
 There is no other runtime dependency; all APL logic is K.
 
@@ -114,27 +117,55 @@ cd /tmp && gkapl
 
 The launcher resolves symlinks, so a symlink anywhere on `PATH` works.
 
-## Core and optional `lib/` modules
+## Standard library (`std/`) and optional `lib/`
 
-By default gkapl loads **only the language core**: `tab.k`, `lex.k`, `prim.k`,
-`ops.k`, `comp.k` and `run.k` (plus the loader/REPL).  This keeps startup
-small (roughly 15-20 ms in a normal process).  Everything else lives in
-`lib/` and is loaded explicitly from APL or K:
+The directory layout separates the default **standard library** from optional
+libraries:
+
+- `std/` — loaded automatically by `load.k`: the APL kernel
+  (`tab.k`, `lex.k`, `prim.k`, `ops.k`, `comp.k`, `run.k`, `ws.k`), the
+  script engine (`script.k`, including `runfile`/`⎕runfile`), and the small
+  standard utility library (`utils.gkapl`, which provides `assert`).
+- `lib/` — **not loaded by default**: optional modules loaded explicitly:
+  `builtins`, `crypto`, `sys`, `re`, `dfns` (loads `display.gkapl` +
+  `dfns.gkapl`), `gkapldb`, `sql`, plus user libraries.
 
 ```apl
 ⎕loadlib 'sys'        ⍝ builtins + crypto + sys (file/shell/curl/JSON/CSV/timer/IPC/...)
-⎕loadlib 'gkapldb'    ⍝ gkapldb core + snake_case gdb_* wrappers + sys
-⎕loadlib 'sql'        ⍝ ⎕sql/⎕sqlsave/⎕sqlload/⎕sqlpart/⎕sqltabs (+ sys)
 ⎕loadlib 'dfns'       ⍝ dates/cal/cmpx + boxed display.gkapl (+ sys)
+⎕loadlib 'gkapldb'    ⍝ gkapldb core + snake_case gdb_* wrappers (+ sys)
+⎕loadlib 'sql'        ⍝ ⎕sql/⎕sqlsave/⎕sqlload/⎕sqlpart/⎕sqltabs (+ sys)
 ⎕loadlib 're'         ⍝ regex ⎕re / ⎕regex
-⎕loadlib 'utils'      ⍝ J-style `assert`
-⎕loadlib 'all'        ⍝ all of the above
+⎕loadlib 'lib'        ⍝ all optional lib modules
+⎕loadlib 'all'        ⍝ same as 'lib' (std is already loaded)
 ```
 
-`builtins` (gk builtins as `⎕<name>`) and `crypto` can also be loaded
-individually; `sys` already pulls `builtins` + `crypto`.  In K mode the same
-loader is `gkapl.loadlib["sys"]` (or `.k.gkapl.loadlib`).  Example scripts
-that use optional modules call `⎕loadlib` themselves at the top.
+`builtins` and `crypto` can also be loaded individually; `sys` pulls
+`builtins` + `crypto`.  `std` and `utils` are already loaded and are no-ops.
+In K mode the same loader is `gkapl.loadlib["sys"]` (or `.k.gkapl.loadlib`).
+Example scripts call `⎕loadlib` themselves when they use optional modules.
+
+### Loading paths and embedding
+
+- The loader derives its root directory from `load.k`'s own path
+  (`.z.filepath`); `std/` and `lib/` are resolved relative to that root, so
+  the project directory can have any name and the current directory does not
+  matter.
+- `load.k` is safe to load repeatedly (`\l /path/to/gkapl/load.k` or
+  `. "\\l ..."`): after the first load subsequent loads are no-ops and
+  preserve APL state, allowing a K script or another gkapl script to load
+  gkapl at any time and run additional `.gkapl` scripts via
+  `gkapl.runfile[path]` (K) or `⎕runfile 'path'` (APL).
+- Script paths in `runfile` and workspace `)load`/`)save` resolve as:
+  absolute path as-is; otherwise relative to the current script directory
+  first (when inside a script), then the working directory.  For saving
+  with a relative path, the current script directory is used when inside a
+  script, otherwise the working directory.
+- Custom libraries load with `⎕loadlib 'name'` / `gkapl.loadlib["name"]`
+  (`.k` or `.gkapl` files) by searching: the current script directory,
+  working directory, `lib/`, then colon-separated directories from
+  `GKAPLPATH`.  A path containing `/` or ending in `.k`/`.gkapl` is used
+  directly.
 
 ## Usage and REPL behaviour
 
@@ -302,12 +333,14 @@ gkapl.k            pure-K loader / REPL:
                    - script mode reads the file named after `--` with 0:
 bin/gkapl          17-line /bin/sh shim: resolve symlinks, locate gk, set
                    GKPATH, set quiet flag for piped stdin, exec gk gkapl.k
-load.k             core entry: loads only the language core below; provides
-                   `⎕loadlib` / `gkapl.loadlib` for optional lib modules
-tab.k              glyph -> token table (includes GNU APL aliases)
-lex.k              UTF-8 APL lexer: numbers (¯, .4, E, J-detection),
+load.k             entry/loader: resolves std/ and lib/, loads std/ by default,
+                   is idempotent, provides `⎕loadlib` / `gkapl.loadlib`,
+                   path search and embedding helpers
+std/               standard library (always loaded by default):
+  tab.k            glyph -> token table (includes GNU APL aliases)
+  lex.k            UTF-8 APL lexer: numbers (¯, .4, E, J-detection),
                    strings, names, quad names, glyphs, comments, newlines
-comp.k             parser + compiler: APL tokens -> gk source
+  comp.k           parser + compiler: APL tokens -> gk source
                    - right-to-left evaluation, long left scope, strands
                    - runtime name resolution (dfn bodies recompile lazily
                      against current globals; unified scope stack)
@@ -320,12 +353,14 @@ comp.k             parser + compiler: APL tokens -> gk source
                    - operators: ¨ / ⌿ \ ⍀ . ∘. ⍤ ⍣ ∘ ⍨ ⌸ ⌺ ⍠, user-defined
                      operators, axis brackets
                    - checked arithmetic/comparison shape conformance
-prim.k             runtime: function objects, array helpers, primitive pairs
-ops.k              operators, rank, axis wrappers, indexing, inner/outer,
+  prim.k           runtime: function objects, array helpers, primitive pairs
+  ops.k            operators, rank, axis wrappers, indexing, inner/outer,
                    trains, dfn-operator runtime, fast reduce/scan/each paths
-run.k              run chunks: split on ⋄/newline, compile, evaluate, format
-ws.k               classic workspace )save / )load (gk binary 1: .gkws files)
-lib/               optional modules (manual ⎕loadlib):
+  run.k            run chunks: split on ⋄/newline, compile, evaluate, format
+  ws.k             classic workspace )save / )load (gk binary 1: .gkws files)
+  script.k         script chunking + runfile/⎕runfile
+  utils.gkapl      standard APL utilities: assert from J stdlib
+lib/               optional modules (manual ⎕loadlib, not loaded by default):
   builtins.k       gk reserved builtins exposed as ⎕<name>
   crypto.k         pure-K Keccak-256 + secp256k1 + Hyperliquid signer
                    (its own .k.crypto namespace)
@@ -336,7 +371,6 @@ lib/               optional modules (manual ⎕loadlib):
   gkapldb.k        pure-K database core in namespace .k.gkapldb
   gkapldb.gkapl    APL-facing gkapldb layer (snake_case gdb_*)
   gkapldb_glue.k   direct gk bindings for hot gkapldb APL wrappers
-  utils.gkapl      APL utilities: assert from J stdlib
   dfns.gkapl       classic Dyalog dfns: birthday, days, date, easter,
                    timestamp, cal, compidn, cmpx, display/displays/displayr
   sql.k            SQL infrastructure: ⎕sql/⎕sqlsave/⎕sqlload/⎕sqlpart/⎕sqltabs

@@ -77,9 +77,9 @@ printf '\n\n\n' > "$TMP/eof.in"
 # the loader must work when the project directory is renamed
 mkdir "$TMP/renamed"
 mkdir "$TMP/renamed/bin"
-for f in gkapl.k load.k tab.k lex.k prim.k ops.k comp.k run.k ws.k; do
-  cp "$ROOT/$f" "$TMP/renamed/$f"
-done
+mkdir "$TMP/renamed/std"
+cp "$ROOT/gkapl.k" "$ROOT/load.k" "$TMP/renamed/"
+for f in "$ROOT/std"/*; do cp "$f" "$TMP/renamed/std/"; done
 cp "$ROOT/bin/gkapl" "$TMP/renamed/bin/gkapl"
 printf '1+2\n' > "$TMP/simple.gkapl"
 OUT=$(GK="$GK" "$TMP/renamed/bin/gkapl" "$TMP/simple.gkapl" 2>&1)
@@ -93,6 +93,24 @@ printf "z←⎕loadlib 'sys'\n⎕md5 'abc'\n" > "$TMP/libmod.gkapl"
 OUT=$(GK="$GK" "$TMP/renamed/bin/gkapl" "$TMP/libmod.gkapl" 2>&1)
 if [ "$OUT" != "900150983cd24fb0d6963f7d28e17f72" ]; then
   echo "FAIL renamed lib load: got [$OUT]" >&2
+  exit 1
+fi
+
+# all optional libs load together; std/utils are already-loaded no-ops
+printf "z←⎕loadlib 'std'\nz←⎕loadlib 'utils'\nz←⎕loadlib 'all'\n⎕md5 'abc'\n" > "$TMP/allmod.gkapl"
+OUT=$("$ROOT/bin/gkapl" "$TMP/allmod.gkapl" 2>&1)
+if [ "$OUT" != "900150983cd24fb0d6963f7d28e17f72" ]; then
+  echo "FAIL loadlib all: got [$OUT]" >&2
+  exit 1
+fi
+
+# custom user library search via GKAPLPATH
+mkdir "$TMP/extlib"
+printf "hello←{'from GKAPLPATH'}\n" > "$TMP/extlib/mylib.gkapl"
+printf "z←⎕loadlib 'mylib'\nhello 0\n" > "$TMP/use_ext.gkapl"
+OUT=$(GKAPLPATH="$TMP/extlib" "$ROOT/bin/gkapl" "$TMP/use_ext.gkapl" 2>&1)
+if [ "$OUT" != "from GKAPLPATH" ]; then
+  echo "FAIL GKAPLPATH lib load: got [$OUT]" >&2
   exit 1
 fi
 
@@ -127,4 +145,23 @@ if ! grep -qx '7' "$TMP/wsint2.out"; then
   exit 1
 fi
 
-echo "PASS shell checks (redirect, K mode x, workspace save/load, renamed loader, error location)"
+# loader can be loaded at any time from K, run other scripts, and reload safely
+mkdir "$TMP/subtree"
+printf "'from runfile'\n" > "$TMP/subtree/other.gkapl"
+printf "z←⎕runfile 'other.gkapl'\n" > "$TMP/subtree/main.gkapl"
+printf '\\l %s/load.k\ngkapl.runfile["%s/subtree/main.gkapl"]\no1:gkapl.runstr["y←41\\n"]\n\\l %s/load.k\no2:gkapl.runstr["y+1\\n"]\no2\nk1:gkapl.loadlib["sys"]\nk2:gkapl.runstr["⎕md5 '\''abc'\''\\n"]\nk2\n' "$ROOT" "$TMP" "$ROOT" > "$TMP/embed.k"
+OUT=$("$GK" -q "$TMP/embed.k" 2>&1)
+if ! printf '%s\n' "$OUT" | grep -q 'from runfile'; then
+  echo "FAIL embedded runfile: $OUT" >&2
+  exit 1
+fi
+if ! printf '%s\n' "$OUT" | grep -q '42'; then
+  echo "FAIL embedded reload state: $OUT" >&2
+  exit 1
+fi
+if ! printf '%s\n' "$OUT" | grep -q '900150983cd24fb0d6963f7d28e17f72'; then
+  echo "FAIL embedded K loadlib/runstr: $OUT" >&2
+  exit 1
+fi
+
+echo "PASS shell checks (redirect, K mode x, workspace save/load, embedding, renamed loader, error location)"

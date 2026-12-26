@@ -71,6 +71,7 @@ the same gk process (including the gkapl helper runtime).
 |---|---|---|
 | `GK` | `bin/gkapl` shim | explicit path to the `gk` binary (otherwise `../gk/gk`, then `gk` on `PATH`) |
 | `GKPATH` | gk, `bin/gkapl`, `t/run_tests` | colon-separated load path for gk `\l` packages; optional for gkapl itself (its loader resolves its own directory, so the project directory can have any name) |
+| `GKAPLPATH` | `load.k` | colon-separated extra directories searched by `⎕loadlib` / `gkapl.loadlib` after current script dir, CWD and `lib/` |
 | `GKAPL_QUIET` | `gkapl.k` | if set, suppresses the REPL prompts (the `bin/gkapl` shim sets it automatically when piped stdin is not a terminal) |
 | `PATH` | shell | where `gkapl` / `gk` are found; install with `ln -sf .../bin/gkapl ~/bin/gkapl` |
 
@@ -95,12 +96,15 @@ gk -q gkapl.k -- script.gkapl  # script
 - `gkapl.k` dynamically loads `load.k` from its own directory; the directory
   name does not have to be `gkapl`.  The package form `\l gkapl/load.k`
   still works when the parent directory is on `GKPATH`.
-- **Default startup loads only the language core** (`tab.k`, `lex.k`,
-  `prim.k`, `ops.k`, `comp.k`, `run.k`) into the `.k.gkapl` namespace.
-  Optional modules live in `lib/` and are loaded explicitly:
-  `⎕loadlib 'sys'` (or `'gkapldb'`, `'sql'`, `'dfns'`, `'re'`,
-  `'utils'`, `'builtins'`, `'crypto'`, `'all'`); K mode:
-  `gkapl.loadlib["sys"]`.  This keeps core startup at roughly 15-20 ms.
+- **Standard library `std/` loads by default** (`tab.k`, `lex.k`, `prim.k`,
+  `ops.k`, `comp.k`, `run.k`, `ws.k`, `script.k`, `utils.gkapl`) into the
+  `.k.gkapl` namespace.  Optional modules live in `lib/` and load
+  explicitly: `⎕loadlib 'sys'` (or `'gkapldb'`, `'sql'`, `'dfns'`, `'re'`,
+  `'builtins'`, `'crypto'`, `'lib'`/`'all'`); `std`/`utils` are already
+  loaded no-ops; K mode: `gkapl.loadlib["sys"]`.  Custom libs search current
+  script dir, CWD, `lib/`, then colon-separated `GKAPLPATH`.  `load.k` is
+  idempotent and can be loaded at any time from a K process; run other
+  scripts with `gkapl.runfile` / `⎕runfile`.  Startup is ~15-20 ms.
 - Root namespace is `.k`; the APL layer lives in `.k.gkapl`; optional
   crypto lives in `.k.crypto` and gkapldb in `.k.gkapldb` after loading
   their lib modules:
@@ -171,7 +175,7 @@ gk [-q] [-i PORT] [-f PORT] [script] [-- args...]
   compile to i64 integers and f64 reals.  i32/i64 arithmetic wraps.
 - `$x` gives a printable string for a scalar (vectors give a list of
   per-item strings); `5:x` is gk's printable form and uses `\p` precision.
-  gkapl's formatter (`fmtval` in `run.k`) uses `$'`/`$` and converts `-` to
+  gkapl's formatter (`fmtval` in `std/run.k`) uses `$'`/`$` and converts `-` to
   APL high minus `¯` and `¯0` to `0`.
 - `jk`/`kj` convert to/from JSON (K only; indentation set with `\j n`).
 - `\p` precision changes are process-wide in gk.
