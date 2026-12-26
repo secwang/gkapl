@@ -42,7 +42,7 @@ cyc:{[n;v] $[n=0; 0#0j; n#v]}
 fillof:{[x] t:4:x; $[(t=-3);" "; (t=-4);`; ((t=-2)|(t=2));0.0; ((t=-8)|(t=8));0j; 0]}
 bildeep:{[s;v] $[1=#s; cyc[s@0;v]; bd2[s;v]]}
 bd2:{[s;v] h:s@0; tail:1_s; w:*/tail; sub:kv(h#0); i:0; while[i<h; sub[i]:bildeep[tail;v@(i*w)+!w]; i+:1]; sub}
-rs:{[sh;x] s:normsh sh; n:*/s; r:0#0j; if[n>0; v:fl x; if[(#v)=0; v:,fillof x]; w:cyc[n;v]; if[1=#s; r:w]; if[1<#s; r:bildeep[s;w]]]; r}
+rs:{[sh;x] s:normsh sh; n:*/s; r:0#0j; if[n>0; v:fl x; if[(#v)=0; v:,fillof x]; w:$[((#v)=n); v; cyc[n;v]]; if[1=#s; r:w]; if[1<#s; if[((4:x)<0)|((4:x)>0); r:s#w]; if[((4:x)=0); r:bildeep[s;w]]]]; r}
 
 / ---- atom operations ----
 sgn:{[x] $[x>0;1; $[x<0;-1;0]]}
@@ -71,10 +71,10 @@ drop2m:{[a;x] aw:$[isat a; ,a; a]; $[((#aw)=1); drop1[aw@0;x]; $[((#aw)=2); dr2m
 
 / ---- reverse / rotate ----
 rotlast2:{[a;x] $[(isat a)&((#^x)=1); rot1[x;a]; $[(isat a); ({rotlast2[a;x]})' x; nyi2[a;x]]]}
-revaxm:{[ax;x] r:rnk x; out:x; if[r<2; out:revlast[x]]; if[~(r<2); ai:ax-sIO; if[ai=(r-1); out:revlast[x]]; if[~(ai=(r-1)); p:axperm[r;ai]; y:trperm[x;p]; y:revlast[y]; out:trperm[y;invperm[p]]]]; out}
-rotaxd:{[ax;a;x] r:rnk x; out:nul; if[r<2; out:rotlast2[a;x]]; if[~(r<2); ai:ax-sIO; if[ai=(r-1); out:rotlast2[a;x]]; if[~(ai=(r-1)); p:axperm[r;ai]; y:trperm[x;p]; y:rotlast2[a;y]; out:trperm[y;invperm[p]]]]; out}
-trans:{[x] r:rnk x; $[(r<2); x; trperm[x;(r-1)-!r]]}
-trans2:{[a;x] pv:$[isat a; ,a; a]; p:pv-sIO; $[((#p)=(rnk x)); trperm[x;p]; '"LENGTH ERROR"]}
+revaxm:{[ax;x] r:rnk x; ai:ax-sIO; out:x; if[r<2; out:revlast[x]]; if[r=2; out:$[(ai=0); revfirst[x]; revlast[x]]]; if[r>2; if[ai=(r-1); out:revlast[x]]; if[~(ai=(r-1)); p:axperm[r;ai]; y:trperm[x;p]; out:trperm[revlast[y];invperm[p]]]]; out}
+rotaxd:{[ax;a;x] r:rnk x; ai:ax-sIO; out:nul; if[r<2; out:rotlast2[a;x]]; if[r=2; out:$[(ai=0); rotfirst2[a;x]; rotlast2[a;x]]]; if[r>2; if[ai=(r-1); out:rotlast2[a;x]]; if[~(ai=(r-1)); p:axperm[r;ai]; y:trperm[x;p]; out:trperm[rotlast2[a;y];invperm[p]]]]; out}
+trans:{[x] r:rnk x; out:x; if[r=2; out:+x]; if[r>2; out:trperm[x;(r-1)-!r]]; out}
+trans2:{[a;x] pv:$[isat a; ,a; a]; p:pv-sIO; r:rnk x; out:nul; if[((#p)=r); out:$[((r=2)&(p~1 0)); +x; $[((p~!r)); x; trperm[x;p]]]]; if[~((#p)=r); '"LENGTH ERROR"']; out}
 revfirst:{[x] $[isat x; x; |x]}
 
 

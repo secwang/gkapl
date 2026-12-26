@@ -6,28 +6,32 @@ prv:{[l] r:@[{vk x};l;:]; $[((r@0)=0); r@1; l]}
 / ---- reduce ----
 fdr:{[f;x;n;i] $[(i=(n-1)); x@i; ap2[f;x@i;fdr[f;x;n;i+1]]]}
 redid:{[f] $[(f~fplus); 0j; (f~ftimes); 1j; (f~fand); 1j; (f~for); 0j; (f~fcomma); emp; '"DOMAIN ERROR"]}
-red1:{[f;x] $[isat x; x; redgo[f;x]]}
+redfast:{[f;x] $[(f~fplus); +/x; $[(f~ftimes); */x; $[(f~ffloor); &/x; $[(f~fceil); |/x; $[(f~fand); lcm/x; $[(f~for); gcd/x; nul]]]]]]}
+rgo:{[f;x;n] i:n-2; acc:x@(n-1); while[~(i<0); acc:ap2[f;x@i;acc]; i-:1]; acc}
+redgen:{[f;x] n:axn x; $[(n=0); redid f; rgo[f;x;n]]}
+red1:{[f;x] out:nul; if[isat x; out:x]; if[~isat x; if[(axn x)=0; out:redid f]; if[(axn x)>0; rf:redfast[f;x]; if[nul~rf; out:redgen[f;x]]; if[~(nul~rf); out:rf]]]; out}
 redgo:{[f;x] n:axn x; $[n=0; redid f; fdr[f;x;n;0]]}
 redlast:{[f;x] $[((#^x)<2); red1[f;x]; (redlast[f;])' x]}
 redfirst:{[f;x] red1[f;x]}
 
-axred:{[f;a;x] r:rnk x; ai:a-sIO; out:nul; if[ai=(r-1); out:redlast[f;x]]; if[~(ai=(r-1)); if[r<2; out:redlast[f;x]]; if[~(r<2); y:trperm[x;axperm[r;ai]]; out:redlast[f;y]]]; out}
-axscan:{[f;a;x] r:rnk x; ai:a-sIO; out:nul; if[ai=(r-1); out:scanlast[f;x]]; if[~(ai=(r-1)); if[r<2; out:scanlast[f;x]]; if[~(r<2); p:axperm[r;ai]; y:trperm[x;p]; y:scanlast[f;y]; out:trperm[y;invperm[p]]]]; out}
+axred:{[f;a;x] r:rnk x; ai:a-sIO; out:nul; if[r<2; out:redlast[f;x]]; if[r=2; out:$[(ai=0); redfirst[f;x]; redlast[f;x]]]; if[r>2; if[ai=(r-1); out:redlast[f;x]]; if[~(ai=(r-1)); y:trperm[x;axperm[r;ai]]; out:redlast[f;y]]]; out}
+axscan:{[f;a;x] r:rnk x; ai:a-sIO; out:nul; if[r<2; out:scanlast[f;x]]; if[r=2; out:$[(ai=0); scanfirst[f;x]; scanlast[f;x]]]; if[r>2; if[ai=(r-1); out:scanlast[f;x]]; if[~(ai=(r-1)); p:axperm[r;ai]; out:trperm[scanlast[f;trperm[x;p]];invperm[p]]]]; out}
 opred:{[f] mf:{[x] redlast[f;x]}; df:{[x;y] nyi2[x;y]}; am:{[ax;x] axred[f;ax;x]}; ad:{[ax;x;y] nyi2[x;y]}; (mf;df;am;ad)}
 opred1:{[f] mf:{[x] redfirst[f;x]}; df:{[x;y] nyi2[x;y]}; am:{[ax;x] axred[f;ax;x]}; ad:{[ax;x;y] nyi2[x;y]}; (mf;df;am;ad)}
 
 / ---- scan ----
-scanv:{[f;x] n:#x; $[n=0; x; scanvb[f;x;n]]}
+scanf:{[f;x] $[(f~fplus); +\x; $[(f~ftimes); *\x; $[(f~ffloor); &\x; $[(f~fceil); |\x; nul]]]]}
+scanv:{[f;x] n:#x; out:nul; if[n=0; out:x]; if[n>0; sf:scanf[f;x]; if[nul~sf; out:scanvb[f;x;n]]; if[~(nul~sf); out:sf]]; out}
 scanvb:{[f;x;n] l:kv(n#0); i:0; while[i<n; l[i]:red1[f;(i+1)#x]; i+:1]; prv l}
-scanlast:{[f;x] $[((#^x)<2); scanv[f;x]; (scanlast[f;])' x]}
-scanfirst:{[f;x] n:axn x; $[n=0; x; scanfb[f;x;n]]}
+scanlast:{[f;x] $[isat x; x; $[((#^x)<2); scanv[f;x]; (scanlast[f;]) ' x]]}
+scanfirst:{[f;x] out:nul; if[isat x; out:x]; if[~isat x; sf:scanf[f;x]; if[~(nul~sf); out:sf]; if[nul~sf; n:axn x; if[n=0; out:x]; if[n>0; out:scanfb[f;x;n]]]]; out}
 scanfb:{[f;x;n] l:kv(n#0); i:0; while[i<n; l[i]:redfirst[f;(i+1)#x]; i+:1]; prv l}
 
 opscan:{[f] mf:{[x] scanlast[f;x]}; df:{[x;y] nyi2[x;y]}; am:{[ax;x] axscan[f;ax;x]}; ad:{[ax;x;y] nyi2[x;y]}; (mf;df;am;ad)}
 opscan1:{[f] mf:{[x] scanfirst[f;x]}; df:{[x;y] nyi2[x;y]}; am:{[ax;x] axscan[f;ax;x]}; ad:{[ax;x;y] nyi2[x;y]}; (mf;df;am;ad)}
 
 / ---- each ----
-opeach:{[f] mf:{[x] r:nul; if[isat x; r:ap1[f;x]]; if[~isat x; g1:{[z] ap1[f;z]}; r:g1' x]; r}; df:{[x;y] g2:{[a;b] ap2[f;a;b]}; x g2' y}; (mf;df)}
+opeach:{[f] mf:nul; df:nul; if[f~fplus; mf:{[x] x}; df:{[x;y] x+y}]; if[f~fminus; mf:{[x] -x}; df:{[x;y] x-y}]; if[f~fdivide; mf:{[x] %x}; df:{[x;y] x%y}]; if[f~fabs; mf:{[x] abs x}]; if[f~ffloor; mf:{[x] floor x}; df:{[x;y] x&y}]; if[f~fceil; mf:{[x] ceil x}; df:{[x;y] x|y}]; if[f~ftimes; df:{[x;y] x*y}]; if[f~flt; df:{[x;y] x<y}]; if[f~fgt; df:{[x;y] x>y}]; if[f~feq; df:{[x;y] x=y}]; if[nul~mf; mf:{[x] fv:f@0; $[isat x; fv[x]; fv' x]}]; if[nul~df; df:{[x;y] fv:f@1; x fv' y}]; (mf;df)}
 
 / ---- commute ----
 opcomm:{[f] mf:{[x] ap2[f;x;x]}; df:{[x;y] ap2[f;y;x]}; (mf;df)}
@@ -60,7 +64,7 @@ matvec:{[f;g;x;y] m:(^x)@0; l:kv(m#0); i:0; while[i<m; l[i]:dot1[f;g;x@i;y]; i+:
 colv:{[y;j] prv ({x@j})' y}
 vecmat:{[f;g;x;y] n:(^y)@1; l:kv(n#0); j:0; while[j<n; l[j]:dot1[f;g;x;colv[y;j]]; j+:1]; prv l}
 matmat:{[f;g;x;y] m:(^x)@0; l:kv(m#0); i:0; while[i<m; l[i]:vecmat[f;g;x@i;y]; i+:1]; l}
-inner2:{[f;g;x;y] rx:rnk x; ry:rnk y; $[(rx=0)&(ry=0); ap2[g;x;y]; $[(rx=1)&(ry=1); dot1[f;g;x;y]; (rx=2)&(ry=1); matvec[f;g;x;y]; (rx=1)&(ry=2); vecmat[f;g;x;y]; (rx=2)&(ry=2); matmat[f;g;x;y]; nyi2[x;y]]]}
+inner2:{[f;g;x;y] rx:rnk x; ry:rnk y; out:nul; fast:(f~fplus)&(g~ftimes); if[(rx=0)&(ry=0); out:ap2[g;x;y]]; if[(rx=1)&(ry=1); if[fast; out:+/x*y]; if[~fast; out:dot1[f;g;x;y]]]; if[(rx=2)&(ry=1); if[fast; out:x mul y]; if[~fast; out:matvec[f;g;x;y]]]; if[(rx=1)&(ry=2); if[fast; out:(+y) mul x]; if[~fast; out:vecmat[f;g;x;y]]]; if[(rx=2)&(ry=2); if[fast; out:x mul y]; if[~fast; out:matmat[f;g;x;y]]]; if[nul~out; out:nyi2[x;y]]; out}
 opinner:{[f;g] mf:{[x] inner2[f;g;x;x]}; df:{[x;y] inner2[f;g;x;y]}; (mf;df)}
 
 / ---- outer product: operand f -> dyadic pair ----

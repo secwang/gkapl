@@ -6,10 +6,10 @@ lr:{[s] lex s}
 emsg:{[e] $[(e~"type");"DOMAIN ERROR"; $[(e~"length");"LENGTH ERROR"; $[(e~"rank");"RANK ERROR"; $[(e~"domain");"DOMAIN ERROR"; $[(e~"value");"VALUE ERROR"; $[(e~"parse");"SYNTAX ERROR"; $[(e~"index");"INDEX ERROR"; $[(e~"valence");"VALENCE ERROR"; $[(e~"reserved");"SYNTAX ERROR"; $[(e~"int");"DOMAIN ERROR"; $[(e~"stack");"LIMIT ERROR"; $[(e~"wsfull");"WS FULL"; e]]]]]]]]]]]]}
 fmtsc:{[x] r:nul; if[((4:x)=3); r:,x]; if[~((4:x)=3); if[x=0; r:"0"]; if[~(x=0); s:$x; r:s; if[(#s)>0; if[(ic s@0)=45; r:"¯",1_s]]]]; r}
 fmtatom:{[x] fmtsc x}
-fmtvec:{[x] $[((#x)=0); ""; joins[" ";({[v] fmtsc v})' x]]}
-fmtrow:{[r] $[((4:r)=-3); r; $[((#^r)=0); fmtsc r; joins[" ";({[v] fmtsc v})' r]]]}
+fmtvec:{[x] r:""; if[((#x)>0); t:,/({[s] s," "})'$'x; t:(-1)_t; t:ssr[t;" -";" ¯"]; if[((#t)>0)&((ic t@0)=45); t:"¯",1_t]; u:" ",t," "; u:ssr[u;"¯0 ";"0 "]; r:1_(-1)_u]; r}
+fmtrow:{[r] $[((4:r)=-3); r; $[((#^r)=0); fmtsc r; fmtvec r]]}
 fmtr:{[x] joins["\n"; fmtrow' x]}
-fmtall:{[x] sh:^x; r:#sh; w:sh@(r-1); f:fl x; n:#f; nr:n div w; l:kv(nr#0); i:0; while[i<nr; l[i]:joins[" ";({[v] fmtsc v})' f@((i*w)+!w)]; i+:1]; joins["\n"; l]}
+fmtall:{[x] sh:^x; r:#sh; w:sh@(r-1); f:fl x; n:#f; nr:n div w; l:kv(nr#0); i:0; while[i<nr; l[i]:fmtvec[f@((i*w)+!w)]; i+:1]; joins["\n"; l]}
 fmtval:{[x] t:4:x; $[(t=6); ""; (t=7); 5:x; (t=3); ,x; (t=-3); x; (t=-4); 5:x; (((4:x)<0)|(t=1)|(t=2)|(t=8)|(t=9)); $[((#^x)=0); fmtatom x; fmtvec x]; (((4:x)=0)&((#^x)=2)); fmtr x; fmtall x]}
 run:{[s] send runstr s}
 runstr:{[s] lr0:@[lr;s;:]; $[((lr0@0)=1); (emsg lr0@1),"\n"; runs[lr0@1]]}

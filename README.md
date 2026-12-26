@@ -29,7 +29,8 @@ The goal is a pragmatic compatibility layer:
 - A POSIX shell for the `bin/gkapl` / `t/run_tests` launchers.  You can
   bypass them: `cd gkapl && GKPATH=.. gk -q gkapl.k -- script.apl`.
 
-Full language reference: [`docs/SPEC.md`](docs/SPEC.md).
+Full language reference: [`docs/SPEC.md`](docs/SPEC.md).  Performance notes:
+[`docs/PERF.md`](docs/PERF.md).
 
 ## Usage
 
@@ -95,7 +96,7 @@ ops.k              operators, rank, axis wrappers, indexing, inner/outer,
 run.k              run chunks: split on ⋄/newline, compile, evaluate, format
 t/run_tests        sh shim: set GKPATH and run t/run_tests.k
 t/run_tests.k      K test runner (whitespace-insensitive comparison)
-t/cases.k          core compatibility cases (133)
+t/cases.k          core compatibility cases (136)
 t/cases_tacit.k    dfn + dop + tacit/train cases (40)
 ```
 
@@ -141,7 +142,7 @@ and evaluates it in gk's `gkapl` namespace via dot-eval.  This gives:
 
 ## Status / known limitations
 
-Implemented and covered by the K test suite (173 cases):
+Implemented and covered by the K test suite (176 cases):
 
 - core arithmetic, comparisons, match/tally/depth, residue/log/power/circle,
   factorial/binomial, lcm/gcd, nand/nor, nub sieve (`≠`);
@@ -179,10 +180,10 @@ Not implemented (some return `NYI` or `DOMAIN ERROR`):
 
 ```sh
 ./t/run_tests        # pure sh + K: sets GKPATH and runs gk -q t/run_tests.k
-# => passed 173/173
+# => passed 176/176
 ```
 
-- `t/cases.k` (133): core primitives, operators, axis, indexing, system
+- `t/cases.k` (136): core primitives, operators, axis, indexing, system
   variables, plus a handful of cherry-picked GNU APL `src/testcases` blocks
   (`tc:...`).  GNU APL testcases that rely on nested-array boxes, complex
   numbers, system functions or tradfns are deliberately not imported.
