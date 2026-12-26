@@ -185,3 +185,14 @@ wjinit::{[qs;n1;ops;cs] oc:kv 0#0; j:0; while[j<#ops; ty:ops@j; col:encnm[cs@j];
 wjrun::{[t;qs;oc;nms;ops;cs;tc;w0;w1;hs;sc] n1:nrows[t]; if[hs=0; :wjgrp[t;qs;oc;nms;ops;cs;tc;w0;w1;!n1;!nrows[qs]]]; grq:=qs[sc]; uvq:?qs[sc]; grt:=t[sc]; uvt:?t[sc]; g:0; while[g<#grt; idx1:grt@g; h:uvq?(uvt@g); if[h<#grq; idx2:grq@h; oc:wjgrp[t;qs;oc;nms;ops;cs;tc;w0;w1;idx1;idx2]]; g+:1]; oc}
 wjout::{[t;qs;oc;nms;ops;cs] out:.(); ks:ckeys[t]; i:0; while[i<#ks; out:putraw[out;ks@i;t[ks@i]]; i+:1]; okn:0#`a; j:0; while[j<#nms; nm:uniqnm[encnm[nms@j];ckeys[out]]; okn:okn,,nm; out:putraw[out;nm;oc@j]; j+:1]; if[hasty[t]; scd:.(); i:0; while[i<#ks; ck:ks@i; scd:putraw[scd;ck;tycol[t;ck]]; i+:1]; j:0; while[j<#nms; ck:okn@j; ty:$[(ops@j)~`count; `i; $[(ops@j)~`avg; `f; tyof[qs;encnm[cs@j]]]]; if[(ty~`); ty:ctype[out[ck]]]; scd:putraw[scd;ck;ty]; j+:1]; out:withsch[out;scd]]; out}
 wj::{[w;t;q;tc0;sc0;aggs] tc:encnm[tc0]; hs:$[((4:sc0)=6);0;1]; sc:$[hs;encnm[sc0]; `]; wa:wjnorm[aggs]; nms:wa@0; ops:wa@1; cs:wa@2; n1:nrows[t]; qs:$[hs; xasc[q;(sc;tc)]; xasc[q;,tc]]; oc:wjinit[qs;n1;ops;cs]; w0:w@0; w1:w@1; oc:wjrun[t;qs;oc;nms;ops;cs;tc;w0;w1;hs;sc]; wjout[t;qs;oc;nms;ops;cs]}
+
+/ ---- direct gk bindings for hot gkapldb APL wrappers ----
+.k.gkapl.Vgdbq5fget::({[x] .k.gkapldb.get[x]}; {[x;y] .k.gkapldb.opdo["get";(x;y)]})
+.k.gkapl.Vgdbq5fset::({[x] .k.gkapldb.opdo["set";x]}; {[x;y] .k.gkapldb.set[x;y]})
+.k.gkapl.Vgdbq5fins::({[x] .k.gkapldb.opdo["ins";x]}; {[t;r] .k.gkapldb.ins[t;r]})
+.k.gkapl.Vgdbq5fsel::({[x] .k.gkapldb.opdo["sel";x]}; {[t;s] .k.gkapldb.sel[t;s@0;s@1;s@2]})
+.k.gkapl.Vgdbq5fxasc::({[x] .k.gkapldb.opdo["xasc";x]}; {[t;c] .k.gkapldb.xasc[t;c]})
+.k.gkapl.Vgdbq5fxdesc::({[x] .k.gkapldb.opdo["xdesc";x]}; {[t;c] .k.gkapldb.xdesc[t;c]})
+.k.gkapl.Vgdbq5fupd::({[x] .k.gkapldb.opdo["upd";x]}; {[t;s] .k.gkapldb.upd[t;s@0;s@1]})
+.k.gkapl.Vgdbq5fdlt::({[x] .k.gkapldb.opdo["dlt";x]}; {[t;m] .k.gkapldb.dlt[t;m]})
+.k.gkapl.Vgdbq5frow0::({[t] .k.gkapldb.firstrow[t]}; {[x;y] '"VALENCE ERROR"})

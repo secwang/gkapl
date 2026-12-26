@@ -25,7 +25,7 @@ gk directly, or is host-side tooling:
 | Bootstrap / REPL / loader | `gkapl.k`, `load.k` |
 | Default-loaded APL runtime kernel | `std/tab.k`, `std/lex.k`, `std/prim.k`, `std/gk.k`, `std/ops.k`, `std/comp.k`, `std/run.k`, `std/ws.k`, `std/script.k` |
 | Core gk bridge (`⎕0`–`⎕6`, `⎕8`, `⎕gk`, `cvec`, `shq`, `jl`) | `std/gk.k` |
-| Optional K backends | `lib/builtins.k`, `lib/crypto.k`, `lib/sys.k`, `lib/re.k`, `lib/gkapldb.k`, `lib/gkapldb_glue.k`, `lib/sql.k` |
+| Optional K backends | `lib/builtins.k`, `lib/crypto.k`, `lib/sys.k`, `lib/re.k`, `lib/gkapldb.k`, `lib/sql.k` |
 | K benchmarks / K queries | `examples/k/*_bench.k`, `examples/k/gkapldb_queries.k` |
 | Host test runners and test fixture tables | `t/run_tests.k`, `t/cases*.k`, `t/lib/run_tests.k`, `t/lib/cases.k`, `examples/k/exampletests.k`, `examples/k/sql_cases.k`, `examples/k/gkapldb_cases.k` |
 

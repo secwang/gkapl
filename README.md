@@ -380,7 +380,6 @@ lib/               optional K backends (manual ⎕loadlib, not loaded by default
                    timer, IPC, JSON, CSV, time/⎕TS/⎕AI/⎕FRDCI, crypto)
   re.k             pure-K regex NFA matcher exposed as ⎕re / ⎕regex
   gkapldb.k        pure-K database core in namespace .k.gkapldb
-  gkapldb_glue.k   direct gk bindings for hot gkapldb APL wrappers
   sql.k            SQL infrastructure: ⎕sql/⎕sqlsave/⎕sqlload/⎕sqlpart/⎕sqltabs
 t/run_tests        sh shim: core tests + shell checks
 t/run_tests.k      K test runner (whitespace-collapsing comparison)
