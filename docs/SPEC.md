@@ -321,6 +321,13 @@ Notes:
   two-element `(width;precision)` left argument using gk's fixed-width
   formatting; the precision digit range is 0..9 and values that do not fit
   the requested width raise `DOMAIN ERROR`.
+- Dyadic `⊤` (encode) and `⊥` (decode) follow Dyalog/GNU APL semantics:
+  result shape is `(⍴X),⍴Y` for encode and `(¯1↓⍴X),1↓⍴Y` for decode;
+  vector/higher-rank radix arrays, zero radix (unbounded digit / fully
+  represented value), fractional radices, negative residues, scalar right
+  extension, and scalar/unit-axis conformability for decode are supported.
+  Monadic `⊤`/`⊥` are strictly dyadic (GNU APL raises `VALENCE ERROR`;
+  Dyalog reports `SYNTAX ERROR`).
 - `⊂`/`⊃` are approximations built on gk lists (§9); dyadic `⊂` is
   GNU APL/APL2 partition (not Dyalog partitioned enclose; rewrite a
   Dyalog boolean-mask `m⊂y` as `(+\m)⊂y`).

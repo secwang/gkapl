@@ -335,8 +335,89 @@ where1:{[x] sIO+&x}
 enlist1:{[x] fl x}
 member2:{[x;y] if[kindsame[x;y]; yv:$[((4:y)>0); ,y; y]; :x lin yv]; xs:$[isat x; ,x; x]; n:#xs; r:kv(n#0); i:0; while[i<n; r[i]:hasit[xs@i;y]; i+:1]; $[isat x; r@0; prv r]}
 / encode / decode
-decode2:{[a;x] if[((4:a)>0)&numty[4:a]&numty[4:x]; :a sv x]; v:x; r:0; i:0; n:#v; while[i<n; r:(r*a)+v@i; i+:1]; r}
-encode2:{[a;x] $[isat a; x!a; encl[a;x]]}
+isnumarr:{[x] numty[4:fl x]}
+decode2:{[a;x]
+  if[~isnumarr a; '"DOMAIN ERROR"];
+  if[~isnumarr x; '"DOMAIN ERROR"];
+  sx:^a; sy:^x; rx:rnk a; ry:rnk x;
+  af:fl a; yf:fl x;
+  xsc:(rx=0); ysc:(ry=0);
+  xlen:$[xsc; 0; sx@(rx-1)];
+  ylen:$[ysc; 0; sy@0];
+  n:0;
+  if[xsc&ysc; n:1];
+  if[xsc&(~ysc); n:ylen];
+  if[(~xsc)&ysc; n:xlen];
+  if[(~xsc)&(~ysc);
+    if[xlen=ylen; n:xlen];
+    if[(~(xlen=ylen))&(xlen=1); n:ylen];
+    if[(~(xlen=ylen))&(ylen=1); n:xlen];
+    if[(~(xlen=ylen))&(~(xlen=1))&(~(ylen=1)); '"LENGTH ERROR"]];
+  px:0#0j; if[rx>1; px:sx@(!(rx-1))];
+  qy:0#0j; if[ry>1; qy:sy@(1+!((ry-1)))];
+  P:prodv px; Q:prodv qy;
+  outsh:px,qy;
+  ntot:P*Q;
+  if[ntot=0; :0#0j];
+  l:kv(ntot#0);
+  p:0;
+  while[p<P;
+    q:0;
+    while[q<Q;
+      v:0;
+      if[n>0;
+        if[ysc; v:yf@0];
+        if[~ysc; v:yf@q]];
+      k:1;
+      while[k<n;
+        d:0;
+        if[ysc; d:yf@0];
+        if[(~ysc)&(ylen=1); d:yf@q];
+        if[(~ysc)&(~(ylen=1)); d:yf@((k*Q)+q)];
+        rr:0;
+        if[xsc; rr:af@0];
+        if[(~xsc)&(xlen=1); rr:af@p];
+        if[(~xsc)&(~(xlen=1)); rr:af@((p*n)+k)];
+        v:(v*rr)+d;
+        k+:1];
+      l[(p*Q)+q]:v;
+      q+:1];
+    p+:1];
+  l:prv l;
+  $[((#outsh)=0); l@0; rs[outsh;l]]}
+encode2:{[a;x]
+  if[~isnumarr a; '"DOMAIN ERROR"];
+  if[~isnumarr x; '"DOMAIN ERROR"];
+  sx:^a; sy:^x; rx:rnk a;
+  af:fl a; yf:fl x;
+  n:$[(rx=0); 1; sx@0];
+  tprod:1;
+  if[rx>1; tprod:prodv sx@(1+!((rx-1)))];
+  yc:prodv sy;
+  outx:$[(rx=0); 0#0j; sx];
+  outsh:outx,sy;
+  ntot:prodv outsh;
+  if[ntot=0; :0#0j];
+  l:kv(ntot#0);
+  t:0;
+  while[t<tprod;
+    yi:0;
+    while[yi<yc;
+      q:yf@yi;
+      i:n-1;
+      while[~(i<0);
+        r:af@((i*tprod)+t);
+        d:0;
+        if[r=0; d:q; q:0];
+        if[~(r=0);
+          d:q-(r*_ (q%r));
+          q:_ (q%r)];
+        l[(((i*tprod)+t)*yc)+yi]:d;
+        i-:1];
+      yi+:1];
+    t+:1];
+  l:prv l;
+  $[((#outsh)=0); l@0; rs[outsh;l]]}
 
 / format / execute
 fmt:{[x] 5:x}
