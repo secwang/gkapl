@@ -371,6 +371,28 @@ destructuring assignment, trains, and the new operators (`@`, `⍥`, `⍣`, `⍸
 per line; group related statements into logical horizontal lines and keep
 short `⍝` comments above each block.
 
+Prefer **data to logic** — encode facts, cases and ordering in tables, then
+index them instead of writing condition chains, guards or loops:
+
+- **Table-driven selection:** parallel vectors, matrices, or `⎕dict` records
+  indexed by a computed key replace if/else ladders and `:If` chains.
+  Example: `labels←'small' 'mid' 'large' ⋄ lim←9 99 999 ⋄ labels[lim⍸size]`
+  picks a bucket by interval index; `yaml.gkapl` classifies tokens with
+  `k←S M Q I'-:'⍳m⌿c` and `t←TM TS TK 0I M S K⍳k` instead of branching.
+- **Long boolean masks instead of complex conditions:** build whole-array
+  predicates, combine them with `∧`/`∨`/`~`, then select with `⍸`/`/`/
+  `⊂⍨` or assign with `@`/indexed assignment.  Example:
+  `v[⍸(v>2)∧v<8]`, `((v>2)∧v<8)⌿v`, `'aeiou'∊⍨'banana'`,
+  `(c='#')∧¯1⊖c∊LF⍪WS`, `k[⍸m]←S`, `d k c⌿⍨←⊂mask` (`v[mask]` indexes
+  the raw 0/1 positions, so wrap a boolean mask with `⍸` or use `/`/`⌿`).
+  One mask expression replaces a loop over items with nested `:If`/guards.
+  `examples/gkapl/yaml.gkapl` (parallel per-character `c`/`k`/`d` masks
+  compressed into tokens) is the reference example for both preferences.
+
+Let array operations drive the flow: compute results over the whole array
+(data first), and use indexing/masks to select, rather than stepping through
+elements with scalar control flow.
+
 ## 5. Recommended agent workflow
 
 1. Write the APL program to a file (group statements horizontally with `⋄`;
