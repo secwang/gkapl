@@ -2,104 +2,31 @@
 ⍝ Source: https://github.com/blakemcbride/APLUtils (Utils.apl)
 ⍝ Traditional ∇ definitions rewritten as standard multiline dfns.
 
-CS←{
-  ⍝ strip leading and trailing blanks
+CS←{                     ⍝ strip leading/trailing blanks
   s←,⍵
-  0=≢s: s
-  lead←(' '≠s)⍳1
-  trail←(' '≠⌽s)⍳1
-  lead↓((-trail)↓s)
+  w←s≠' '
+  ((∨⍀w)∧⊖(∨⍀(⊖w)))⌿s
 }
-
-LJ←{
-  ⍝ left justify
-  lead←(' '≠⍵)⍳1
-  lead⌽⍵
-}
-
-RJ←{
-  ⍝ right justify
-  trail←(' '≠⌽⍵)⍳1
-  (-trail)⌽⍵
-}
-
-CCJ←{
-  ⍝ center justify to its own width
-  lead←(' '≠⍵)⍳1
-  trail←(' '≠⌽⍵)⍳1
-  (⌈0.5×(lead-trail))⌽⍵
-}
-
-CJ←{
-  ⍝ center justify in width ⍺ (left padding only, as in APLUtils)
-  n←⍺
-  lead←(' '≠⍵)⍳1
-  trail←(' '≠⌽⍵)⍳1
-  x←lead↓((-trail)↓⍵)
-  ((0⌈⌊0.5×n-≢x)⍴' '),x
-}
-
-UL←{
-  ⍝ underline non-blank span of ⍵ with character ⍺
-  ul←⍺
-  z←⍵≠' '
-  (' ',ul)[(0<+\z)∧⌽(0<+\⌽z)]
-}
-
-Rep←{
-  ⍝ repeat each item of ⍵ ⍺ times
-  n←⍺
-  v←⍵
-  ,⍉(n,⍴v)⍴v
-}
-
-Subscn←{
-  ⍝ subtract ⍺ from ⍵ cumulatively, stopping at zero
-  x←⍵
-  y←⍺
-  x⌊0⌈(+⍀x)-y
-}
-
-Trunc←{
-  ⍝ truncate ⍵ to ⍺ decimal places
-  p←⍺
-  m←⍵×10*p
-  (10*-p)×(×m)×⌊|m
-}
-
-Convt←{
-  ⍝ convert decimal numbers ⍵ to base ⍺ digits
-  b←⍺
-  n←⍵
-  z←⌈/n
-  ⍉((1+⌊(⍟(0=z)+z)÷⍟b)⍴b)⊤n
-}
-
-Unique←{
-  ⍝ first occurrence of each item of ⍵
-  m←⍵⍳⍵
-  k←⍳⍴⍵
-  (m=k)/⍵
-}
-
-Iota←{
-  ⍝ monadic ⍳ or (start; step; count) range
-  v←,⍵
-  3=≢v: (v[0])+(v[1])×⍳v[2]
-  ⍳v
-}
+LJ←{((⍵≠' ')⍳1)⌽⍵}        ⍝ left justify
+RJ←{(-(((⌽⍵)≠' ')⍳1))⌽⍵}  ⍝ right justify
+CCJ←{(⌈0.5×(((⍵≠' ')⍳1)-(((⌽⍵)≠' ')⍳1)))⌽⍵} ⍝ center justify (own width)
+CJ←{x←CS ⍵ ⋄ ((0⌈⌊0.5×⍺-≢x)⍴' '),x} ⍝ center justify in width ⍺ (left pad)
+UL←{z←⍵≠' ' ⋄ (' ',⍺)[(0<+\z)∧⌽0<+\⌽z]} ⍝ underline non-blank span
+Rep←{,⍉(⍺,⍴⍵)⍴⍵}          ⍝ repeat each item ⍺ times
+Subscn←{⍵⌊0⌈(+⍀⍵)-⍺}     ⍝ cumulative subtract, floor at zero
+Trunc←{(10*-⍺)×(×m)×⌊|m←⍵×10*⍺} ⍝ truncate ⍵ to ⍺ decimals
+Convt←{n←⍵ ⋄ z←⌈/n ⋄ ⍉((1+⌊(⍟(0=z)+z)÷⍟⍺)⍴⍺)⊤n} ⍝ decimal numbers to base ⍺
+Unique←{⍵/⍨≠⍵}            ⍝ first occurrence of each item
+Iota←{v←,⍵ ⋄ 3=≢v: v[0]+v[1]×⍳v[2] ⋄ ⍳v} ⍝ monadic ⍳ or (start;step;count)
 
 Parse←{
   ⍝ split ⍵ on delimiter ⍺; return blank-padded matrix
-  d←⍺
-  v←,⍵
+  d←⍺ ⋄ v←,⍵
   0=≢v: 0 0⍴' '
   p←⍸v=d
-  starts←0,(p+1)
-  ends←(p-1),((≢v)-1)
+  starts←0,(p+1) ⋄ ends←(p-1),((≢v)-1)
   lens←1+ends-starts
-  w←⌈/lens
-  j←⍳w
+  w←⌈/lens ⋄ j←⍳w
   valid←lens∘.>j
   idx←starts∘.+j
   idx←(idx×valid)+(1-valid)
@@ -110,57 +37,28 @@ Parse←{
 
 CSVdequote←{
   ⍝ remove surrounding quotes and collapse doubled quotes in one field
-  q←'"'
-  s←,⍵
-  n←≢s
+  q←'"' ⋄ s←,⍵ ⋄ n←≢s
   2>n: s
   quoted←(s[0]=q)∧(s[n-1]=q)
-  keep←((1-quoted),((n-2)⍴1),(1-quoted))
-  s←keep/s
+  s←((1-quoted),((n-2)⍴1),(1-quoted))/s
   m←s=q
-  keep←(1-m)∨m∧≠\m
-  keep/s
+  ((1-m)∨m∧≠\m)/s
 }
 
 CSVParse←{
   ⍝ split a CSV record into fields, respecting quotes and doubled quotes
-  d←','
-  q←'"'
-  v←,⍵
+  d←',' ⋄ q←'"' ⋄ v←,⍵
   0=≢v: ⊂''
   inq←≠\v=q
-  sep←(v=d)∧(inq=0)
+  sep←(v=d)∧inq=0
   p←⍸sep
-  starts←0,(p+1)
-  ends←(p-1),((≢v)-1)
+  starts←0,(p+1) ⋄ ends←(p-1),((≢v)-1)
   lens←1+ends-starts
-  {
-    s←starts[⍵]
-    l←lens[⍵]
-    CSVdequote v[(s)+⍳l]
-  }¨(⍳≢starts)
+  {CSVdequote v[(starts[⍵])+⍳lens[⍵]]}¨(⍳≢starts)
 }
 
 ⍝ --- demo ----------------------------------------------------
-⎕← CS '   abc  '
-⎕← LJ '   abc  '
-⎕← RJ '   abc  '
-⎕← CCJ '  ab  '
-⎕← 10 CJ 'ab'
-⎕← '*' UL '  title  '
-⎕← 3 Rep 1 2
-⎕← 3 Subscn 1 2 3 4
-⎕← 2 Trunc 3.14159
-⎕← 2 Trunc ¯3.14159
-⎕← 2 Convt 5 6
-⎕← 10 Convt 123
-⎕← Unique 3 1 2 1 3
-⎕← Iota 2 3 4
-⎕← Iota 5
-⎕← ',' Parse 'a,b,cd'
-⎕← CSVdequote '"a""b"'
-x←CSVParse '"a""b","c,d",e'
-⎕← ⍴x
-⎕← x[0]
-⎕← x[1]
-⎕← x[2]
+⎕← CS '   abc  ' ⋄ ⎕← LJ '   abc  ' ⋄ ⎕← RJ '   abc  ' ⋄ ⎕← CCJ '  ab  ' ⋄ ⎕← 10 CJ 'ab' ⋄ ⎕← '*' UL '  title  '
+⎕← 3 Rep 1 2 ⋄ ⎕← 3 Subscn 1 2 3 4 ⋄ ⎕← 2 Trunc 3.14159 ⋄ ⎕← 2 Trunc ¯3.14159
+⎕← 2 Convt 5 6 ⋄ ⎕← 10 Convt 123 ⋄ ⎕← Unique 3 1 2 1 3 ⋄ ⎕← Iota 2 3 4 ⋄ ⎕← Iota 5
+⎕← ',' Parse 'a,b,cd' ⋄ ⎕← CSVdequote '"a""b"' ⋄ x←CSVParse '"a""b","c,d",e' ⋄ ⎕← ⍴x ⋄ ⎕← x[0] ⋄ ⎕← x[1] ⋄ ⎕← x[2]

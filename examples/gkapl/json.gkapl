@@ -1,102 +1,39 @@
 ⍝ json.gkapl — JSON parsing and building edge cases: null vs empty arrays/objects.
 ⍝ Run: bin/gkapl examples/gkapl/json.gkapl
-
 z←⎕loadlib 'sys'
 
 ⍝ ---- parse: API-style object with missing market data ----
-raw←'{"midPx":null,"prevDayPx":null,"dayNtlVlm":null,"lastPx":"12.5","asks":[],"meta":{}}'
-d←⎕json raw
-⎕← 'parse object:  ',(0 ⎕json d)
-⎕← '  lastPx:      ',(0 ⎕json d['lastPx'])
-⎕← '  midPx:       ',(0 ⎕json d['midPx'])
-⎕← '  asks:        ',(0 ⎕json d['asks'])
-⎕← '  meta:        ',(0 ⎕json d['meta'])
-⎕← '  null≡⍬:      ',(⍕d['midPx']≡⍬)
-⎕← '  empty≡⍬:     ',(⍕d['asks']≡⍬)
-⎕← '  tally null:  ',(⍕≢d['midPx'])
-⎕← '  tally empty: ',(⍕≢d['asks'])
-⎕← '  roundtrip:   ',(0 ⎕json d)
+raw←'{"midPx":null,"prevDayPx":null,"dayNtlVlm":null,"lastPx":"12.5","asks":[],"meta":{}}' ⋄ d←⎕json raw
+⎕← 'parse object:  ',(0 ⎕json d) ⋄ ⎕← '  lastPx:      ',(0 ⎕json d['lastPx']) ⋄ ⎕← '  midPx:       ',(0 ⎕json d['midPx']) ⋄ ⎕← '  asks:        ',(0 ⎕json d['asks']) ⋄ ⎕← '  meta:        ',(0 ⎕json d['meta'])
+⎕← '  null≡⍬:      ',(⍕d['midPx']≡⍬) ⋄ ⎕← '  empty≡⍬:     ',(⍕d['asks']≡⍬) ⋄ ⎕← '  tally null:  ',(⍕≢d['midPx']) ⋄ ⎕← '  tally empty: ',(⍕≢d['asks']) ⋄ ⎕← '  roundtrip:   ',(0 ⎕json d)
 
 ⍝ ---- parse: arrays containing null ----
-a←⎕json '[1,null,2]'
-⎕← 'int array:     ',(0 ⎕json a)
-⎕← a
-⎕← '  a[1]≡⍬:     ',(⍕a[1]≡⍬)
-b←⎕json '[1.5,null,2.5]'
-⎕← 'float array:   ',(0 ⎕json b)
-⎕← b
-c←⎕json '["a",null,"c"]'
-⎕← 'string array:  ',(0 ⎕json c)
-⎕← c
-e←⎕json '[]'
-⎕← 'empty array:   ',(0 ⎕json e)
-⎕← '  e≡⍬:        ',(⍕e≡⍬)
-⎕← '  e display:   [',e,']'
+a←⎕json '[1,null,2]' ⋄ b←⎕json '[1.5,null,2.5]' ⋄ c←⎕json '["a",null,"c"]' ⋄ e←⎕json '[]'
+⎕← 'int array:     ',(0 ⎕json a) ⋄ ⎕← a ⋄ ⎕← '  a[1]≡⍬:     ',(⍕a[1]≡⍬)
+⎕← 'float array:   ',(0 ⎕json b) ⋄ ⎕← b ⋄ ⎕← 'string array:  ',(0 ⎕json c) ⋄ ⎕← c
+⎕← 'empty array:   ',(0 ⎕json e) ⋄ ⎕← '  e≡⍬:        ',(⍕e≡⍬) ⋄ ⎕← '  e display:   [',e,']'
 
 ⍝ ---- build JSON from APL values ----
 N←⎕json 'null'
-⎕← 'build ⍬:            ',(0 ⎕json ⍬)
-⎕← 'build N:            ',(0 ⎕json N)
-⎕← '  N≡⍬:               ',(⍕N≡⍬)
-⎕← 'build nested:       ',(0 ⎕json (1 2)(3 4))
-⎕← 'build nested empty: ',(0 ⎕json (1 2)⍬(3 4))
-⎕← 'build nested null:  ',(0 ⎕json (1 2)N(3 4))
-⎕← 'build 1 N 2:        ',(0 ⎕json 1 N 2)
+⎕← 'build ⍬:            ',(0 ⎕json ⍬) ⋄ ⎕← 'build N:            ',(0 ⎕json N) ⋄ ⎕← '  N≡⍬:               ',(⍕N≡⍬)
+⎕← 'build nested:       ',(0 ⎕json (1 2)(3 4)) ⋄ ⎕← 'build nested empty: ',(0 ⎕json (1 2)⍬(3 4))
+⎕← 'build nested null:  ',(0 ⎕json (1 2)N(3 4)) ⋄ ⎕← 'build 1 N 2:        ',(0 ⎕json 1 N 2)
 
 ⍝ ---- build JSON via gk dict (empty dict + key assignment) ----
-o←⎕dict ⍬
-o['name']←'gkapl'
-o['count']←3
-o['items']←1 2 3
-o['midPx']←N
-o['asks']←⍬
-m←⎕dict ⍬
-m['enabled']←1
-o['meta']←m
-o['tags']←('apl' 'json')
-⎕← 'build dict:         ',(0 ⎕json o)
-⎕← '  o[items]:         ',(0 ⎕json o['items'])
+o←⎕dict ⍬ ⋄ o['name']←'gkapl' ⋄ o['count']←3 ⋄ o['items']←1 2 3 ⋄ o['midPx']←N ⋄ o['asks']←⍬ ⋄ m←⎕dict ⍬ ⋄ m['enabled']←1 ⋄ o['meta']←m ⋄ o['tags']←('apl' 'json')
+⎕← 'build dict:         ',(0 ⎕json o) ⋄ ⎕← '  o[items]:         ',(0 ⎕json o['items'])
 
 ⍝ ---- gk dict API: constructor, keys/values, amend, paths, elided index ----
-kv←('name' 'count') ⎕dict ('gkapl' 3)
-⎕← 'dict ctor:          ',(0 ⎕json kv)
-⎕← '  keys:              ',(0 ⎕json ⎕keys kv)
-⎕← '  values:            ',(0 ⎕json ⎕values kv)
-⎕← '  d[]:               ',(0 ⎕json kv[])
-dq←(⊂¨'ab') ⎕dict (1 2 3)(4 5 6)
+kv←('name' 'count') ⎕dict ('gkapl' 3) ⋄ dq←(⊂¨'ab') ⎕dict (1 2 3)(4 5 6)
+⎕← 'dict ctor:          ',(0 ⎕json kv) ⋄ ⎕← '  keys:              ',(0 ⎕json ⎕keys kv) ⋄ ⎕← '  values:            ',(0 ⎕json ⎕values kv) ⋄ ⎕← '  d[]:               ',(0 ⎕json kv[])
 ⎕← 'dict elided col:    ',(0 ⎕json dq[;1])
-o['count']+←2
-o['meta';'region']←'hk'
-o['deep';'x']←1
-⎕← 'dict patched:       ',(0 ⎕json o)
-⎕← '  multi keys:        ',(0 ⎕json ⎕keys o)
-⎕← '  o[count]:          ',(0 ⎕json o['count'])
-⎕← '  meta.region:       ',(0 ⎕json o['meta';'region'])
-⎕← '  deep.x:            ',(0 ⎕json o['deep';'x'])
-r←(⎕keys o) ⎕dict (⎕values o)
-⎕← '  rebuilt:           ',(0 ⎕json r)
+o['count']+←2 ⋄ o['meta';'region']←'hk' ⋄ o['deep';'x']←1
+⎕← 'dict patched:       ',(0 ⎕json o) ⋄ ⎕← '  multi keys:        ',(0 ⎕json ⎕keys o) ⋄ ⎕← '  o[count]:          ',(0 ⎕json o['count']) ⋄ ⎕← '  meta.region:       ',(0 ⎕json o['meta';'region']) ⋄ ⎕← '  deep.x:            ',(0 ⎕json o['deep';'x'])
+r←(⎕keys o) ⎕dict (⎕values o) ⋄ ⎕← '  rebuilt:           ',(0 ⎕json r)
 
 ⍝ ---- assertions: APL treats null as ⍬; JSON keeps the sharp distinction ----
-_←⎕assert (⎕json 'null')≡⍬
-_←⎕assert (0=≢⎕json 'null')
-_←⎕assert (0=≢⎕json '[]')
-_←⎕assert d['midPx']≡⍬
-_←⎕assert d['asks']≡⍬
-_←⎕assert d['midPx']≡d['asks']
-_←⎕assert (0 ⎕json d)≡raw
-_←⎕assert (0 ⎕json a)≡'[1,null,2]'
-_←⎕assert (0 ⎕json (1 2)N(3 4))≡'[[1,2],null,[3,4]]'
-_←⎕assert (0 ⎕json (1 2)⍬(3 4))≡'[[1,2],[],[3,4]]'
-_←⎕assert (0 ⎕json kv)≡'{"name":"gkapl","count":3}'
-_←⎕assert (0 ⎕json ⎕keys kv)≡'["name","count"]'
-_←⎕assert (0 ⎕json ⎕values kv)≡'["gkapl",3]'
-_←⎕assert (0 ⎕json kv[])≡(0 ⎕json ⎕values kv)
-_←⎕assert (0 ⎕json dq[;1])≡'[2,5]'
-_←⎕assert (0 ⎕json o)≡'{"name":"gkapl","count":5,"items":[1,2,3],"midPx":null,"asks":[],"meta":{"enabled":1,"region":"hk"},"tags":["apl","json"],"deep":{"x":1}}'
-_←⎕assert o['midPx']≡⍬
-_←⎕assert o['asks']≡⍬
-_←⎕assert o['count']≡5
-_←⎕assert o['meta';'region']≡'hk'
-_←⎕assert o['deep';'x']≡1
-_←⎕assert (0 ⎕json r)≡(0 ⎕json o)
+z←⎕assert ((⎕json 'null')≡⍬)∧(0=≢⎕json 'null')∧(0=≢⎕json '[]')∧(d['midPx']≡⍬)∧(d['asks']≡⍬)∧(d['midPx']≡d['asks'])∧((0 ⎕json d)≡raw)
+z←⎕assert ((0 ⎕json a)≡'[1,null,2]')∧((0 ⎕json (1 2)N(3 4))≡'[[1,2],null,[3,4]]')∧((0 ⎕json (1 2)⍬(3 4))≡'[[1,2],[],[3,4]]')
+z←⎕assert ((0 ⎕json kv)≡'{"name":"gkapl","count":3}')∧((0 ⎕json ⎕keys kv)≡'["name","count"]')∧((0 ⎕json ⎕values kv)≡'["gkapl",3]')∧((0 ⎕json kv[])≡(0 ⎕json ⎕values kv))∧((0 ⎕json dq[;1])≡'[2,5]')
+z←⎕assert ((0 ⎕json o)≡'{"name":"gkapl","count":5,"items":[1,2,3],"midPx":null,"asks":[],"meta":{"enabled":1,"region":"hk"},"tags":["apl","json"],"deep":{"x":1}}')∧(o['midPx']≡⍬)∧(o['asks']≡⍬)∧(o['count']≡5)∧(o['meta';'region']≡'hk')∧(o['deep';'x']≡1)∧((0 ⎕json r)≡(0 ⎕json o))
 ⎕← 'PASS json parse/build'

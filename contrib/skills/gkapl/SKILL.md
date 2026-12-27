@@ -34,7 +34,7 @@ write tests for the language, or use APL's array notation for computation.
   `t/cases_new.k`; 522 core cases, plus shell checks for redirect, K-mode
   `x`, workspace save/load, optional lib loading/`GKAPLPATH`, embedding and
   reload, and renamed-directory loading).  Companion gk skill:
-  `skills/gk/SKILL.md`.  Optional package tests: `./t/run_lib_tests`
+  `contrib/skills/gk/SKILL.md`.  Optional package tests: `./t/run_lib_tests`
   (56 cases; loads `'all'`).  Example tests: `./examples/k/exampletests` runs
   lib + example tests (SQL, gkapldb, ALE, YAML, JSON, serialization, HKEX,
   and public web endpoints).
@@ -305,10 +305,20 @@ Primitive/operator coverage and exact meanings are in `docs/SPEC.md` §7–§8
 (GNU APL glyph set, both `⍴`/`ρ` and `⍳`/`ι` spellings accepted; Dyalog-style
 dfns/dops and trains; high-minus output `¯`).
 
-## 4. Recommended agent workflow
+## 4. Code style
 
-1. Write the APL program to a file (one statement per line) rather than
-   trying to escape glyphs in shell one-liners.
+Prefer dense **horizontal** APL like `examples/gkapl/ale.gkapl` and the other
+compact examples: long lines, `⋄` statement separators, inline/multiple/
+destructuring assignment, trains, and the new operators (`@`, `⍥`, `⍣`, `⍸`,
+`⌿⍨`, `≠`, `⍣≡`, etc.).  Avoid tall vertical code with one short statement
+per line; group related statements into logical horizontal lines and keep
+short `⍝` comments above each block.
+
+## 5. Recommended agent workflow
+
+1. Write the APL program to a file (group statements horizontally with `⋄`;
+   avoid tall one-statement-per-line code) rather than trying to escape glyphs
+   in shell one-liners.
 2. Run it with `gkapl file.gkapl` (or `./bin/gkapl file.gkapl` in the repo).
 3. Inspect output: errors stop the chunk at the first bad statement; fix and
    rerun.  Use `⍴` or reduce to scalars for compact checks.
@@ -330,7 +340,7 @@ dfns/dops and trains; high-minus output `¯`).
    in `std/prim.k`, operator constructors in `std/ops.k`) or evaluate a gk
    expression via K mode / helper with `gkapl.runstr`.
 
-## 5. Examples with expected output
+## 6. Examples with expected output
 
 ```text
 2 3⍴⍳6            → 0 1 2 / 3 4 5

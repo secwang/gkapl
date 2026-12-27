@@ -1,182 +1,64 @@
 ⍝ HKEX matching engine tests (run with examples/gkapl/hkex_matching.gkapl)
 ⍝ ---- deterministic test fixtures and assertions ----
 SeedStd←{
-  r←InitBooks ⍬
-  t←gdb_get 'askbook'
-  t←t gdb_ins (101 100 3 2 1 100.0 50)
-  t←t gdb_ins (102 101 3 2 1 100.0 30)
-  t←t gdb_ins (103 102 3 2 1 101.0 20)
-  z←'askbook' gdb_set t
-  t←gdb_get 'bidbook'
-  t←t gdb_ins (201 100 3 1 1 99.0 40)
-  t←t gdb_ins (202 101 3 1 1 99.0 60)
-  t←t gdb_ins (203 102 3 1 1 98.0 10)
-  z←'bidbook' gdb_set t
-  0
+  z←InitBooks ⍬
+  t←gdb_get 'askbook' ⋄ t←t gdb_ins (101 100 3 2 1 100.0 50) ⋄ t←t gdb_ins (102 101 3 2 1 100.0 30) ⋄ t←t gdb_ins (103 102 3 2 1 101.0 20) ⋄ z←'askbook' gdb_set t
+  t←gdb_get 'bidbook' ⋄ t←t gdb_ins (201 100 3 1 1 99.0 40) ⋄ t←t gdb_ins (202 101 3 1 1 99.0 60) ⋄ t←t gdb_ins (203 102 3 1 1 98.0 10) ⋄ z←'bidbook' gdb_set t ⋄ 0
 }
-
-CountBook←{
-  b←⍺
-  c←⍵
-  t←gdb_get b
-  ≢t[c]
-}
-
-BookQty←{
-  b←⍺
-  t←gdb_get b
-  t['qty']
-}
-
-TradeQty←{
-  t←gdb_get 'tradebook'
-  t['qty']
-}
-
-TradeCount←{
-  t←gdb_get 'tradebook'
-  ≢t['tid']
-}
-
-RejectCount←{
-  t←gdb_get 'rejectedbook'
-  ≢t['oid']
-}
+CountBook←{≢(gdb_get ⍺)[⍵]}
+BookQty←{(gdb_get ⍺)['qty']}
+TradeQty←{(gdb_get 'tradebook')['qty']}
+TradeCount←{≢(gdb_get 'tradebook')['tid']}
+RejectCount←{≢(gdb_get 'rejectedbook')['oid']}
 
 ⍝ ---- test cases ----
 z←SeedStd ⍬
-z←⎕assert (3 TopRow offer)≡(101 100 3 2 1 100 50)
-z←⎕assert (3 TopRow bid)≡(201 100 3 1 1 99 40)
-z←⎕assert (3 TopPrice offer)=100
-z←⎕assert (3 TopOrderID bid)=201
-z←⎕assert (GetMinimumSpread 780.0)=0.5
-z←⎕assert (GetMinimumSpread 12.0)=0.02
+z←⎕assert (3 TopRow offer)≡(101 100 3 2 1 100 50) ⋄ z←⎕assert (3 TopRow bid)≡(201 100 3 1 1 99 40) ⋄ z←⎕assert (3 TopPrice offer)=100 ⋄ z←⎕assert (3 TopOrderID bid)=201 ⋄ z←⎕assert (GetMinimumSpread 780.0)=0.5 ⋄ z←⎕assert (GetMinimumSpread 12.0)=0.02
 
 ⍝ bid condition 1: below top ask -> insert into bidbook
-z←MatchOrder (301 103 3 1 1 99.0 5)
-z←⎕assert (('bidbook' CountBook 'oid')=4)
-z←⎕assert (RejectCount ⍬)=0
-z←⎕assert (TradeCount ⍬)=0
+z←MatchOrder (301 103 3 1 1 99.0 5) ⋄ z←⎕assert (('bidbook' CountBook 'oid')=4) ⋄ z←⎕assert (RejectCount ⍬)=0 ⋄ z←⎕assert (TradeCount ⍬)=0
 
 ⍝ bid condition 2: = top ask -> trade with top ask, reduce ask qty
-z←MatchOrder (302 103 3 1 1 100.0 20)
-z←⎕assert (('askbook' BookQty ⍬)≡30 30 20)
-z←⎕assert (TradeCount ⍬)=1
-z←⎕assert (TradeQty ⍬)=20
-z←⎕assert ((gdb_get 'tradebook')['tradedprice'])=100
+z←MatchOrder (302 103 3 1 1 100.0 20) ⋄ z←⎕assert (('askbook' BookQty ⍬)≡30 30 20) ⋄ z←⎕assert (TradeCount ⍬)=1 ⋄ z←⎕assert (TradeQty ⍬)=20 ⋄ z←⎕assert ((gdb_get 'tradebook')['tradedprice'])=100
 
 ⍝ bid condition 3 limit: reject without matching
-z←MatchOrder (303 103 3 1 1 100.5 10)
-z←⎕assert (RejectCount ⍬)=1
-z←⎕assert (TradeCount ⍬)=1
+z←MatchOrder (303 103 3 1 1 100.5 10) ⋄ z←⎕assert (RejectCount ⍬)=1 ⋄ z←⎕assert (TradeCount ⍬)=1
 
 ⍝ bid condition 3 enhanced: match across top ask levels, remainder inserted
-z←MatchOrder (304 103 3 1 2 100.5 60)
-z←⎕assert (('askbook' BookQty ⍬)≡,20)
-z←⎕assert (TradeCount ⍬)=3
-z←⎕assert (RejectCount ⍬)=1
+z←MatchOrder (304 103 3 1 2 100.5 60) ⋄ z←⎕assert (('askbook' BookQty ⍬)≡,20) ⋄ z←⎕assert (TradeCount ⍬)=3 ⋄ z←⎕assert (RejectCount ⍬)=1
 
 ⍝ fresh books: bid condition 3 special with remainder rejected
-z←SeedStd ⍬
-z←MatchOrder (305 103 3 1 3 100.5 70)
-z←⎕assert (('askbook' BookQty ⍬)≡10 20)
-z←⎕assert (TradeCount ⍬)=2
-z←⎕assert (RejectCount ⍬)=0
+z←SeedStd ⍬ ⋄ z←MatchOrder (305 103 3 1 3 100.5 70) ⋄ z←⎕assert (('askbook' BookQty ⍬)≡10 20) ⋄ z←⎕assert (TradeCount ⍬)=2 ⋄ z←⎕assert (RejectCount ⍬)=0
 
 ⍝ bid condition 4 limit rejected; special matches then rejects remainder
-z←SeedStd ⍬
-z←MatchOrder (306 103 3 1 1 200.0 10)
-z←⎕assert (RejectCount ⍬)=1
-z←⎕assert (TradeCount ⍬)=0
-z←SeedStd ⍬
-z←MatchOrder (307 103 3 1 3 200.0 120)
-z←⎕assert (('askbook' CountBook 'oid')=0)
-z←⎕assert (TradeCount ⍬)=3
-z←⎕assert (RejectCount ⍬)=1
+z←SeedStd ⍬ ⋄ z←MatchOrder (306 103 3 1 1 200.0 10) ⋄ z←⎕assert (RejectCount ⍬)=1 ⋄ z←⎕assert (TradeCount ⍬)=0
+z←SeedStd ⍬ ⋄ z←MatchOrder (307 103 3 1 3 200.0 120) ⋄ z←⎕assert (('askbook' CountBook 'oid')=0) ⋄ z←⎕assert (TradeCount ⍬)=3 ⋄ z←⎕assert (RejectCount ⍬)=1
 
 ⍝ bid condition 5: price above 9 deviations -> reject
-z←SeedStd ⍬
-z←MatchOrder (308 103 3 1 1 1000.0 10)
-z←⎕assert (RejectCount ⍬)=1
-z←⎕assert (TradeCount ⍬)=0
+z←SeedStd ⍬ ⋄ z←MatchOrder (308 103 3 1 1 1000.0 10) ⋄ z←⎕assert (RejectCount ⍬)=1 ⋄ z←⎕assert (TradeCount ⍬)=0
 
 ⍝ ask condition 1: above top bid -> insert askbook
-z←SeedStd ⍬
-z←MatchOrder (401 103 3 2 1 101.0 10)
-z←⎕assert (('askbook' CountBook 'oid')=4)
-z←⎕assert (TradeCount ⍬)=0
+z←SeedStd ⍬ ⋄ z←MatchOrder (401 103 3 2 1 101.0 10) ⋄ z←⎕assert (('askbook' CountBook 'oid')=4) ⋄ z←⎕assert (TradeCount ⍬)=0
 
 ⍝ ask condition 2: = top bid -> trade with top bid
-z←SeedStd ⍬
-z←MatchOrder (402 103 3 2 1 99.0 20)
-z←⎕assert (('bidbook' BookQty ⍬)≡20 60 10)
-z←⎕assert (TradeCount ⍬)=1
-z←⎕assert (TradeQty ⍬)=20
-z←⎕assert ((gdb_get 'tradebook')['tradedprice'])=99
+z←SeedStd ⍬ ⋄ z←MatchOrder (402 103 3 2 1 99.0 20) ⋄ z←⎕assert (('bidbook' BookQty ⍬)≡20 60 10) ⋄ z←⎕assert (TradeCount ⍬)=1 ⋄ z←⎕assert (TradeQty ⍬)=20 ⋄ z←⎕assert ((gdb_get 'tradebook')['tradedprice'])=99
 
 ⍝ ask condition 3 limit rejected; enhanced matches multiple bids
-z←SeedStd ⍬
-z←MatchOrder (403 103 3 2 1 98.8 10)
-z←⎕assert (RejectCount ⍬)=1
-z←⎕assert (TradeCount ⍬)=0
-z←SeedStd ⍬
-z←MatchOrder (404 103 3 2 2 98.8 70)
-z←⎕assert (('bidbook' BookQty ⍬)≡,30 10)
-z←⎕assert (TradeCount ⍬)=2
-z←⎕assert (RejectCount ⍬)=0
+z←SeedStd ⍬ ⋄ z←MatchOrder (403 103 3 2 1 98.8 10) ⋄ z←⎕assert (RejectCount ⍬)=1 ⋄ z←⎕assert (TradeCount ⍬)=0
+z←SeedStd ⍬ ⋄ z←MatchOrder (404 103 3 2 2 98.8 70) ⋄ z←⎕assert (('bidbook' BookQty ⍬)≡,30 10) ⋄ z←⎕assert (TradeCount ⍬)=2 ⋄ z←⎕assert (RejectCount ⍬)=0
 
 ⍝ ask condition 4/5: special matches and rejects remainder; far ask rejected
-z←SeedStd ⍬
-z←MatchOrder (405 103 3 2 3 50.0 120)
-z←⎕assert (('bidbook' CountBook 'oid')=0)
-z←⎕assert (RejectCount ⍬)=1
-z←SeedStd ⍬
-z←MatchOrder (406 103 3 2 1 5.0 10)
-z←⎕assert (RejectCount ⍬)=1
-z←⎕assert (TradeCount ⍬)=0
+z←SeedStd ⍬ ⋄ z←MatchOrder (405 103 3 2 3 50.0 120) ⋄ z←⎕assert (('bidbook' CountBook 'oid')=0) ⋄ z←⎕assert (RejectCount ⍬)=1
+z←SeedStd ⍬ ⋄ z←MatchOrder (406 103 3 2 1 5.0 10) ⋄ z←⎕assert (RejectCount ⍬)=1 ⋄ z←⎕assert (TradeCount ⍬)=0
 
 ⍝ NominalPrice with empty counterparty book and non-empty tradebook
-z←SeedStd ⍬
-z←MatchOrder (501 103 3 1 1 100.0 20)
-t←gdb_get 'bidbook'
-t←t gdb_dlt (t['oid']>0)
-z←'bidbook' gdb_set t
-z←⎕assert (('bidbook' CountBook 'oid')=0)
-z←⎕assert (NominalPrice 3)=100
-z←MatchOrder (502 103 3 1 1 100.0 10)
-z←⎕assert (TradeCount ⍬)=2
-z←⎕assert ((gdb_get 'tradebook')['qty'])≡20 10
-
-z←SeedStd ⍬
-z←MatchOrder (503 103 3 2 1 99.0 10)
-t←gdb_get 'askbook'
-t←t gdb_dlt (t['oid']>0)
-z←'askbook' gdb_set t
-z←⎕assert (('askbook' CountBook 'oid')=0)
-z←⎕assert (NominalPrice 3)=99
-z←MatchOrder (504 103 3 2 1 99.0 10)
-z←⎕assert (TradeCount ⍬)=2
+z←SeedStd ⍬ ⋄ z←MatchOrder (501 103 3 1 1 100.0 20) ⋄ t←gdb_get 'bidbook' ⋄ t←t gdb_dlt (t['oid']>0) ⋄ z←'bidbook' gdb_set t ⋄ z←⎕assert (('bidbook' CountBook 'oid')=0) ⋄ z←⎕assert (NominalPrice 3)=100 ⋄ z←MatchOrder (502 103 3 1 1 100.0 10) ⋄ z←⎕assert (TradeCount ⍬)=2 ⋄ z←⎕assert ((gdb_get 'tradebook')['qty'])≡20 10
+z←SeedStd ⍬ ⋄ z←MatchOrder (503 103 3 2 1 99.0 10) ⋄ t←gdb_get 'askbook' ⋄ t←t gdb_dlt (t['oid']>0) ⋄ z←'askbook' gdb_set t ⋄ z←⎕assert (('askbook' CountBook 'oid')=0) ⋄ z←⎕assert (NominalPrice 3)=99 ⋄ z←MatchOrder (504 103 3 2 1 99.0 10) ⋄ z←⎕assert (TradeCount ⍬)=2
 
 ⍝ ---- CSV / ⎕csv coverage ----
-lines←⎕fl 'examples/data/dummydata.csv'
-z←⎕assert (≢lines)=10001
-rows←⎕csv lines
-z←⎕assert (≢rows)=10001
-hdr←0⊃rows
-z←⎕assert (0⊃hdr)≡'time'
-z←⎕assert (1⊃hdr)≡'sym'
-z←⎕assert (4⊃hdr)≡'size'
-r2←1⊃rows
-z←⎕assert (0⊃r2)≡'09:00:02.834'
-z←⎕assert (1⊃r2)≡'GOOG'
-z←⎕assert (2⊃r2)≡,'B'
-z←⎕assert (3⊃r2)≡'779.75'
-z←⎕assert (4⊃r2)≡'500'
+lines←⎕fl 'examples/data/dummydata.csv' ⋄ z←⎕assert (≢lines)=10001 ⋄ rows←⎕csv lines ⋄ z←⎕assert (≢rows)=10001 ⋄ hdr←0⊃rows
+z←⎕assert (0⊃hdr)≡'time' ⋄ z←⎕assert (1⊃hdr)≡'sym' ⋄ z←⎕assert (4⊃hdr)≡'size' ⋄ r2←1⊃rows
+z←⎕assert (0⊃r2)≡'09:00:02.834' ⋄ z←⎕assert (1⊃r2)≡'GOOG' ⋄ z←⎕assert (2⊃r2)≡,'B' ⋄ z←⎕assert (3⊃r2)≡'779.75' ⋄ z←⎕assert (4⊃r2)≡'500'
 
-z←InitBooks ⍬
-z←ReplayCsv 200
-z←⎕assert (TradeCount ⍬)=0
-z←⎕assert (RejectCount ⍬)=0
-z←⎕assert (('bidbook' CountBook 'oid')=107)
-z←⎕assert (('askbook' CountBook 'oid')=93)
+z←InitBooks ⍬ ⋄ z←ReplayCsv 200 ⋄ z←⎕assert (TradeCount ⍬)=0 ⋄ z←⎕assert (RejectCount ⍬)=0 ⋄ z←⎕assert (('bidbook' CountBook 'oid')=107) ⋄ z←⎕assert (('askbook' CountBook 'oid')=93)
 ⎕← 'PASS hkex matching engine'

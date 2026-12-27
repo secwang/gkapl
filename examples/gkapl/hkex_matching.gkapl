@@ -1,389 +1,103 @@
 ⍝ HKEX-style matching engine, backed by gkapldb tables.
 ⍝ Orders are numeric vectors: oid time sym side otype price qty
 ⍝ Book/trade/reject tables live in the gkapldb registry.
-
 z←⎕loadlib 'gkapldb'
 FDP←1 ⋄ HSBC←2 ⋄ GOOG←3 ⋄ APPL←4 ⋄ REYA←5
-bid←1 ⋄ offer←2
-limit←1 ⋄ enhanced←2 ⋄ special←3
-
+bid←1 ⋄ offer←2 ⋄ limit←1 ⋄ enhanced←2 ⋄ special←3
 bookcols←'oid' 'time' 'sym' 'side' 'otype' 'price' 'qty'
 tradecols←'tid' 'bidoid' 'askoid' 'time' 'sym' 'bidotype' 'askotype' 'tradedprice' 'bidprice' 'askprice' 'qty'
 
 InitBooks←{
-  z←'bidbook' gdb_set gdb_empty (bookcols 'itiiifi')
-  z←'askbook' gdb_set gdb_empty (bookcols 'itiiifi')
-  z←'tradebook' gdb_set gdb_empty (tradecols 'iiitiiifffi')
-  z←'rejectedbook' gdb_set gdb_empty (('oid' 'time') 'it')
-  0
+  z←'bidbook' gdb_set gdb_empty (bookcols 'itiiifi') ⋄ z←'askbook' gdb_set gdb_empty (bookcols 'itiiifi')
+  z←'tradebook' gdb_set gdb_empty (tradecols 'iiitiiifffi') ⋄ z←'rejectedbook' gdb_set gdb_empty (('oid' 'time') 'it') ⋄ 0
 }
-
-FirstRow←{
-  gdb_row0 ⍵
-}
-
-BidTopRow←{
-  s←⍵
-  t←gdb_get 'bidbook'
-  m←t['sym']=s
-  u←t gdb_sel (m ⍬ bookcols)
-  (0=≢u['oid']): ⍬
-  u←u gdb_xasc 'time'
-  u←u gdb_xdesc 'price'
-  FirstRow u
-}
-
-AskTopRow←{
-  s←⍵
-  t←gdb_get 'askbook'
-  m←t['sym']=s
-  u←t gdb_sel (m ⍬ bookcols)
-  (0=≢u['oid']): ⍬
-  u←u gdb_xasc 'time'
-  u←u gdb_xasc 'price'
-  FirstRow u
-}
-
-TopRow←{
-  (⍵=bid): BidTopRow ⍺
-  AskTopRow ⍺
-}
-
-TopOrderID←{
-  row←⍺ TopRow ⍵
-  (0=≢row): ¯1
-  row[0]
-}
-
-TopPrice←{
-  row←⍺ TopRow ⍵
-  (0=≢row): ¯1
-  row[5]
-}
-
-GetMinimumSpread←{
-  p←⍵
-  (p<0.01): 5.000
-  limits←0.01 0.2500001 0.5000001 10.0000001 20.0000001 100.0000001 200.0000001 500.0000001 1000.0000001 2000.0000001 5000.0000001
-  vals←0.001 0.005 0.010 0.020 0.050 0.100 0.200 0.500 1.000 2.000 5.000
-  vals[(+/limits≤p)-1]
-}
-
-NoTradeNominal←{
-  s←⍵
-  b←s TopRow bid
-  (0<≢b): b[5]
-  a←s TopRow offer
-  (0<≢a): a[5]
-  0
-}
-
+FirstRow←{gdb_row0 ⍵}
+BidTopRow←{t←gdb_get 'bidbook' ⋄ u←t gdb_sel ((t['sym']=⍵) ⍬ bookcols) ⋄ (0=≢u['oid']): ⍬ ⋄ FirstRow ((u gdb_xasc 'time') gdb_xdesc 'price')}
+AskTopRow←{t←gdb_get 'askbook' ⋄ u←t gdb_sel ((t['sym']=⍵) ⍬ bookcols) ⋄ (0=≢u['oid']): ⍬ ⋄ FirstRow ((u gdb_xasc 'time') gdb_xasc 'price')}
+TopRow←{(⍵=bid): BidTopRow ⍺ ⋄ AskTopRow ⍺}
+TopOrderID←{row←⍺ TopRow ⍵ ⋄ (0=≢row): ¯1 ⋄ row[0]}
+TopPrice←{row←⍺ TopRow ⍵ ⋄ (0=≢row): ¯1 ⋄ row[5]}
+limits←0.01 0.2500001 0.5000001 10.0000001 20.0000001 100.0000001 200.0000001 500.0000001 1000.0000001 2000.0000001 5000.0000001
+vals←0.001 0.005 0.010 0.020 0.050 0.100 0.200 0.500 1.000 2.000 5.000
+GetMinimumSpread←{p←⍵ ⋄ (p<0.01): 5.000 ⋄ vals[(limits⍸p)-1]}
+NoTradeNominal←{b←⍵ TopRow bid ⋄ (0<≢b): b[5] ⋄ a←⍵ TopRow offer ⋄ (0<≢a): a[5] ⋄ 0}
 NominalPrice←{
-  s←⍵
-  t←gdb_get 'tradebook'
-  m←t['sym']=s
-  u←t gdb_sel (m ⍬ ('time' 'tradedprice'))
-  (0=≢u['time']): NoTradeNominal s
-  u←u gdb_xdesc 'time'
-  lastp←u['tradedprice'][0]
-  b←s TopRow bid
-  a←s TopRow offer
-  bn←0<≢b
-  an←0<≢a
-  b←7↑b
-  a←7↑a
-  (bn∧(b[5]>lastp)): b[5]
-  (an∧(a[5]<lastp)): a[5]
-  lastp
+  t←gdb_get 'tradebook' ⋄ u←t gdb_sel ((t['sym']=⍵) ⍬ ('time' 'tradedprice')) ⋄ (0=≢u['time']): NoTradeNominal ⍵
+  lastp←((u gdb_xdesc 'time')['tradedprice'])[0]
+  b←⍵ TopRow bid ⋄ a←⍵ TopRow offer ⋄ bn←0<≢b ⋄ an←0<≢a ⋄ b←7↑b ⋄ a←7↑a
+  (bn∧(b[5]>lastp)): b[5] ⋄ (an∧(a[5]<lastp)): a[5] ⋄ lastp
 }
-
-AddTradeRow←{
-  t←gdb_get 'tradebook'
-  t←t gdb_ins ⍵
-  z←'tradebook' gdb_set t
-  ⍬
-}
-
-NextTradeID←{
-  t←gdb_get 'tradebook'
-  1+≢t['tid']
-}
-
-AddBid←{
-  o←⍵
-  (o[6]=0): ⍬
-  o[4]←limit
-  t←gdb_get 'bidbook'
-  t←t gdb_ins o
-  z←'bidbook' gdb_set t
-  ⍬
-}
-
-AddAsk←{
-  o←⍵
-  (o[6]=0): ⍬
-  o[4]←limit
-  t←gdb_get 'askbook'
-  t←t gdb_ins o
-  z←'askbook' gdb_set t
-  ⍬
-}
-
-AddReject←{
-  o←⍵
-  (o[6]=0): ⍬
-  t←gdb_get 'rejectedbook'
-  t←t gdb_ins o[0 1]
-  z←'rejectedbook' gdb_set t
-  ⍬
-}
-
-DelBookOrder←{
-  b←⍺
-  oid←⍵
-  t←gdb_get b
-  t←t gdb_dlt (t['oid']=oid)
-  z←b gdb_set t
-  ⍬
-}
-
-UpdateBookQty←{
-  oid←⍵[0]
-  nq←⍵[1]
-  t←gdb_get ⍺
-  t←t gdb_upd ((t['oid']=oid) ('qty' nq))
-  z←⍺ gdb_set t
-  ⍬
-}
-
-ReduceBook←{
-  oid←⍵[0]
-  old←⍵[1]
-  tq←⍵[2]
-  (old=tq): ⍺ DelBookOrder oid
-  ⍺ UpdateBookQty (oid (old-tq))
-}
-
-BidTradeRow←{
-  o←⍵[0]
-  top←⍵[1]
-  tid←⍵[2]
-  tq←⍵[3]
-  tid,o[0],top[0],o[1 2 4],top[4 5],o[5],top[5],tq
-}
-
-AskTradeRow←{
-  o←⍵[0]
-  top←⍵[1]
-  tid←⍵[2]
-  tq←⍵[3]
-  tid,top[0],o[0],o[1 2],top[4],o[4],top[5 5],o[5],tq
-}
+AddTradeRow←{z←'tradebook' gdb_set (gdb_get 'tradebook') gdb_ins ⍵ ⋄ ⍬}
+NextTradeID←{1+≢(gdb_get 'tradebook')['tid']}
+AddBid←{o←⍵ ⋄ (o[6]=0): ⍬ ⋄ o[4]←limit ⋄ z←'bidbook' gdb_set (gdb_get 'bidbook') gdb_ins o ⋄ ⍬}
+AddAsk←{o←⍵ ⋄ (o[6]=0): ⍬ ⋄ o[4]←limit ⋄ z←'askbook' gdb_set (gdb_get 'askbook') gdb_ins o ⋄ ⍬}
+AddReject←{o←⍵ ⋄ (o[6]=0): ⍬ ⋄ z←'rejectedbook' gdb_set (gdb_get 'rejectedbook') gdb_ins o[0 1] ⋄ ⍬}
+DelBookOrder←{b←⍺ ⋄ t←gdb_get b ⋄ t←t gdb_dlt (t['oid']=⍵) ⋄ z←b gdb_set t ⋄ ⍬}
+UpdateBookQty←{(oid nq)←⍵ ⋄ t←gdb_get ⍺ ⋄ t←t gdb_upd ((t['oid']=oid) ('qty' nq)) ⋄ z←⍺ gdb_set t ⋄ ⍬}
+ReduceBook←{(oid old tq)←⍵ ⋄ (old=tq): ⍺ DelBookOrder oid ⋄ ⍺ UpdateBookQty (oid (old-tq))}
+BidTradeRow←{(o top tid tq)←⍵ ⋄ tid,o[0],top[0],o[1 2 4],top[4 5],o[5],top[5],tq}
+AskTradeRow←{(o top tid tq)←⍵ ⋄ tid,top[0],o[0],o[1 2],top[4],o[4],top[5 5],o[5],tq}
 
 MatchBidAtAsk←{
-  o←⍵
-  top←(o[2]) TopRow offer
-  (0=≢top): o
-  (o[6]=0): o
-  (o[5]≠top[5]): o
-  tq←o[6]⌊top[6]
-  tid←NextTradeID ⍬
-  z←AddTradeRow BidTradeRow (o top tid tq)
-  z←'askbook' ReduceBook (top[0],top[6],tq)
-  o[6]←o[6]-tq
+  o←⍵ ⋄ top←(o[2]) TopRow offer ⋄ (0=≢top): o ⋄ (o[6]=0): o ⋄ (o[5]≠top[5]): o
+  tq←o[6]⌊top[6] ⋄ z←AddTradeRow BidTradeRow (o top (NextTradeID ⍬) tq) ⋄ z←'askbook' ReduceBook (top[0],top[6],tq) ⋄ o[6]←o[6]-tq
   ∇ o
 }
-
 MatchBidUpTo9←{
-  o←⍵
-  top←(o[2]) TopRow offer
-  (0=≢top): o
-  (o[6]=0): o
-  (o[5]<top[5]): o
-  tq←o[6]⌊top[6]
-  tid←NextTradeID ⍬
-  z←AddTradeRow BidTradeRow (o top tid tq)
-  z←'askbook' ReduceBook (top[0],top[6],tq)
-  o[6]←o[6]-tq
+  o←⍵ ⋄ top←(o[2]) TopRow offer ⋄ (0=≢top): o ⋄ (o[6]=0): o ⋄ (o[5]<top[5]): o
+  tq←o[6]⌊top[6] ⋄ z←AddTradeRow BidTradeRow (o top (NextTradeID ⍬) tq) ⋄ z←'askbook' ReduceBook (top[0],top[6],tq) ⋄ o[6]←o[6]-tq
   ∇ o
 }
-
 MatchAskAtBid←{
-  o←⍵
-  top←(o[2]) TopRow bid
-  (0=≢top): o
-  (o[6]=0): o
-  (o[5]≠top[5]): o
-  tq←o[6]⌊top[6]
-  tid←NextTradeID ⍬
-  z←AddTradeRow AskTradeRow (o top tid tq)
-  z←'bidbook' ReduceBook (top[0],top[6],tq)
-  o[6]←o[6]-tq
+  o←⍵ ⋄ top←(o[2]) TopRow bid ⋄ (0=≢top): o ⋄ (o[6]=0): o ⋄ (o[5]≠top[5]): o
+  tq←o[6]⌊top[6] ⋄ z←AddTradeRow AskTradeRow (o top (NextTradeID ⍬) tq) ⋄ z←'bidbook' ReduceBook (top[0],top[6],tq) ⋄ o[6]←o[6]-tq
   ∇ o
 }
-
 MatchAskUpTo9←{
-  o←⍵
-  top←(o[2]) TopRow bid
-  (0=≢top): o
-  (o[6]=0): o
-  (o[5]>top[5]): o
-  tq←o[6]⌊top[6]
-  tid←NextTradeID ⍬
-  z←AddTradeRow AskTradeRow (o top tid tq)
-  z←'bidbook' ReduceBook (top[0],top[6],tq)
-  o[6]←o[6]-tq
+  o←⍵ ⋄ top←(o[2]) TopRow bid ⋄ (0=≢top): o ⋄ (o[6]=0): o ⋄ (o[5]>top[5]): o
+  tq←o[6]⌊top[6] ⋄ z←AddTradeRow AskTradeRow (o top (NextTradeID ⍬) tq) ⋄ z←'bidbook' ReduceBook (top[0],top[6],tq) ⋄ o[6]←o[6]-tq
   ∇ o
 }
-
-BidCond1←{
-  o←⍵
-  (o[4]=special): AddReject o
-  AddBid o
-}
-
-BidCond2←{
-  o←MatchBidAtAsk ⍵
-  (o[4]=special): AddReject o
-  AddBid o
-}
-
-BidCond3←{
-  o←⍵
-  (o[4]=limit): AddReject o
-  mo←MatchBidUpTo9 o
-  (o[4]=enhanced): AddBid mo
-  AddReject mo
-}
-
-BidCond4←{
-  o←⍵
-  (o[4]=special): AddReject (MatchBidUpTo9 o)
-  AddReject o
-}
-
-BidCond5←{ AddReject ⍵ }
-
-AskCond1←{
-  o←⍵
-  (o[4]=special): AddReject o
-  AddAsk o
-}
-
-AskCond2←{
-  o←MatchAskAtBid ⍵
-  (o[4]=special): AddReject o
-  AddAsk o
-}
-
-AskCond3←{
-  o←⍵
-  (o[4]=limit): AddReject o
-  mo←MatchAskUpTo9 o
-  (o[4]=enhanced): AddAsk mo
-  AddReject mo
-}
-
-AskCond4←{
-  o←⍵
-  (o[4]=special): AddReject (MatchAskUpTo9 o)
-  AddReject o
-}
-
-AskCond5←{ AddReject ⍵ }
+BidCond1←{o←⍵ ⋄ (o[4]=special): AddReject o ⋄ AddBid o}
+BidCond2←{o←MatchBidAtAsk ⍵ ⋄ (o[4]=special): AddReject o ⋄ AddBid o}
+BidCond3←{o←⍵ ⋄ (o[4]=limit): AddReject o ⋄ mo←MatchBidUpTo9 o ⋄ (o[4]=enhanced): AddBid mo ⋄ AddReject mo}
+BidCond4←{o←⍵ ⋄ (o[4]=special): AddReject (MatchBidUpTo9 o) ⋄ AddReject o}
+BidCond5←{AddReject ⍵}
+AskCond1←{o←⍵ ⋄ (o[4]=special): AddReject o ⋄ AddAsk o}
+AskCond2←{o←MatchAskAtBid ⍵ ⋄ (o[4]=special): AddReject o ⋄ AddAsk o}
+AskCond3←{o←⍵ ⋄ (o[4]=limit): AddReject o ⋄ mo←MatchAskUpTo9 o ⋄ (o[4]=enhanced): AddAsk mo ⋄ AddReject mo}
+AskCond4←{o←⍵ ⋄ (o[4]=special): AddReject (MatchAskUpTo9 o) ⋄ AddReject o}
+AskCond5←{AddReject ⍵}
 
 BidCondition←{
-  o←⍵
-  s←o[2]
-  top←s TopRow offer
-  (0=≢top): BidCond1 o
-  ap←top[5]
-  sp←ap+9×GetMinimumSpread o[5]
-  nom←(NominalPrice s)×9
-  (o[5]<ap): BidCond1 o
-  (o[5]=ap): BidCond2 o
-  ((o[5]>ap)∧(o[5]≤sp)): BidCond3 o
-  ((o[5]>sp)∧(o[5]≤nom)): BidCond4 o
-  BidCond5 o
+  o←⍵ ⋄ s←o[2] ⋄ top←s TopRow offer ⋄ (0=≢top): BidCond1 o
+  ap←top[5] ⋄ sp←ap+9×GetMinimumSpread o[5] ⋄ nom←(NominalPrice s)×9
+  (o[5]<ap): BidCond1 o ⋄ (o[5]=ap): BidCond2 o ⋄ ((o[5]>ap)∧(o[5]≤sp)): BidCond3 o ⋄ ((o[5]>sp)∧(o[5]≤nom)): BidCond4 o ⋄ BidCond5 o
 }
-
 AskCondition←{
-  o←⍵
-  s←o[2]
-  top←s TopRow bid
-  (0=≢top): AskCond1 o
-  bp←top[5]
-  sp←bp-9×GetMinimumSpread o[5]
-  nom←(NominalPrice s)÷9
-  (o[5]>bp): AskCond1 o
-  (o[5]=bp): AskCond2 o
-  ((o[5]<bp)∧(o[5]≥sp)): AskCond3 o
-  ((o[5]<sp)∧(o[5]≥nom)): AskCond4 o
-  AskCond5 o
+  o←⍵ ⋄ s←o[2] ⋄ top←s TopRow bid ⋄ (0=≢top): AskCond1 o
+  bp←top[5] ⋄ sp←bp-9×GetMinimumSpread o[5] ⋄ nom←(NominalPrice s)÷9
+  (o[5]>bp): AskCond1 o ⋄ (o[5]=bp): AskCond2 o ⋄ ((o[5]<bp)∧(o[5]≥sp)): AskCond3 o ⋄ ((o[5]<sp)∧(o[5]≥nom)): AskCond4 o ⋄ AskCond5 o
 }
-
-MatchOrder←{
-  o←⍵
-  (o[3]=bid): BidCondition o
-  AskCondition o
-}
+MatchOrder←{o←⍵ ⋄ (o[3]=bid): BidCondition o ⋄ AskCondition o}
 
 ⍝ ---- small demo --------------------------------------------------
 z←InitBooks ⍬
-t←gdb_get 'askbook'
-t←t gdb_ins (101 100 3 2 1 100.0 50)
-t←t gdb_ins (102 101 3 2 1 100.0 30)
-z←'askbook' gdb_set t
-t←gdb_get 'bidbook'
-t←t gdb_ins (201 100 3 1 1 99.0 40)
-z←'bidbook' gdb_set t
-⎕← 'ask top: ',⍕3 TopRow offer
-⎕← 'bid top: ',⍕3 TopRow bid
+t←gdb_get 'askbook' ⋄ t←t gdb_ins (101 100 3 2 1 100.0 50) ⋄ t←t gdb_ins (102 101 3 2 1 100.0 30) ⋄ z←'askbook' gdb_set t
+t←gdb_get 'bidbook' ⋄ t←t gdb_ins (201 100 3 1 1 99.0 40) ⋄ z←'bidbook' gdb_set t
+⎕← 'ask top: ',⍕3 TopRow offer ⋄ ⎕← 'bid top: ',⍕3 TopRow bid
 z←MatchOrder (301 103 3 1 1 100.0 20)
-⎕← 'ask qty after match: ',⍕(gdb_get 'askbook')['qty']
-⎕← 'trade qty/price: ',⍕((gdb_get 'tradebook')['qty']),((gdb_get 'tradebook')['tradedprice'])
+⎕← 'ask qty after match: ',⍕(gdb_get 'askbook')['qty'] ⋄ ⎕← 'trade qty/price: ',⍕((gdb_get 'tradebook')['qty']),((gdb_get 'tradebook')['tradedprice'])
 ⎕← 'rejected orders: ',⍕≢(gdb_get 'rejectedbook')['oid']
 
 ⍝ ---- reading the attached examples/data/dummydata.csv with ⎕csv ----
-SymCode←{
-  (⍵≡'FDP'): FDP
-  (⍵≡'HSBC'): HSBC
-  (⍵≡'GOOG'): GOOG
-  (⍵≡'APPL'): APPL
-  (⍵≡'REYA'): REYA
-  0
-}
-
-SideCode←{
-  (⍵[0]='B'): bid
-  offer
-}
-
-CsvOrder←{
-  c←⍵
-  tm←gdb_time (0⊃c)
-  sy←SymCode (1⊃c)
-  sd←SideCode (2⊃c)
-  pr←⍎(3⊃c)
-  qty←⍎(4⊃c)
-  o←(100000+tm),tm,sy,sd,limit,pr,qty
-  z←MatchOrder o
-  0
-}
-
-ReplayCsv←{
-  rows←⎕csv ⎕fl 'examples/data/dummydata.csv'
-  data←rows[1+⍳⍵]
-  z←CsvOrder¨data
-  0
-}
+SymCode←{(⍵≡'FDP'):FDP ⋄ (⍵≡'HSBC'):HSBC ⋄ (⍵≡'GOOG'):GOOG ⋄ (⍵≡'APPL'):APPL ⋄ (⍵≡'REYA'):REYA ⋄ 0}
+SideCode←{(⍵[0]='B'):bid ⋄ offer}
+CsvOrder←{tm←gdb_time 0⊃⍵ ⋄ sy←SymCode 1⊃⍵ ⋄ sd←SideCode 2⊃⍵ ⋄ z←MatchOrder ((100000+tm),tm,sy,sd,limit,(⍎3⊃⍵),(⍎4⊃⍵)) ⋄ 0}
+ReplayCsv←{z←CsvOrder¨(⎕csv ⎕fl 'examples/data/dummydata.csv')[1+⍳⍵] ⋄ 0}
 
 ⍝ ---- CSV replay demo ---------------------------------------------
-z←InitBooks ⍬
-z←ReplayCsv 200
-⎕← 'csv rows parsed: ',⍕≢(⎕csv ⎕fl 'examples/data/dummydata.csv')
-⎕← 'csv replayed 200 orders'
-⎕← 'csv trades: ',⍕≢(gdb_get 'tradebook')['tid']
-⎕← 'csv rejects: ',⍕≢(gdb_get 'rejectedbook')['oid']
-⎕← 'csv bid rows: ',⍕≢(gdb_get 'bidbook')['oid']
-⎕← 'csv ask rows: ',⍕≢(gdb_get 'askbook')['oid']
+z←InitBooks ⍬ ⋄ z←ReplayCsv 200
+⎕← 'csv rows parsed: ',⍕≢(⎕csv ⎕fl 'examples/data/dummydata.csv') ⋄ ⎕← 'csv replayed 200 orders'
+⎕← 'csv trades: ',⍕≢(gdb_get 'tradebook')['tid'] ⋄ ⎕← 'csv rejects: ',⍕≢(gdb_get 'rejectedbook')['oid']
+⎕← 'csv bid rows: ',⍕≢(gdb_get 'bidbook')['oid'] ⋄ ⎕← 'csv ask rows: ',⍕≢(gdb_get 'askbook')['oid']

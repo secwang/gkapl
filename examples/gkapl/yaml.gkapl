@@ -11,20 +11,9 @@
 ⍝ the original TEST harness is represented by ⎕assert tests below.
 
 ⍝ ---- constants -------------------------------------------------
-_ M S K Q←⍳5
-TM←1 ⋄ TS←2 ⋄ TK←3
-LF←⎕UCS 10 ⋄ HT←⎕UCS 9 ⋄ WS←HT,' '
-I←{(⊂⍵)⌷⍺}
-tt←'tag:yaml.org,2002:map' 'tag:yaml.org,2002:seq' 'tag:yaml.org,2002:str'
-ver←1 2
-hnd←'!' '!!'
-pfx←'!' 'tag:yaml.org,2002:'
-E←''
-q0←⊂E
-emptyout←(⍬ ⍬ ⍬ ⍬ ⍬ ⍬ tt q0 ver hnd pfx)
-
-tov←{,⍵}                       ⍝ test helper: disclose a token vector
-pre0←{⍵=0: ⍺ ⋄ (⊂E),⍺}         ⍝ prepend an empty-string token (Y35 root row)
+_ M S K Q←⍳5 ⋄ TM←1 ⋄ TS←2 ⋄ TK←3 ⋄ LF←⎕UCS 10 ⋄ HT←⎕UCS 9 ⋄ WS←HT,' ' ⋄ I←{(⊂⍵)⌷⍺}
+tt←'tag:yaml.org,2002:map' 'tag:yaml.org,2002:seq' 'tag:yaml.org,2002:str' ⋄ ver←1 2 ⋄ hnd←'!' '!!' ⋄ pfx←'!' 'tag:yaml.org,2002:' ⋄ E←'' ⋄ q0←⊂E
+emptyout←(⍬ ⍬ ⍬ ⍬ ⍬ ⍬ tt q0 ver hnd pfx) ⋄ tov←{,⍵} ⋄ pre0←{⍵=0: ⍺ ⋄ (⊂E),⍺}
 
 ⍝ ---- parser ----------------------------------------------------
 PS←{
@@ -78,14 +67,10 @@ PS←{
 
  ⍝ normalise indentation widths to nesting levels
  u←(⊢I⍋)∪d ⋄ d←u⍳d
- oldd←d ⋄ oldk←k
- n32←d+←S M∊⍨⊃k
+ (oldd oldk)←d k ⋄ n32←d+←S M∊⍨⊃k
 
  ⍝ prepend root row when the document starts with a map/sequence
- d←(n32↑oldd),d
- k←(n32↑oldk),k
- q←(n32↑0),q
- c←c pre0 n32
+ (d k q c)←((n32↑oldd),d) ((n32↑oldk),k) ((n32↑0),q) (c pre0 n32)
 
  ⍝ rotate kinds and mark leaves K; derive type tags
  k⊖⍨←1 ⋄ k[⍸d≥1⊖d]←K
@@ -97,138 +82,44 @@ PS←{
 ⍝ ---- tests (adapted from dayaml Y.apln TEST cases) -------------
 ⍝ Empty input
 r←PS ''
-z←⎕assert 0=≢r[0]
-z←⎕assert 0=≢r[1]
-z←⎕assert 0=≢r[2]
-z←⎕assert 0=≢r[3]
-z←⎕assert 0=≢r[4]
-z←⎕assert 0=≢r[5]
-z←⎕assert 1=≢r[7]
-z←⎕assert 0=≢tov r[7][0]
-z←⎕assert r[8]≡1 2
-z←⎕assert r[9]≡'!' '!!'
-z←⎕assert r[10]≡'!' 'tag:yaml.org,2002:'
-
+z←⎕assert (0=≢r[0])∧(0=≢r[1])∧(0=≢r[2])∧(0=≢r[3])∧(0=≢r[4])∧(0=≢r[5])∧(1=≢r[7])∧(0=≢tov r[7][0])∧(r[8]≡1 2)∧(r[9]≡'!' '!!')∧(r[10]≡'!' 'tag:yaml.org,2002:')
 ⍝ Plain scalar singleton
-r←PS 'beware the drool'
-z←⎕assert r[0]≡,0
-z←⎕assert r[1]≡,K
-z←⎕assert r[2]≡,TK
-z←⎕assert (≢r[5])=1
-z←⎕assert (tov r[5][0])≡'beware the drool'
-
+r←PS 'beware the drool' ⋄ z←⎕assert (r[0]≡,0)∧(r[1]≡,K)∧(r[2]≡,TK)∧((≢r[5])=1)∧((tov r[5][0])≡'beware the drool')
 ⍝ One-line comment singleton
-r←PS '# asparagus goodies'
-z←⎕assert r[0]≡⍬
-
+r←PS '# asparagus goodies' ⋄ z←⎕assert r[0]≡⍬
 ⍝ Plain scalar with whitespace padding
-r←PS '   drosophilia melancholia     '
-z←⎕assert (tov r[5][0])≡'drosophilia melancholia'
-
+r←PS '   drosophilia melancholia     ' ⋄ z←⎕assert (tov r[5][0])≡'drosophilia melancholia'
 ⍝ Inline comment
-r←PS 'monkey business # for profit'
-z←⎕assert (tov r[5][0])≡'monkey business'
-
+r←PS 'monkey business # for profit' ⋄ z←⎕assert (tov r[5][0])≡'monkey business'
 ⍝ Single-quoted string
-r←PS '''fiona barrusta'''
-z←⎕assert r[1]≡,K
-z←⎕assert r[2]≡,TK
-z←⎕assert (tov r[5][0])≡'fiona barrusta'
-
+r←PS '''fiona barrusta''' ⋄ z←⎕assert (r[1]≡,K)∧(r[2]≡,TK)∧((tov r[5][0])≡'fiona barrusta')
 ⍝ Single-quoted empty scalar
-r←PS ''''''
-z←⎕assert r[1]≡,K
-z←⎕assert r[2]≡,TK
-z←⎕assert 0=≢tov r[5][0]
-
+r←PS '''''' ⋄ z←⎕assert (r[1]≡,K)∧(r[2]≡,TK)∧(0=≢tov r[5][0])
 ⍝ Double-quoted scalar
-r←PS '"dreamers in droves"'
-z←⎕assert r[1]≡,K
-z←⎕assert r[2]≡,TK
-z←⎕assert (tov r[5][0])≡'dreamers in droves'
-
+r←PS '"dreamers in droves"' ⋄ z←⎕assert (r[1]≡,K)∧(r[2]≡,TK)∧((tov r[5][0])≡'dreamers in droves')
 ⍝ Double-quoted empty scalar
-r←PS '""'
-z←⎕assert r[1]≡,K
-z←⎕assert r[2]≡,TK
-z←⎕assert 0=≢tov r[5][0]
-
+r←PS '""' ⋄ z←⎕assert (r[1]≡,K)∧(r[2]≡,TK)∧(0=≢tov r[5][0])
 ⍝ Sequence wrapping
-r←PS ('- APL' '- ???' '- PROFIT')
-z←⎕assert 4=≢r[1]
-z←⎕assert r[1]≡S K K K
-z←⎕assert (≢r[5])=4
-z←⎕assert (tov r[5][1])≡'APL'
-z←⎕assert (tov r[5][2])≡'???'
-z←⎕assert (tov r[5][3])≡'PROFIT'
-
+r←PS ('- APL' '- ???' '- PROFIT') ⋄ z←⎕assert (4=≢r[1])∧(r[1]≡S K K K)∧((≢r[5])=4)∧((tov r[5][1])≡'APL')∧((tov r[5][2])≡'???')∧((tov r[5][3])≡'PROFIT')
 ⍝ Empty lines
-r←PS ('- APL' '' '- ???' '' '- PROFIT')
-z←⎕assert 4=≢r[0]
-
+r←PS ('- APL' '' '- ???' '' '- PROFIT') ⋄ z←⎕assert 4=≢r[0]
 ⍝ Comment lines
-r←PS ('meyers-briggs:' '  # types' '  - intj' '  - infp')
-z←⎕assert 4=≢r[0]
-
+r←PS ('meyers-briggs:' '  # types' '  - intj' '  - infp') ⋄ z←⎕assert 4=≢r[0]
 ⍝ Padded double quoted scalar
-r←PS '   "this is a test"    '
-z←⎕assert (tov r[5][0])≡'this is a test'
-
+r←PS '   "this is a test"    ' ⋄ z←⎕assert (tov r[5][0])≡'this is a test'
 ⍝ Simple maps
 r←PS ('abc: 123' 'norse: gods' 'emily: bronte')
-z←⎕assert 4=≢r[1]
-z←⎕assert (≢r[5])=4
-z←⎕assert (tov r[5][1])≡'123'
-z←⎕assert (tov r[5][2])≡'gods'
-z←⎕assert (tov r[5][3])≡'bronte'
-z←⎕assert r[4]≡0 1 2 3
-z←⎕assert 4=≢r[7]
-z←⎕assert 0=≢tov r[7][0]
-z←⎕assert (tov r[7][1])≡'abc'
-z←⎕assert (tov r[7][2])≡'norse'
-z←⎕assert (tov r[7][3])≡'emily'
-
+z←⎕assert (4=≢r[1])∧((≢r[5])=4)∧((tov r[5][1])≡'123')∧((tov r[5][2])≡'gods')∧((tov r[5][3])≡'bronte')∧(r[4]≡0 1 2 3)∧(4=≢r[7])∧(0=≢tov r[7][0])∧((tov r[7][1])≡'abc')∧((tov r[7][2])≡'norse')∧((tov r[7][3])≡'emily')
 ⍝ Simple maps with empty lines
-r←PS ('abc: 123' '' 'norse: gods' '' '      ' 'emily: bronte' ' ' '')
-z←⎕assert (≢r[5])=4
-z←⎕assert (tov r[5][3])≡'bronte'
-
+r←PS ('abc: 123' '' 'norse: gods' '' '      ' 'emily: bronte' ' ' '') ⋄ z←⎕assert ((≢r[5])=4)∧((tov r[5][3])≡'bronte')
 ⍝ Sequence of sequences
 r←PS ('-' ' - dresser' ' - drawers' '- buzz lightyear')
-z←⎕assert r[1]≡S S K K K
-z←⎕assert r[0]≡0 1 2 2 1
-z←⎕assert (≢r[5])=5
-z←⎕assert 0=≢tov r[5][0]
-z←⎕assert 0=≢tov r[5][1]
-z←⎕assert (tov r[5][2])≡'dresser'
-z←⎕assert (tov r[5][3])≡'drawers'
-z←⎕assert (tov r[5][4])≡'buzz lightyear'
-
+z←⎕assert (r[1]≡S S K K K)∧(r[0]≡0 1 2 2 1)∧((≢r[5])=5)∧(0=≢tov r[5][0])∧(0=≢tov r[5][1])∧((tov r[5][2])≡'dresser')∧((tov r[5][3])≡'drawers')∧((tov r[5][4])≡'buzz lightyear')
 ⍝ Comments inside quotes and URL fragments survive
-r←PS 'key: "value # not comment"'
-z←⎕assert (tov r[5][1])≡'value # not comment'
-r←PS '"abc # def"'
-z←⎕assert (tov r[5][0])≡'abc # def'
-r←PS 'url: http://example.com/x#frag'
-z←⎕assert (tov r[5][1])≡'http://example.com/x#frag'
-r←PS '''a # b'' # tail'
-z←⎕assert (tov r[5][0])≡'a # b'
-
+r←PS 'key: "value # not comment"' ⋄ z←⎕assert (tov r[5][1])≡'value # not comment' ⋄ r←PS '"abc # def"' ⋄ z←⎕assert (tov r[5][0])≡'abc # def'
+r←PS 'url: http://example.com/x#frag' ⋄ z←⎕assert (tov r[5][1])≡'http://example.com/x#frag' ⋄ r←PS '''a # b'' # tail' ⋄ z←⎕assert (tov r[5][0])≡'a # b'
 ⍝ Map with a nested sequence child
-r←PS ('meyers-briggs:' '  # types' '  - intj' '  - infp')
-z←⎕assert r[0]≡0 1 2 2
-z←⎕assert r[1]≡1 2 3 3
-z←⎕assert r[4]≡0 1 0 0
-z←⎕assert (tov r[5][3])≡'infp'
-z←⎕assert (tov r[7][1])≡'meyers-briggs'
-
+r←PS ('meyers-briggs:' '  # types' '  - intj' '  - infp') ⋄ z←⎕assert (r[0]≡0 1 2 2)∧(r[1]≡1 2 3 3)∧(r[4]≡0 1 0 0)∧((tov r[5][3])≡'infp')∧((tov r[7][1])≡'meyers-briggs')
 ⍝ Nested map
-r←PS ('meyers-briggs:' '  type: infj')
-z←⎕assert r[0]≡0 1 2
-z←⎕assert r[1]≡1 1 3
-z←⎕assert r[4]≡0 1 2
-z←⎕assert (tov r[5][2])≡'infj'
-z←⎕assert (tov r[7][1])≡'meyers-briggs'
-z←⎕assert (tov r[7][2])≡'type'
-
+r←PS ('meyers-briggs:' '  type: infj') ⋄ z←⎕assert (r[0]≡0 1 2)∧(r[1]≡1 1 3)∧(r[4]≡0 1 2)∧((tov r[5][2])≡'infj')∧((tov r[7][1])≡'meyers-briggs')∧((tov r[7][2])≡'type')
 ⎕←'PASS yaml tokenizer'

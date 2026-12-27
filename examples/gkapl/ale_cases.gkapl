@@ -1,128 +1,43 @@
 ⍝ ALE line editor regression assertions (run with examples/gkapl/ale.gkapl)
-zz0←⎕loadlib 'sys'
-zz0←RESET 0
-mk←{z←0⍴⊂'' ⋄ i←0
-L:
- i≥≢⍵: z
- z←z,⊂⍵[i]
- i←i+1
- →L}
-mk1←{z←0⍴⊂'' ⋄ z←z,⊂,⍵ ⋄ z}
-setbuf←{zz0←RESET 0 ⋄ efn ⍵}
-
+zz0←⎕loadlib 'sys' ⋄ zz0←RESET 0
+mk←aslines ⋄ mk1←aslines ⋄ setbuf←{zz0←RESET 0 ⋄ efn ⍵}
 lines←mk ('alpha' 'beta' 'gamma')
-res←setbuf lines
-res←⎕assert (res=0)∧(_=3)∧(∆≡lines)∧((_a 0)≡1 3)
+res←setbuf lines ⋄ res←⎕assert (res=0)∧(_=3)∧(∆≡lines)∧((_a 0)≡1 3)
 ⍝ a / undo
-∆inq←0⍴⊂''
-∆inq←∆inq,⊂'between'
-∆inq←∆inq,⊂'.'
-res←a 1
-res←⎕assert (res=0)∧(_=2)∧(∆f=1)∧(∆≡mk('alpha' 'between' 'beta' 'gamma'))
-res←u 0
-res←⎕assert (res=0)∧(∆≡lines)∧(_=3)
+∆inq←('between' '.') ⋄ res←a 1 ⋄ res←⎕assert (res=0)∧(_=2)∧(∆f=1)∧(∆≡mk('alpha' 'between' 'beta' 'gamma')) ⋄ res←u 0 ⋄ res←⎕assert (res=0)∧(∆≡lines)∧(_=3)
 ⍝ i / undo
-∆inq←0⍴⊂''
-∆inq←∆inq,⊂'first'
-∆inq←∆inq,⊂'.'
-res←i 1
-res←⎕assert (res=0)∧(_=1)∧(∆≡mk('first' 'alpha' 'beta' 'gamma'))
-res←u 0
-res←⎕assert (res=0)∧(∆≡lines)
+∆inq←('first' '.') ⋄ res←i 1 ⋄ res←⎕assert (res=0)∧(_=1)∧(∆≡mk('first' 'alpha' 'beta' 'gamma')) ⋄ res←u 0 ⋄ res←⎕assert (res=0)∧(∆≡lines)
 ⍝ c / undo
-∆inq←0⍴⊂''
-∆inq←∆inq,⊂'B2'
-∆inq←∆inq,⊂'B3'
-∆inq←∆inq,⊂'.'
-res←c 2 3
-res←⎕assert (res=0)∧(_=3)∧(∆≡mk('alpha' 'B2' 'B3'))
-res←u 0
-res←⎕assert (res=0)∧(∆≡lines)
+∆inq←('B2' 'B3' '.') ⋄ res←c 2 3 ⋄ res←⎕assert (res=0)∧(_=3)∧(∆≡mk('alpha' 'B2' 'B3')) ⋄ res←u 0 ⋄ res←⎕assert (res=0)∧(∆≡lines)
 ⍝ d / undo
-res←d 2 3
-res←⎕assert (res=0)∧(_=1)∧(∆≡mk1 'alpha')
-res←u 0
-res←⎕assert (res=0)∧(∆≡lines)
+res←d 2 3 ⋄ res←⎕assert (res=0)∧(_=1)∧(∆≡mk1 'alpha') ⋄ res←u 0 ⋄ res←⎕assert (res=0)∧(∆≡lines)
 ⍝ j / undo
-res←j 2 3
-res←⎕assert (res=0)∧(_=2)∧(∆≡mk('alpha' 'betagamma'))
-res←u 0
+res←j 2 3 ⋄ res←⎕assert (res=0)∧(_=2)∧(∆≡mk('alpha' 'betagamma')) ⋄ res←u 0
 ⍝ t / m / undo
-res←(1 2)t 3
-res←⎕assert (res=0)∧(_=5)∧(∆≡mk('alpha' 'beta' 'gamma' 'alpha' 'beta'))
-res←u 0
-res←(2 3)m 0
-res←⎕assert (res=0)∧(_=2)∧(∆≡mk('beta' 'gamma' 'alpha'))
-res←u 0
+res←(1 2)t 3 ⋄ res←⎕assert (res=0)∧(_=5)∧(∆≡mk('alpha' 'beta' 'gamma' 'alpha' 'beta')) ⋄ res←u 0
+res←(2 3)m 0 ⋄ res←⎕assert (res=0)∧(_=2)∧(∆≡mk('beta' 'gamma' 'alpha')) ⋄ res←u 0
 ⍝ s / regex address / undo
-res←setbuf mk('one two' 'two three' 'three four')
-res←p 1 1
-_←1
-res←(1 3)s ('two' 'TWO' 0)
-res←⎕assert (res=0)∧(_=2)∧(∆≡mk('one TWO' 'TWO three' 'three four'))
-_←2
-res←⎕assert ((_r 'TWO')=1)
-res←⎕assert ((_s 'four')=3)
-res←u 0
-res←⎕assert (res=0)∧(∆≡mk('one two' 'two three' 'three four'))
+res←setbuf mk('one two' 'two three' 'three four') ⋄ res←p 1 1 ⋄ _←1
+res←(1 3)s ('two' 'TWO' 0) ⋄ res←⎕assert (res=0)∧(_=2)∧(∆≡mk('one TWO' 'TWO three' 'three four'))
+_←2 ⋄ res←⎕assert ((_r 'TWO')=1) ⋄ res←⎕assert ((_s 'four')=3) ⋄ res←u 0 ⋄ res←⎕assert (res=0)∧(∆≡mk('one two' 'two three' 'three four'))
 ⍝ g / v
 res←setbuf mk('alpha' 'beta' 'gamma')
-res←(1 3){zz0←⍵ ⋄ 0}g 'beta'
-res←⎕assert (res=0)∧(_=2)
-res←(1 3){zz0←⍵ ⋄ 0}v 'beta'
-res←⎕assert (res=0)∧(_=3)
+res←(1 3){zz0←⍵ ⋄ 0}g 'beta' ⋄ res←⎕assert (res=0)∧(_=2) ⋄ res←(1 3){zz0←⍵ ⋄ 0}v 'beta' ⋄ res←⎕assert (res=0)∧(_=3)
 ⍝ l / n / p / z
-res←setbuf mk('a	b' 'plain')
-res←p 1 2
-res←⎕assert (res=0)∧(_=2)
-res←l 1 2
-res←⎕assert (res=0)∧(_=2)
-res←n 1 2
-res←⎕assert (res=0)∧(_=2)
-_←0
-res←z 2
-res←⎕assert (res=0)∧(_=2)
+res←setbuf mk('a	b' 'plain') ⋄ res←p 1 2 ⋄ res←⎕assert (res=0)∧(_=2) ⋄ res←l 1 2 ⋄ res←⎕assert (res=0)∧(_=2) ⋄ res←n 1 2 ⋄ res←⎕assert (res=0)∧(_=2) ⋄ _←0 ⋄ res←z 2 ⋄ res←⎕assert (res=0)∧(_=2)
 ⍝ k marks
-res←setbuf lines
-res←2 k 'tag'
-res←⎕assert (res=0)∧((0 ⎕json ∆m['marks'])≡'["tag"]')∧((0 ⎕json ∆m['lines'])≡'[2]')
+res←setbuf lines ⋄ res←2 k 'tag' ⋄ res←⎕assert (res=0)∧((0 ⎕json ∆m['marks'])≡'["tag"]')∧((0 ⎕json ∆m['lines'])≡'[2]')
 ⍝ G / V prompt commands
-res←setbuf mk('one' 'two')
-∆inq←0⍴⊂''
-∆inq←∆inq,⊂'1 k ''x'''
-res←(1 2)G 'one'
-res←⎕assert (res=0)∧((0 ⎕json ∆m['lines'])≡'[1]')
-res←setbuf mk('one' 'two')
-∆inq←0⍴⊂''
-∆inq←∆inq,⊂'1 k ''y'''
-res←(1 2)V 'one'
-res←⎕assert (res=0)∧((0 ⎕json ∆m['lines'])≡'[1]')
+res←setbuf mk('one' 'two') ⋄ ∆inq←⊂'1 k ''x''' ⋄ res←(1 2)G 'one' ⋄ res←⎕assert (res=0)∧((0 ⎕json ∆m['lines'])≡'[1]')
+res←setbuf mk('one' 'two') ⋄ ∆inq←⊂'1 k ''y''' ⋄ res←(1 2)V 'one' ⋄ res←⎕assert (res=0)∧((0 ⎕json ∆m['lines'])≡'[1]')
 ⍝ file commands
-pfn←'/tmp/gkapl_ale_test.txt'
-zz0←⎕sh 'rm -f /tmp/gkapl_ale_test.txt'
-res←setbuf lines
-res←w pfn
-res←⎕assert (res=0)∧(∆f=0)∧((0 ⎕json ⎕fl pfn)≡(0 ⎕json lines))
-∆f←1
-res←q 0
-res←⎕assert (res=12)∧(∆quit=0)∧(∆name≡pfn)
-∆f←0
-res←E '/tmp/gkapl_ale_missing.txt'
-res←⎕assert (res=22)
-res←setbuf mk1 'x'
-res←e pfn
-res←⎕assert (res=0)∧(∆≡lines)∧(∆name≡pfn)∧(_=3)
-res←setbuf (0⍴⊂'')
-res←0 r (mk('head' 'tail'))
-res←⎕assert (res=0)∧(_=2)∧(∆≡mk('head' 'tail'))
-res←setbuf (0⍴⊂'')
-res←0 r pfn
-res←⎕assert (res=0)∧(_=3)∧(∆≡lines)
-res←(1 1)W pfn
-res←⎕assert (res=0)∧((0 ⎕json ⎕fl pfn)≡'["alpha","beta","gamma","alpha"]')
-res←setbuf lines
-res←wq pfn
-res←⎕assert (res=0)∧(∆quit=1)
-zz0←⎕sh 'rm -f /tmp/gkapl_ale_test.txt'
-zz0←RESET 0
+pfn←'/tmp/gkapl_ale_test.txt' ⋄ zz0←⎕sh 'rm -f /tmp/gkapl_ale_test.txt' ⋄ res←setbuf lines ⋄ res←w pfn ⋄ res←⎕assert (res=0)∧(∆f=0)∧((0 ⎕json ⎕fl pfn)≡(0 ⎕json lines))
+∆f←1 ⋄ res←q 0 ⋄ res←⎕assert (res=12)∧(∆quit=0)∧(∆name≡pfn)
+∆f←0 ⋄ res←E '/tmp/gkapl_ale_missing.txt' ⋄ res←⎕assert (res=22)
+res←setbuf mk1 'x' ⋄ res←e pfn ⋄ res←⎕assert (res=0)∧(∆≡lines)∧(∆name≡pfn)∧(_=3)
+res←setbuf (0⍴⊂'') ⋄ res←0 r (mk('head' 'tail')) ⋄ res←⎕assert (res=0)∧(_=2)∧(∆≡mk('head' 'tail'))
+res←setbuf (0⍴⊂'') ⋄ res←0 r pfn ⋄ res←⎕assert (res=0)∧(_=3)∧(∆≡lines)
+res←(1 1)W pfn ⋄ res←⎕assert (res=0)∧((0 ⎕json ⎕fl pfn)≡'["alpha","beta","gamma","alpha"]')
+res←setbuf lines ⋄ res←wq pfn ⋄ res←⎕assert (res=0)∧(∆quit=1)
+zz0←⎕sh 'rm -f /tmp/gkapl_ale_test.txt' ⋄ zz0←RESET 0
 ⎕← 'PASS ale line editor'

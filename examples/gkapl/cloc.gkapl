@@ -1,94 +1,31 @@
 ⍝ cloc.gkapl — count lines in project .k and .gkapl files (cloc-style table).
-⍝ Run from the repository root:
-⍝   bin/gkapl examples/gkapl/cloc.gkapl
-
-z←⎕loadlib 'sys'
-tmp←'/tmp/gkapl_cloc_paths.txt'
+⍝ Run from the repository root: bin/gkapl examples/gkapl/cloc.gkapl
+z←⎕loadlib 'sys' ⋄ tmp←'/tmp/gkapl_cloc_paths.txt'
 cmd←'walk(){ for f in "$1"/*; do if [ "$f" = "./.git" ]; then :; elif [ -d "$f" ]; then walk "$f"; else case "$f" in *.k|*.gkapl) printf "%s\n" "$f";; esac; fi; done; }; walk . > ',tmp
-z←⎕sh cmd
-paths←⎕fl tmp
-z←⎕fdel tmp
+z←⎕sh cmd ⋄ paths←⎕fl tmp ⋄ z←⎕fdel tmp
 
 ⍝ bytewise lexicographic string sort (no external sort utility)
-strlt←{
-  a←⎕ic ⍺
-  b←⎕ic ⍵
-  n←(≢a)⌊≢b
-  d←(n↑a)≠(n↑b)
-  i←d⍳1
-  i<n: a[i]<b[i]
-  (≢a)<(≢b)
-}
-sortperm←{
-  n←≢⍵
-  n<2: ⍳n
-  p←∇ (n-1)↑⍵
-  s←⍵[n-1]
-  all←⍵
-  b←{s strlt all[⍵]}¨p
-  j←b⍳1
-  (j↑p),(n-1),(j↓p)
-}
+strlt←{(a b)←⎕ic¨⍺ ⍵ ⋄ n←(≢a)⌊≢b ⋄ i←((n↑a)≠n↑b)⍳1 ⋄ i<n: a[i]<b[i] ⋄ (≢a)<(≢b)}
+sortperm←{n←≢⍵ ⋄ n<2: ⍳n ⋄ p←∇ (n-1)↑⍵ ⋄ (s all)←(⍵[n-1]) ⍵ ⋄ j←({s strlt all[⍵]}¨p)⍳1 ⋄ (j↑p),(n-1),(j↓p)}
 paths←paths[sortperm paths]
-
 isk←{((-2)↑⍵)≡'.k'}¨paths
+
 ⍝ per-file stats from the raw byte vector (no per-line dfn calls)
 fstats←{
-  p←⍵
-  raw←⎕fr p
-  n←≢raw
-  n=0: (0 0 0)
-  b←⎕ic raw
-  trail←10=b[n-1]
-  b←b,(1-trail)⍴10
-  nlp←⍸b=10
-  nl←≢nlp
-  ends←nlp
-  starts←0,(1+(-1)↓nlp)
-  nonws←b>32
-  P←0,+\nonws
-  cnt←(P[ends])-P[starts]
-  bl←+/0=cnt
-  nb←cnt>0
-  bb←b,0 0 0
-  nsp←⍸nonws
-  ix←nsp[P[nb/starts]]
-  b0←bb[ix]
-  b1←bb[ix+1]
-  b2←bb[ix+2]
-  cm←+/((b0=47)∨((b0=226)∧(b1=141)∧(b2=157)))
-  (nl bl cm)
+  raw←⎕fr ⍵ ⋄ n←≢raw ⋄ n=0: (0 0 0)
+  b←⎕ic raw ⋄ b←b,(1-10=b[n-1])⍴10 ⋄ nlp←⍸b=10 ⋄ nl←≢nlp ⋄ starts←0,(1+(-1)↓nlp)
+  nonws←b>32 ⋄ P←0,+\nonws ⋄ cnt←(P[nlp])-P[starts] ⋄ bl←+/0=cnt
+  bb←b,0 0 0 ⋄ ix←(⍸nonws)[P[(cnt>0)/starts]] ⋄ b0←bb[ix] ⋄ b1←bb[ix+1] ⋄ b2←bb[ix+2]
+  cm←+/((b0=47)∨((b0=226)∧(b1=141)∧(b2=157))) ⋄ (nl bl cm)
 }
-stats←fstats¨paths
-totals←{⍵[0]}¨stats
-blanks←{⍵[1]}¨stats
-coms←{⍵[2]}¨stats
+stats←fstats¨paths ⋄ totals←{⍵[0]}¨stats ⋄ blanks←{⍵[1]}¨stats ⋄ coms←{⍵[2]}¨stats
 
-k←isk
-g←1-isk
-kfiles←+/k
-gfiles←+/g
-kb←+/blanks×k
-kc←+/coms×k
-kn←+/totals×k
-gb←+/blanks×g
-gc←+/coms×g
-gn←+/totals×g
-kcode←kn-(kb+kc)
-gcode←gn-(gb+gc)
-
-padl←{⍵,((⍺-≢⍵)⍴' ')}
-padr←{((⍺-≢⍵)⍴' '),⍵}
-sep←79⍴'-'
+k←isk ⋄ g←1-isk ⋄ kfiles←+/k ⋄ gfiles←+/g
+kb←+/blanks×k ⋄ kc←+/coms×k ⋄ kn←+/totals×k ⋄ gb←+/blanks×g ⋄ gc←+/coms×g ⋄ gn←+/totals×g
+kcode←kn-(kb+kc) ⋄ gcode←gn-(gb+gc)
+padl←{⍵,((⍺-≢⍵)⍴' ')} ⋄ padr←{((⍺-≢⍵)⍴' '),⍵} ⋄ sep←79⍴'-'
 hdr←'Language                     files          blank        comment           code'
 krow←(24 padl 'K'),(10 padr ⍕kfiles),(15 padr ⍕kb),(15 padr ⍕kc),(15 padr ⍕kcode)
 grow←(24 padl 'gkapl'),(10 padr ⍕gfiles),(15 padr ⍕gb),(15 padr ⍕gc),(15 padr ⍕gcode)
 srow←(24 padl 'SUM:'),(10 padr ⍕(kfiles+gfiles)),(15 padr ⍕(kb+gb)),(15 padr ⍕(kc+gc)),(15 padr ⍕(kcode+gcode))
-⎕← sep
-⎕← hdr
-⎕← sep
-⎕← krow
-⎕← grow
-⎕← sep
-⎕← srow
-⎕← sep
+⎕← sep ⋄ ⎕← hdr ⋄ ⎕← sep ⋄ ⎕← krow ⋄ ⎕← grow ⋄ ⎕← sep ⋄ ⎕← srow ⋄ ⎕← sep

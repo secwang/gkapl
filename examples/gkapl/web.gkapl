@@ -1,22 +1,7 @@
 ⍝ Web capabilities demo — HTTP, HTTPS, JSON POST and WebSocket.
-⍝ Uses public echo services (requires network):
-⍝   httpbin.org for HTTP/HTTPS/POST, wss://ws.postman-echo.com for WebSocket.
-
-⍝ HTTP GET (⎕http uses curl)
+⍝ Uses public echo services (requires network): httpbin.org for HTTP/HTTPS/POST, wss://ws.postman-echo.com for WebSocket.
 z←⎕loadlib 'sys'
-h←⎕http 'http://httpbin.org/get?gkapl=ok'
-'HTTP GET bytes: ',⍕≢h
-
-⍝ HTTPS GET (certificate verification via curl)
-s←⎕http 'https://httpbin.org/get?gkapl=ok'
-'HTTPS GET bytes: ',⍕≢s
-
-⍝ HTTPS POST with JSON body (dyadic ⎕http)
-p←'https://httpbin.org/post' ⎕http '{"hello":"gkapl"}'
-pm←∨/,(('gkapl'⍷p))
-'POST echo has payload: ',⍕pm
-
-⍝ WebSocket send/receive (⎕ws sends payload and returns echoed bytes)
-w←'wss://ws.postman-echo.com/raw' ⎕ws 'hello gkapl'
-wm←∨/,(('hello gkapl'⍷w))
-'WebSocket echo has payload: ',⍕wm
+h←⎕http 'http://httpbin.org/get?gkapl=ok' ⋄ 'HTTP GET bytes: ',⍕≢h
+s←⎕http 'https://httpbin.org/get?gkapl=ok' ⋄ 'HTTPS GET bytes: ',⍕≢s
+p←'https://httpbin.org/post' ⎕http '{"hello":"gkapl"}' ⋄ 'POST echo has payload: ',⍕∨/,(('gkapl'⍷p))
+w←'wss://ws.postman-echo.com/raw' ⎕ws 'hello gkapl' ⋄ 'WebSocket echo has payload: ',⍕∨/,(('hello gkapl'⍷w))

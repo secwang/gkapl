@@ -2,7 +2,7 @@
 
 This document collects the knobs that control gkapl's output and the
 underlying gk interpreter, including how to change display precision.
-It complements [`SPEC.md`](SPEC.md) (language) and [`SKILL.md`](SKILL.md)
+It complements [`SPEC.md`](SPEC.md) (language) and [`SKILL.md`](../contrib/skills/gkapl/SKILL.md)
 (agent usage).
 
 ## 1. Display precision (`\p`)
@@ -213,5 +213,5 @@ gkapl s.gkapl                          # -> 3.1416
 #   . "\\p 4"    → set precision from K
 ```
 
-See [`SKILL.md`](SKILL.md) for the agent-oriented short version and
+See [`SKILL.md`](../contrib/skills/gkapl/SKILL.md) for the agent-oriented short version and
 [`BENCHMARK.md`](BENCHMARK.md) for performance notes.

@@ -64,8 +64,8 @@ CMH25 for a superb implementation.
 | document | contents |
 |---|---|
 | [`docs/SPEC.md`](docs/SPEC.md) | full language reference: syntax, types, dfns, trains, primitive & operator tables, system variables, errors, differences from GNU APL / Dyalog |
-| [`docs/SKILL.md`](docs/SKILL.md) (copy: [`skills/gkapl/SKILL.md`](skills/gkapl/SKILL.md)) | **agent-first skill**: how an AI coding agent should invoke gkapl, write/run APL, interpret errors, and add tests |
-| [`skills/gk/SKILL.md`](skills/gk/SKILL.md) | **gk agent skill**: cmh25/gk (K interpreter) build, REPL, language syntax, primitives, I/O/IPC/timers |
+| [`contrib/skills/gkapl/SKILL.md`](contrib/skills/gkapl/SKILL.md) | **agent-first skill**: how an AI coding agent should invoke gkapl, write/run APL, interpret errors, and add tests |
+| [`contrib/skills/gk/SKILL.md`](contrib/skills/gk/SKILL.md) | **gk agent skill**: cmh25/gk (K interpreter) build, REPL, language syntax, primitives, I/O/IPC/timers |
 | [`docs/BENCHMARK.md`](docs/BENCHMARK.md) | benchmark method and results vs gk, GNU APL and DuckDB |
 | [`docs/SETTINGS.md`](docs/SETTINGS.md) | display precision (`\p`), gk print settings, environment/paths, gk command line, namespaces and system dictionaries |
 | [`docs/KEYBOARD.md`](docs/KEYBOARD.md) | `⎕kb` keyboard chart, espanso snippet configuration (`contrib/espanso/gkapl.yaml`), installation |
@@ -307,7 +307,7 @@ f←{⍵>0:→0 ⋄ ⍵+10}             ⍝ branch arrow early return
 ```
 
 See [`docs/SPEC.md`](docs/SPEC.md) for the complete language reference and
-[`docs/SKILL.md`](docs/SKILL.md) for the agent-oriented usage guide.
+[`contrib/skills/gkapl/SKILL.md`](contrib/skills/gkapl/SKILL.md) for the agent-oriented usage guide.
 
 ## Database (gkapldb) and SQL example
 
@@ -401,11 +401,11 @@ over the same IPC channel.  See [`docs/SPEC.md`](docs/SPEC.md) §9.1.
 
 ## Agent skill
 
-The repo ships an agent-first skill in two locations (same content):
+The repo ships one agent-first skill in standard skill-directory layout:
 
-- [`docs/SKILL.md`](docs/SKILL.md)
-- [`skills/gkapl/SKILL.md`](skills/gkapl/SKILL.md) — standard skill-directory
-  layout (`skills/<name>/SKILL.md`) with YAML frontmatter (`name: gkapl`).
+- [`contrib/skills/gkapl/SKILL.md`](contrib/skills/gkapl/SKILL.md) —
+  `contrib/skills/<name>/SKILL.md` with YAML frontmatter (`name: gkapl`).
+- The companion gk skill lives at [`contrib/skills/gk/SKILL.md`](contrib/skills/gk/SKILL.md).
 
 It tells an agent how to invoke gkapl non-interactively, how to keep output
 small, how to interpret APL error names (script and piped runs stop on the
@@ -521,11 +521,10 @@ examples/k/        K-only benchmarks and test harnesses:
 docs/SPEC.md       language specification / reference
 docs/CONVENTIONS.md  .k vs .gkapl layout and language conventions
 docs/GK.md         gk runtime notes and quirks relevant to gkapl
-docs/SKILL.md      agent-first usage skill
 docs/BENCHMARK.md  benchmark method and results
 docs/SETTINGS.md   precision, gk settings, environment and namespaces
-skills/gkapl/SKILL.md  skill-directory copy of docs/SKILL.md
-skills/gk/SKILL.md     cmh25/gk agent skill
+contrib/skills/gkapl/SKILL.md  agent-first usage skill
+contrib/skills/gk/SKILL.md     cmh25/gk agent skill
 LICENSE            MIT license
 ```
 

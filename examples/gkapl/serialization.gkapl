@@ -1,41 +1,15 @@
 ⍝ serialization.gkapl — gk binary serialization round-trip tests.
 ⍝ Uses ⎕1 (gk 1:) to write K values to a file and read them back.
 ⍝ Run: bin/gkapl examples/gkapl/serialization.gkapl
-
-z←⎕loadlib 'sys'
-
-
-check←{
-  f←'/tmp/gkapl_serialization_test.bin'
-  f ⎕1 ⍵
-  r←⎕1 f
-  ⎕assert ⍵≡r
-  1
-}
+z←⎕loadlib 'sys' ⋄ f←'/tmp/gkapl_serialization_test.bin' ⋄ check←{f ⎕1 ⍵ ⋄ ⎕assert ⍵≡⎕1 f}
 
 ⍝ scalars and numeric arrays
-z←check 42
-z←check 3.141592653589793
-z←check 0 1 2 3 4
-z←check 2 3⍴⍳6
-z←check ⍬
-z←check (⍳5)(⌽⍳5)(2 2⍴⍳4)
-
+z←check¨(42)(3.141592653589793)(0 1 2 3 4)(2 3⍴⍳6)(⍬)(⍳5)(⌽⍳5)(2 2⍴⍳4)
 ⍝ characters, strings and string vectors
-z←check 'hello, gkapl'
-z←check 'ab' 'cd' 'ef'
-z←check 2 2⍴'abcd'
-
+z←check¨('hello, gkapl')('ab' 'cd' 'ef')(2 2⍴'abcd')
 ⍝ mixed nested values
-z←check (1 2)(3 4 5)
-z←check (0 1 2)('x' 3.5)
-
+z←check¨((1 2)(3 4 5))((0 1 2)('x' 3.5))
 ⍝ gk-specific values: i64, symbols and dictionaries
-z←check ⎕gk '9223372036854775807j'
-z←check ⎕gk '10 20 30j'
-z←check ⎕gk '`abc`def'
-z←check ⎕gk '.()'
-z←check ⎕gk 'd:.();d[`a]:1 2;d[`b]:3 4;d'
-
-z←⎕fdel '/tmp/gkapl_serialization_test.bin'
+z←check¨(⎕gk '9223372036854775807j')(⎕gk '10 20 30j')(⎕gk '`abc`def')(⎕gk '.()')(⎕gk 'd:.();d[`a]:1 2;d[`b]:3 4;d')
+z←⎕fdel f
 ⎕← 'PASS serialization roundtrip'

@@ -1,63 +1,20 @@
 ⍝ gkapl IPC database server — KDB-style client/server over gk IPC.
-⍝ Run (keep stdin open so gk's poll loop serves requests):
-⍝   sleep 120 | ./bin/gkapl examples/gkapl/ipcdb_server.gkapl
+⍝ Run (keep stdin open so gk's poll loop serves requests): sleep 120 | ./bin/gkapl examples/gkapl/ipcdb_server.gkapl
 ⍝ Then run examples/gkapl/ipcdb_client.gkapl in another terminal.
-⍝
-⍝ Requests are APL strings; gk IPC serializes the request and the result
-⍝ (table dictionaries, strings, etc.) over its binary K wire protocol.
-⍝   'select ...'        -> ⎕sql result (table dict)
-⍝   ':tabs'             -> registered table names
-⍝   ':save' / ':load'   -> gk 1: binary serialization round trip
-⍝   ':part'             -> partition sp by s on disk
-
-z←⎕loadlib 'sql'
-dbdir←'/tmp/gkapl_ipcdb'
-dbpart←dbdir,'_part'
-
-savecmd←{
-  r←⎕sqlsave dbdir
-  'saved'
-}
-
-loadcmd←{
-  r←⎕sqlload dbdir
-  'loaded'
-}
-
-tabscmd←{
-  'tables: ',(0 ⎕json (⎕sqltabs ⍬))
-}
-
-partcmd←{
-  r←⎕sqlpart ('sp' 's' dbpart)
-  'partitioned sp by s'
-}
-
+⍝ Requests are APL strings; gk IPC serializes the request and result (table dicts, strings, etc.) over binary K wire.
+⍝   'select ...' -> ⎕sql result (table dict); :tabs -> tables; :save/:load -> 1: round trip; :part -> partition sp by s
+z←⎕loadlib 'sql' ⋄ dbdir←'/tmp/gkapl_ipcdb' ⋄ dbpart←dbdir,'_part'
+savecmd←{r←⎕sqlsave dbdir ⋄ 'saved'}
+loadcmd←{r←⎕sqlload dbdir ⋄ 'loaded'}
+tabscmd←{'tables: ',(0 ⎕json (⎕sqltabs ⍬))}
+partcmd←{r←⎕sqlpart ('sp' 's' dbpart) ⋄ 'partitioned sp by s'}
 init←{
   ok←0<≢⎕sh 'if [ -d "',dbdir,'" ]; then printf yes; fi'
   ok: loadcmd ⍬
-  r←⎕sql 'create table s(s varchar(5),name varchar(20),status int,city varchar(15))'
-  r←⎕sql 'insert into s values(''s1'',''smith'',20,''london''),(''s2'',''jones'',10,''paris''),(''s3'',''adam'',30,''london'')'
-  r←⎕sql 'create table sp(s varchar(5),p varchar(6),qty int)'
-  r←⎕sql 'insert into sp values(''s1'',''p1'',300),(''s2'',''p1'',100),(''s3'',''p2'',200)'
+  r←⎕sql 'create table s(s varchar(5),name varchar(20),status int,city varchar(15))' ⋄ r←⎕sql 'insert into s values(''s1'',''smith'',20,''london''),(''s2'',''jones'',10,''paris''),(''s3'',''adam'',30,''london'')'
+  r←⎕sql 'create table sp(s varchar(5),p varchar(6),qty int)' ⋄ r←⎕sql 'insert into sp values(''s1'',''p1'',300),(''s2'',''p1'',100),(''s3'',''p2'',200)'
   'initialized'
 }
-
-admin←{
-  c←,⍵
-  c≡'save': savecmd ⍬
-  c≡'load': loadcmd ⍬
-  c≡'tabs': tabscmd ⍬
-  c≡'part': partcmd ⍬
-  'unknown command: ',c
-}
-
-handle←{
-  s←,⍵
-  s[0]≡':': admin 1↓s
-  ⎕sql s
-}
-
-r←init ⍬
-5612 ⎕ipc handle
-⎕service ⍬
+admin←{c←,⍵ ⋄ c≡'save': savecmd ⍬ ⋄ c≡'load': loadcmd ⍬ ⋄ c≡'tabs': tabscmd ⍬ ⋄ c≡'part': partcmd ⍬ ⋄ 'unknown command: ',c}
+handle←{s←,⍵ ⋄ s[0]≡':': admin 1↓s ⋄ ⎕sql s}
+r←init ⍬ ⋄ 5612 ⎕ipc handle ⋄ ⎕service ⍬
