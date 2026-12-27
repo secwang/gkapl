@@ -230,7 +230,16 @@ gt2:{[x;y] tx:4:x; ty:4:y; if[(tx>0)&(ty>0); :x>y]; if[(tx=0)|(ty=0); r:arr2[gt2
 eq2:{[x;y] tx:4:x; ty:4:y; if[(tx>0)&(ty>0); :x=y]; if[(tx=0)|(ty=0); r:arr2[eq2;x;y]; if[~nul~r; :r]]; if[~(fast2[x;y]); :ew[{x=y};x;y]]; x=y}
 nand2:{[x;y] tx:4:x; ty:4:y; if[(tx>0)&(ty>0); :1-(x&y)]; if[(tx=0)|(ty=0); r:arr2[nand2;x;y]; if[~nul~r; :r]]; if[~(fast2[x;y]); :ew[{1-(x&y)};x;y]]; 1-(x&y)}
 nor2:{[x;y] tx:4:x; ty:4:y; if[(tx>0)&(ty>0); :1-(x|y)]; if[(tx=0)|(ty=0); r:arr2[nor2;x;y]; if[~nul~r; :r]]; if[~(fast2[x;y]); :ew[{1-(x|y)};x;y]]; 1-(x|y)}
-pow2:{[x;y] tx:4:x; ty:4:y; if[(tx>0)&(ty>0); :x^y]; if[(tx=0)|(ty=0); r:arr2[pow2;x;y]; if[~nul~r; :r]]; if[~(fast2[x;y]); :ew[{x^y};x;y]]; x^y}
+allb:{[v] $[((4:v)>0); v; &/v]}
+pow2:{[x;y]
+  tx:4:x; ty:4:y; r:nul;
+  if[(tx>0)&(ty>0); r:x^y];
+  if[nul~r; if[(tx=0)|(ty=0); r:arr2[pow2;x;y]]];
+  if[nul~r; if[~(fast2[x;y]); r:ew[{x^y};x;y]]];
+  if[nul~r; r:x^y];
+  if[(isint[abs 4:x])&(isint[abs 4:y]);
+    if[(allb[~(y<0)])&(allb[(r=_ r)&(r<9.0e18)&(r>(-9.0e18))]); r:0j+_r]];
+  r}
 
 
 / match / tally
@@ -345,8 +354,8 @@ mchild:{[v;i;n] if[(tally[v])=1; :first1[v]]; if[(tally[v])=n; :v@i]; '"LENGTH E
 / unique / set ops
 simplety:{[t] (t=1)|(t=2)|(t=3)|(t=4)|(t=8)|(t=9)|(t=(-1))|(t=(-2))|(t=(-3))|(t=(-4))|(t=(-8))|(t=(-9))}
 kindsame:{[x;y] tx:abs 4:x; ty:abs 4:y; (simplety tx)&(tx=ty)}
-hasit:{[it;y] yy:$[isat y; ,y; y]; n:#yy; r:0; i:0; while[i<n; if[it~yy@i; r:1; i:n]; i+:1]; r}
-nubmask:{[x] if[isat x; :1]; if[simplety[abs 4:x]; if[(#x)=0; :0#0]; g:=x; m:((#x)#0); m:@[m;(g@'0);:;1]; :m]; n:#x; l:kv 0#0; i:0; while[i<n; hit:0; j:0; while[j<i; if[(x@j)~x@i; hit:1; j:i]; j+:1]; l:l,,$[hit;0;1]; i+:1]; prv l}
+hasit:{[it;y] yy:$[isat y; ,y; y]; n:#yy; r:0; i:0; while[i<n; if[matcheq[it;yy@i]; r:1; i:n]; i+:1]; r}
+nubmask:{[x] if[isat x; :1]; if[simplety[abs 4:x]; if[(#x)=0; :0#0]; g:=x; m:((#x)#0); m:@[m;(g@'0);:;1]; :m]; n:#x; l:kv 0#0; i:0; while[i<n; hit:0; j:0; while[j<i; if[matcheq[x@j;x@i]; hit:1; j:i]; j+:1]; l:l,,$[hit;0;1]; i+:1]; prv l}
 uniq:{[x] if[((4:x)>0); :x]; :?x}
 union2:{[x;y] uniq[x,y]}
 inter2:{[x;y] if[(numty[abs 4:x])&(numty[abs 4:y]); p:numpair[x;y]; x:p@0; y:p@1]; if[kindsame[x;y]; yv:$[((4:y)>0); ,y; y]; if[((4:x)>0); if[(x lin yv); :x]; :(,x)@!0]; xs:x; r:xs@&(xs lin yv); :r]; n:#x; l:kv 0#0; i:0; while[i<n; if[hasit[x@i;y]; l:l,,x@i]; i+:1]; $[(isat x)|((4:x)<0); prv l; l]}
@@ -354,11 +363,22 @@ without1:{[x] n:#x; $[((n=0)&((#^x)>0)); x; eq2[x;0]]}
 without2:{[x;y] if[(numty[abs 4:x])&(numty[abs 4:y]); p:numpair[x;y]; x:p@0; y:p@1]; if[kindsame[x;y]; yv:$[((4:y)>0); ,y; y]; if[((4:x)>0); if[(x lin yv); :(,x)@!0]; :x]; if[((4:y)>0); :x dv y]; :x dvl y]; n:#x; l:kv 0#0; i:0; while[i<n; if[~hasit[x@i;y]; l:l,,x@i]; i+:1]; $[(isat x)|((4:x)<0); prv l; l]}
 
 / where / interval
-where1:{[x] sIO+&x}
+where1:{[x]
+  t:abs 4:x;
+  if[t=2;
+    if[~(allb[(~(x<0))&(x=_ x)]); '"DOMAIN ERROR"];
+    x:0j+_x];
+  if[t=9; '"DOMAIN ERROR"];
+  sIO+&x}
 
 / membership / find
 enlist1:{[x] fl x}
-member2:{[x;y] if[kindsame[x;y]; yv:$[((4:y)>0); ,y; y]; :x lin yv]; xs:$[isat x; ,x; x]; n:#xs; r:kv(n#0); i:0; while[i<n; r[i]:hasit[xs@i;y]; i+:1]; $[isat x; r@0; prv r]}
+member2:{[x;y]
+  if[(numty[abs 4:x])&(numty[abs 4:y]); p:numpair[x;y]; x:p@0; y:p@1];
+  if[kindsame[x;y]; yv:$[((4:y)>0); ,y; y]; :x lin yv];
+  xs:$[isat x; ,x; x]; n:#xs; r:kv(n#0); i:0;
+  while[i<n; r[i]:hasit[xs@i;y]; i+:1];
+  $[isat x; r@0; prv r]}
 / encode / decode
 isnumarr:{[x] numty[4:fl x]}
 decode2:{[a;x]
@@ -511,7 +531,13 @@ intnst:{[x;y]
 interval2:{[x;y]
   if[((#^y)=1)&((#y)=0); :0#0j];
   if[(isnst x)|(isnst y)|(isbxx x)|(isbxx y)|(isbvx x)|(isbvx y); :intnst[x;y]];
-  if[kindsame[x;y]; if[((4:x)<0)&numty[4:x]; ok:1; if[((#x)>1); ok:&/((1_x)>(-1_x))]; if[ok; r:x binl y; :r+((x at r)=y)]]]; ny:#y; r:kv(ny#0); i:0; while[i<ny; vi:y@i; c:0; j:0; while[j<#x; if[~(vi<(x@j)); c+:1]; j+:1]; r[i]:c; i+:1]; prv r}
+  if[(numty[abs 4:x])&(numty[abs 4:y]); p:numpair[x;y]; x:p@0; y:p@1];
+  if[kindsame[x;y]; if[((4:x)<0)&numty[4:x]; ok:1; if[((#x)>1); ok:&/((1_x)>(-1_x))]; if[ok; r:x binl y; :r+((x at r)=y)]]];
+  nx:#x; ny:#y; r:kv(ny#0); i:0;
+  while[i<ny; vi:$[isat y; y; y@i]; c:0; j:0;
+    while[j<nx; xj:$[isat x; x; x@j]; if[~(vi<xj); c+:1]; j+:1];
+    r[i]:c; i+:1];
+  prv r}
 invok:{[m] $[(det m)=0; '"DOMAIN ERROR"; inv m]}
 pinv:{[x] ty:+x; a:ty mul x; ai:invok a; ai mul ty}
 dom1:{[x]

@@ -31,7 +31,7 @@ write tests for the language, or use APL's array notation for computation.
 - Settings / precision / gk basics: `docs/SETTINGS.md`.
 - Benchmarks: `docs/BENCHMARK.md`.
 - Tests: `./t/run_tests` (loads `t/cases.k`, `t/cases_tacit.k`,
-  `t/cases_new.k`; 522 core cases, plus shell checks for redirect, K-mode
+  `t/cases_new.k`; 532 core cases, plus shell checks for redirect, K-mode
   `x`, workspace save/load, optional lib loading/`GKAPLPATH`, embedding and
   reload, and renamed-directory loading).  Companion gk skill:
   `contrib/skills/gk/SKILL.md`.  Optional package tests: `./t/run_lib_tests`
@@ -87,12 +87,13 @@ printf '2 3⍴⍳6\n' | ./bin/gkapl
 
 Important details for agents:
 
-- **Errors are printed as APL error names** (`DOMAIN ERROR`, `RANK ERROR`,
-  `LENGTH ERROR`, `AXIS ERROR`, `INDEX ERROR`, `VALUE ERROR`, `SYNTAX ERROR`,
-  `VALENCE ERROR`, `NYI`, `COMPLEX`, `LIMIT ERROR`, `WS FULL`).  Script and
-  piped runs stop at the first error and exit nonzero; script errors are
-  prefixed with `file:line:`.  Still check output text for error names when
-  testing.
+- **Errors are printed as APL error names to stderr** (`DOMAIN ERROR`,
+  `RANK ERROR`, `LENGTH ERROR`, `AXIS ERROR`, `INDEX ERROR`, `VALUE ERROR`,
+  `SYNTAX ERROR`, `VALENCE ERROR`, `NYI`, `COMPLEX`, `LIMIT ERROR`,
+  `WS FULL`).  Script and piped runs stop at the first error and exit nonzero;
+  stdout stays clean, and script errors are prefixed with `file:line:` (the
+  top-level statement line only; there is no dfn call-stack trace).  Still
+  check stderr text for error names when testing.
 - **Assignments are quiet** (no display); expressions display their result.
   Keep outputs small when scripting (`⍴expr` to get a shape, `+/expr` to
   reduce to a scalar, `⊃` to take first) instead of printing huge vectors.
@@ -111,6 +112,14 @@ Important details for agents:
 - **Global assignment in dfns:** `x∘←expr` assigns the APL global `x`
   (ordinary `x←expr` is local to the dfn).  Scalar global targets are
   supported; this is the Dyalog `∘←` form used by the ALE port.
+- **Numeric types and power:** `⎕ic`/`⎕UCS` return i64 arrays and membership/
+  set operations (`∊`, `∩`, `∼`, `⍳`) accept mixed integer/float widths.
+  `x⋆y` preserves i64 when both inputs are integers, `y≥0`, and the result is
+  exact/in range; otherwise it returns f64.  `⍸` and interval index `⍺⍸⍵`
+  accept integer-valued reals and mixed int/real operands.
+- **String to number:** monadic `⍎` executes APL strings, so `⍎ '50'` is 50
+  (and `⍎¨` works elementwise).  In gk use `⎕gk '0j$"50"'` / `0.0$"3.5"`;
+  `⎕val` is gk's valence builtin, not a number parser.
 - **Nested arrays and At:** nested indexed assignment replaces whole elements
   and preserves item shapes; nested dyadic `⍳` matches items across box-shape
   unit dimensions; `(⊂i)⌷x` boxed squad indexing works; `@` (At) supports
@@ -162,7 +171,9 @@ Important details for agents:
   `⎕enc`/`⎕dec`, `⎕w`, `⎕kb` (APL keyboard glyph chart), and `⎕sign`
   (pure-K Hyperliquid EIP-712/secp256k1
   signing).  Default `std/builtins.k` exposes every gk reserved builtin as
-  `⎕<name>`; `std/re.k` adds `⎕re`/`⎕regex`.
+  `⎕<name>`; `std/re.k` adds `⎕re`/`⎕regex`.  `⎕getenv` returns `''` when the
+  variable is unset; `⎕exit n` exits immediately with status `n`.  Top-level
+  results that are all nulls (e.g. `⎕←¨'ab'`) are not auto-displayed again.
   `⎕service ⍬` returns a script to gk's REPL poll loop so timer and IPC
   server callbacks fire; keep stdin open for service scripts.  Client calls
   look like `h←'c' ⎕ipc ('127.0.0.1' 5612)` then
@@ -306,6 +317,10 @@ Primitive/operator coverage and exact meanings are in `docs/SPEC.md` §7–§8
 dfns/dops and trains; high-minus output `¯`).
 
 ## 4. Code style
+
+Leading function sequences are trains: `,/f¨⍳n` parses as `(,/ f¨ ⍳) n`, not
+`(,/) (f¨⍳n)`; parenthesize one side when reducing over Each
+(`(,/) (f¨⍳n)` or `,/ (f¨⍳n)`).
 
 Prefer dense **horizontal** APL like `examples/gkapl/ale.gkapl` and the other
 compact examples: long lines, `⋄` statement separators, inline/multiple/

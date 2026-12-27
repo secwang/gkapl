@@ -34,9 +34,9 @@ t←{rc←chkline ⍵ ⋄ rc≠0:rc ⋄ rc←chkrange 2⍴⍺ ⋄ rc≠0:rc ⋄ 
 m←{⍺←_,_ ⋄ rc←chkline ⍵ ⋄ rc≠0:rc ⋄ se←2⍴⍺ ⋄ x0←se[0] ⋄ y0←se[1] ⋄ rc←chkrange x0 y0 ⋄ rc≠0:rc ⋄ (x0≤⍵)∧(⍵≤y0):0 perr 0 ⋄ cp←∆[rngidx x0 y0] ⋄ rem←∆[,(⍳≢∆)~rngidx x0 y0] ⋄ ∆∆∘←∆ ⋄ __∘←_ ⋄ ⍵<x0:→UP ⋄ p0←⍵-≢cp ⋄ ∆∘←(p0↑rem),cp,p0↓rem ⋄ _∘←⍵ ⋄ →DN ⋄ UP: ∆∘←(⍵↑rem),cp,⍵↓rem ⋄ _∘←⍵+≢cp ⋄ DN: ∆f∘←1 ⋄ 0}
 u←{b0←∆ ⋄ ∆∘←∆∆ ⋄ ∆∆∘←b0 ⋄ c0←_ ⋄ _∘←__ ⋄ __∘←c0 ⋄ 0}
 k←{rc←chkline ⍺ ⋄ rc≠0:rc ⋄ m0←∆m ⋄ m0['marks']←(m0['marks']),⊂,⍵ ⋄ m0['lines']←(m0['lines']),⍺ ⋄ ∆m∘←m0 ⋄ 0}
-p←{rc←chkrange ⍵ ⋄ rc≠0:rc ⋄ zz←{0⊣⎕←⍵}¨∆[rngidx ⍵] ⋄ _∘←⊃⌽2⍴⍵ ⋄ 0}
+p←{rc←chkrange ⍵ ⋄ rc≠0:rc ⋄ zz←⎕←¨∆[rngidx ⍵] ⋄ _∘←⊃⌽2⍴⍵ ⋄ 0}
 n←{rc←chkrange ⍵ ⋄ rc≠0:rc ⋄ ls←∆[rngidx ⍵] ⋄ nums←(⊃⍵)+⍳≢ls ⋄ q0←0 ⋄ L: q0≥≢ls:→D ⋄ ⎕←(⍕nums[q0]),' ',ls[q0] ⋄ q0←q0+1 ⋄ →L ⋄ D: _∘←⊃⌽2⍴⍵ ⋄ 0}
-l←{rc←chkrange ⍵ ⋄ rc≠0:rc ⋄ zz←{0⊣⎕←esc ⍵}¨∆[rngidx ⍵] ⋄ _∘←⊃⌽2⍴⍵ ⋄ 0}
+l←{rc←chkrange ⍵ ⋄ rc≠0:rc ⋄ zz←⎕←¨esc¨∆[rngidx ⍵] ⋄ _∘←⊃⌽2⍴⍵ ⋄ 0}
 z←{⍺←_+1 ⋄ st←p ⍺(⍺+(⍵-1)⌊(≢∆)-⍺) ⋄ st≠0:st ⋄ 0}
 s←{⍺←_,_ ⋄ a0←⍵ ⋄ (≢⍴a0)=2:→MAT ⋄ pat←a0[0] ⋄ repl←a0[1] ⋄ lim←0 ⋄ (≢a0)>2:→HG ⋄ →HV ⋄ MAT: pat←a0[0] ⋄ repl←a0[1] ⋄ lim←0 ⋄ →HV ⋄ HG: lim←a0[2] ⋄ HV: pat←regpat pat ⋄ rc←chkrange ⍺ ⋄ rc≠0:rc ⋄ idx←rngidx ⍺ ⋄ ls←∆[idx] ⋄ hits←pat mlines ls ⋄ newls←{(pat repl lim) rxrep ⍵}¨ls ⋄ ∆∆∘←∆ ⋄ __∘←_ ⋄ 0=≢hits:→NC ⋄ _∘←1+idx[⌈/hits] ⋄ NC: se←2⍴⍺ ⋄ st0←se[0]-1 ⋄ ∆∘←(st0↑∆),newls,(st0+≢ls)↓∆ ⋄ ∆f∘←1 ⋄ 0}
 _r←{pat←regpat ⍵ ⋄ zs←1+pat mlines ∆ ⋄ 0=≢zs:4 perr ¯1 ⋄ mm←zs<_ ⋄ (0=+/mm):⊃⌽zs ⋄ ⊃⌽mm⌿zs}

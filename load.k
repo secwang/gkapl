@@ -50,7 +50,7 @@ if[gkskip=0;
   gkreadtext:{[p] ljoin[0:cvec p]}
   gkloadk:{[p] src:gkreadtext p; r:@[.;src;:]; if[(r@0)=1; ' ("load error: ",p,": ",r@1)]; 1}
   gkloadkns:{[nm;p] if[nm~"gkapldb"; :.k.gkapldb.libk[p]]; gkloadk[p]}
-  gkaload:{[p] old:erloc; erloc::p,": "; r:runstr[gkreadtext p]; erloc::old; if[runbad=1; send r; ' ("load error: ",p)]; 1}
+  gkaload:{[p] old:erloc; erloc::p,": "; r:runstr[gkreadtext p]; erloc::old; if[runbad=1; if[(#runerrtext)>0; if[(#runerrtext)<#r; send[(-1*#runerrtext)_r]]; senderr[runerrtext]]; if[(#runerrtext)=0; send[r]]; ' ("load error: ",p)]; 1}
   . "\\l ",(stddir,"/script.k")
   . "\\l ",(stddir,"/builtins.k")
   .k.crypto.libk[stddir,"/crypto.k"]

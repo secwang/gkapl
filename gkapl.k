@@ -31,4 +31,4 @@ rf:{[] p:.z.i@0; err::gkapl.runfile[p]; 0}
 service:0
 if[(#.z.i)>0; rf[]]
 if[(#.z.i)=0; j:rl[]]
-if[service=0; exit err]
+if[service=0; if[~(nul~.k.gkapl.gexitcode); exit .k.gkapl.gexitcode]; exit err]

@@ -31,6 +31,13 @@ if [ "$(wc -l < "$TMP/out_disp.txt" | tr -d ' ')" -ne 3 ]; then
   cat "$TMP/out_disp.txt" >&2
   exit 1
 fi
+printf "⎕←¨'ab'\n" > "$TMP/dispeach.gkapl"
+OUT=$("$ROOT/bin/gkapl" "$TMP/dispeach.gkapl" 2>&1)
+if [ "$OUT" != "a
+b" ]; then
+  echo "FAIL display each extra line: [$OUT]" >&2
+  exit 1
+fi
 
 # script errors stop execution, report location, and exit nonzero
 printf '⎕assert 0\n%s\n' "'PASS hidden'" > "$TMP/fail.gkapl"
@@ -52,6 +59,35 @@ if "$ROOT/bin/gkapl" "$TMP/syn.gkapl" > "$TMP/syn.out" 2>&1; then
   exit 1
 fi
 grep -q 'SYNTAX ERROR' "$TMP/syn.out"
+
+# errors go to stderr and keep stdout clean; ⎕exit n sets exit status
+printf "'ok'\n1+'a'\n" > "$TMP/errstream.gkapl"
+if "$ROOT/bin/gkapl" "$TMP/errstream.gkapl" > "$TMP/errstream.out" 2> "$TMP/errstream.err"; then
+  echo "FAIL runtime error exit status" >&2
+  exit 1
+fi
+if [ "$(cat "$TMP/errstream.out")" != "ok" ]; then
+  echo "FAIL runtime error polluted stdout: $(cat "$TMP/errstream.out")" >&2
+  exit 1
+fi
+if ! grep -q 'DOMAIN ERROR' "$TMP/errstream.err"; then
+  echo "FAIL runtime error missing from stderr" >&2
+  exit 1
+fi
+printf '⎕exit 3\n' > "$TMP/exit3.gkapl"
+if "$ROOT/bin/gkapl" "$TMP/exit3.gkapl" > "$TMP/exit3.out" 2> "$TMP/exit3.err"; then
+  ST=0
+else
+  ST=$?
+fi
+if [ "$ST" -ne 3 ]; then
+  echo "FAIL quad exit status: got $ST" >&2
+  exit 1
+fi
+if [ -s "$TMP/exit3.err" ] || [ -s "$TMP/exit3.out" ]; then
+  echo "FAIL quad exit produced output" >&2
+  exit 1
+fi
 
 # K mode must not shadow a user variable named x
 printf '\\\nx:5\nx\n)OFF\n' > "$TMP/k.in"

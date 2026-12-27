@@ -1,5 +1,6 @@
 / gkapl top-level runner: lex -> parse -> compile -> eval -> print
 send:{[s] s:$[(4:s)=3; ,s; s]; "" 0: s}
+senderr:{[s] s:$[(4:s)=3; ,s; s]; if[((#s)>0)&((ic s@((#s)-1))=10); s:(-1)_s]; r:@[{[s] "/dev/stderr" 0: s};s;:]; $[((r@0)=1); send[s]; 1]}
 does:{[s] . s}
 ct:{[a] pstmt[a@0;a@1]}
 lr:{[s] lex s}
@@ -24,8 +25,12 @@ fmtinlineok:{[x]
 fmtinline:{[x] n:#x; out:""; i:0; while[i<n; if[i>0; out:out," "]; out:out,fmtval x@i; i+:1]; out}
 fmtval0:{[x] t:4:x; $[(t=6); ""; (t=7); 5:x; (t=5); jk jdenorm dstrip x; (t=3); ,x; (t=-3); x; (t=-4); $[((#x)=0); ""; 5:x]; (((4:x)<0)|(t=1)|(t=2)|(t=8)|(t=9)); $[((#^x)=0); fmtatom x; fmtvec x]; ((t=0)&((#^x)=1)&(fmtinlineok x)); fmtinline x; ((t=0)&(~((#fl x)=(*/^x)))); fmtitems x; (((4:x)=0)&((#^x)=2)); fmtr x; fmtall x]}
 fmtval:{[x] s:dfnfmtsrc x; $[nul~s; fmtval0 x; s]}
-run:{[s] send runstr s}
+isnulv:{[x] if[(4:x)=6; :1]; if[(4:x)=0; if[(#x)=0; :0]; i:0; while[i<#x; if[~(isnulv x@i); :0]; i+:1]; :1]; 0}
+emitrun:{[s] full:runstr[s]; if[(runbad=1)&((#runerrtext)>0); nrt:#runerrtext; if[nrt<#full; send[(-nrt)_full]]; senderr[runerrtext]; :0]; if[(#full)>0; send[full]]; 0}
+run:{[s] emitrun s}
 runbad:0
 erloc:""
-runstr:{[s] runbad::0; runemitted::0; lr0:@[lr;s;:]; if[(lr0@0)=1; runbad::1]; $[((lr0@0)=1); erloc,(emsg lr0@1),"\n"; runs[lr0@1]]}
-runs:{[ts] stmts:splitby[ts;`diamond]; ctx:mctx[1;.()]; i:0; n:#stmts; bad:0; out:""; while[(i<n)&(~bad); st:stmts@i; if[((#st))>0; asg:0; if[assignstart[st;ctx]; asg:1]; cr:@[ct;(st;ctx);:]; if[(cr@0)=1; if[runemitted=0; out:out,erloc,(emsg cr@1),"\n"]; bad:1]; if[(cr@0)=0; src:cr@1; ev:@[does;src;:]; if[(ev@0)=1; if[runemitted=0; out:out,erloc,(emsg ev@1),"\n"]; bad:1]; if[(ev@0)=0; vres:ev@1; if[(asg=0)&(~(nul~vres)); out:out,(fmtval vres),"\n"]]]]; i+:1]; runbad::bad; out}
+runerrtext:""
+gexitcode:nul
+runstr:{[s] runbad::0; runerrtext::""; runemitted::0; lr0:@[lr;s;:]; if[(lr0@0)=1; runbad::1]; $[((lr0@0)=1); runerrtext::erloc,(emsg lr0@1),"\n"; runs[lr0@1]]}
+runs:{[ts] stmts:splitby[ts;`diamond]; ctx:mctx[1;.()]; i:0; n:#stmts; bad:0; out:""; while[(i<n)&(~bad); st:stmts@i; if[((#st))>0; asg:0; if[assignstart[st;ctx]; asg:1]; cr:@[ct;(st;ctx);:]; if[(cr@0)=1; if[~((cr@1)~"GKAPL_EXIT"); e:erloc,(emsg cr@1),"\n"; if[runemitted=0; out:out,e]; runerrtext::e]; bad:1]; if[(cr@0)=0; src:cr@1; ev:@[does;src;:]; if[(ev@0)=1; if[~((ev@1)~"GKAPL_EXIT"); e:erloc,(emsg ev@1),"\n"; if[runemitted=0; out:out,e]; runerrtext::e]; bad:1]; if[(ev@0)=0; vres:ev@1; if[(asg=0)&(~(nul~vres))&(~(isnulv vres)); out:out,(fmtval vres),"\n"]]]]; i+:1]; runbad::bad; out}

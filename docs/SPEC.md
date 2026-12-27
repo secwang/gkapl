@@ -305,7 +305,11 @@ Notes:
   an axis outside `0..rank-1` raises `AXIS ERROR`, as does an invalid
   transpose permutation.
 - Numeric match `x≡y` compares int/real values numerically (`1≡1.0` is 1)
-  while preserving shape and rank.  `x≢y` is its negation.
+  while preserving shape and rank.  `x≢y` is its negation.  Membership and
+  set operations accept mixed integer/float widths.  `x⋆y` preserves i64 for
+  integer base and non-negative integer exponent when exact/in range;
+  `⍸` and interval index accept integer-valued reals and mixed int/real
+  operands.
 - Monadic `!` raises `DOMAIN ERROR` when the i64 result would overflow
   (`!21`); there are no bignums.  Monadic `⌹` on a singular matrix (or a
   singular normal matrix in the least-squares path) raises `DOMAIN ERROR`.
@@ -393,7 +397,9 @@ Operators bind tighter than trains; operators may be chained (`+/¨`,
 - `⎕←` — traditional APL display using the APL formatter (same text as
   top-level results: integers without `j`, strings unquoted); returns `nul`
   so the REPL does not print it twice.
-- `⎕` / `⍎` (monadic) — execute an APL string in the current session.
+- `⎕` / `⍎` (monadic) — execute an APL string in the current session
+  (`⍎ '50'` converts a numeric string; `⎕gk '0j$"50"'` is the gk cast, while
+  `⎕val` is gk's valence builtin).
 - `⎕CT`, `⎕PP`, `⎕PW`, `⎕ML`, `⎕RL` exist as variables but do not affect
   behaviour yet.
 - Classic `⎕` names (`⎕FIO`, `⎕CR`, `⎕FX`, ...) are not implemented; the
@@ -411,6 +417,9 @@ expressions, and `⎕ffi` for linking C extensions.  Default-loaded
 System functions are stored as lightweight function pairs in gk globals
 `Q<lowercase-name>` (names beginning with `sql` use `S<lowercase-name>`).
 Quad names resolve case-insensitively and are written in lowercase APL style.
+APL-facing wrappers normalize a few gk quirks: `⎕ic`/`⎕UCS` return i64
+arrays, `⎕getenv` returns `''` when unset, and `⎕exit n` exits with status
+`n`.
 
 - File I/O (`std/sys.k`): `⎕fr path` read raw bytes, `path ⎕fw data` write bytes,
   `path ⎕fa data` append bytes, `⎕fl path` read text lines,
@@ -636,8 +645,9 @@ Error names produced by the layer or mapped from gk errors:
 Assignments and successful expressions produce no error output.  Execution
 stops at the first error in a chunk; script and piped runs stop reading
 further input after an error and exit with status 1 (interactive REPL
-errors are reported and the prompt continues).  Script errors are prefixed
-with `file:line: ` so the failing APL source location is visible.
+errors are reported and the prompt continues).  Errors are written to stderr
+so stdout stays clean; script errors are prefixed with `file:line: ` for the
+top-level statement (there is no dfn call-stack trace).
 
 ## 11. Output and display
 

@@ -163,6 +163,11 @@ csvschema:{[sch;dlm;x]
   r@1}
 Qcsv::({[x] sep:optprinc[optget["Separator";","]]; $[((4:x)=0); csvp[jl x;sep]; csvp[cvec x;sep]]};{[d;x] if[((4:d)=0)&((#d)=2); :csvschema[cvec d@0;d@1;x]]; if[((4:d)<0)&((#d)=2); if[isSch[d@0]; :csvschema[,d@0;d@1;x]]]; sep:$[((#cvec d)=0); optprinc[optget["Separator";","]]; cvec d]; if[~((#(cvec sep))=1); '"DOMAIN ERROR"]; csvf[sep;x]})
 
+/ ---- APL-facing wrapper overrides (normalize gk quirks) ----
+Qic::({[x] 0j+ic cvec x};monoerr)
+Qgetenv::({[x] r:getenv cvec x; if[(4:r)=6; r:""]; r};monoerr)
+Qexit::({[x] gexitcode::toi32 x; '"GKAPL_EXIT"};monoerr)
+
 / ---- timer ----
 vtimercb::nul
 timerwrap::{[u] ap1[vtimercb;u]; nul}
