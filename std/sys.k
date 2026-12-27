@@ -23,6 +23,9 @@ Qfwl::(monoerr;{[x;y] (cvec x) 0:y})
 / ⎕fdel delete, ⎕fren rename
 Qfdel::({[x] del cvec x};monoerr)
 Qfren::(monoerr;{[x;y] (cvec x) rename cvec y})
+/ ⎕ls directory entry names, ⎕isdir directory predicate (gk ! enumeration)
+Qls::({[x] r:@[{[p] !cvec p};x;:]; if[(r@0)=1; '"DOMAIN ERROR"]; r@1};monoerr)
+Qisdir::({[x] r:@[{[p] !cvec p};x;:]; $[((r@0)=1); 0; 1]};monoerr)
 
 / ---- shell ----
 Qsleep::({[x] sleep x; nul};monoerr)

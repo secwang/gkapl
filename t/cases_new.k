@@ -342,3 +342,7 @@ cs5:cs5,,("dict_missing_key_error_empty";"d←⎕dict ⍬\nd['z']";"INDEX ERROR"
 cs5:cs5,,("global_assign_scalar";"x←1\nf←{x∘←2}\nz←f 0\nz\nx";"2\n2")
 cs5:cs5,,("global_assign_update";"x←1\nf←{x∘←x+2}\nz←f 0\nz\nx";"3\n3")
 cs5:cs5,,("without_mixed_width";"D←0⍴⊂''\nD←D,⊂,'a'\nD←D,⊂,'bb'\n⍕(⍳≢D)~0";"1")
+/ ---- directory listing ----
+cs5:cs5,,("ls_isdir";"⎕isdir 'examples'\n⎕isdir 'README.md'\n⎕isdir 'missing_path'";"1\n0\n0")
+cs5:cs5,,("ls_entries";"(⊂'gkapl')∊⎕ls 'examples'\n(⊂'cloc.gkapl')∊⎕ls 'examples/gkapl'";"1\n1")
+cs5:cs5,,("ls_not_dir_domain";"⎕ls 'README.md'";"DOMAIN ERROR")

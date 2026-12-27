@@ -424,8 +424,9 @@ arrays, `⎕getenv` returns `''` when unset, and `⎕exit n` exits with status
 - File I/O (`std/sys.k`): `⎕fr path` read raw bytes, `path ⎕fw data` write bytes,
   `path ⎕fa data` append bytes, `⎕fl path` read text lines,
   `path ⎕fwl lines` write text lines, `⎕fdel path`, `old ⎕fren new`;
-  `⎕0` is the raw core gk `0:` verb (lines, CSV/fixed-width schema read, dict CSV
-  write).
+  `⎕ls path` lists directory entry names (a list of strings, including hidden
+  entries), `⎕isdir path` returns 1 for a directory and 0 otherwise; `⎕0` is the
+  raw core gk `0:` verb (lines, CSV/fixed-width schema read, dict CSV write).
 - Native FFI (`std/gk.k`): `lib ⎕ffi (name valence)` links a C shared object
   built against gk's `gk.h` (gk `lib 2:(name;valence)`) and returns an APL
   function pair for valence 0 (`f ⍬`), 1 or 2.  Arguments and results are gk

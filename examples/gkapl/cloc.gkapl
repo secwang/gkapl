@@ -1,8 +1,10 @@
 ⍝ cloc.gkapl — count lines in project .k and .gkapl files (cloc-style table).
 ⍝ Run from the repository root: bin/gkapl examples/gkapl/cloc.gkapl
-z←⎕loadlib 'sys' ⋄ tmp←'/tmp/gkapl_cloc_paths.txt'
-cmd←'walk(){ for f in "$1"/*; do if [ "$f" = "./.git" ]; then :; elif [ -d "$f" ]; then walk "$f"; else case "$f" in *.k|*.gkapl) printf "%s\n" "$f";; esac; fi; done; }; walk . > ',tmp
-z←⎕sh cmd ⋄ paths←⎕fl tmp ⋄ z←⎕fdel tmp
+z←⎕loadlib 'sys'
+want←{(((-2)↑⍵)≡'.k')∨(((-6)↑⍵)≡'.gkapl')}
+aslist←{0=≢⍵:0⍴⊂'' ⋄ ⍵}
+walk←{d←⍵ ⋄ ns←⎕ls d ⋄ ns←((0<≢¨ns)∧('.'≠⊃¨ns))/ns ⋄ ps←{d,'/',⍵}¨ns ⋄ dd←⎕isdir¨ps ⋄ ca←(~dd)/ps ⋄ out←aslist (want¨ca)/ca ⋄ sd←dd/ps ⋄ i←0 ⋄ L: i≥≢sd: out ⋄ out←out,(∇ sd[i]) ⋄ i←i+1 ⋄ →L}
+paths←walk '.'
 
 ⍝ bytewise lexicographic string sort (no external sort utility)
 strlt←{(a b)←⎕ic¨⍺ ⍵ ⋄ n←(≢a)⌊≢b ⋄ i←((n↑a)≠n↑b)⍳1 ⋄ i<n: a[i]<b[i] ⋄ (≢a)<(≢b)}
