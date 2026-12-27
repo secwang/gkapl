@@ -25,6 +25,7 @@ class Gkapl < Formula
     runtime.install "gkapl.k", "load.k", "VERSION", "GK_VERSION", "GK_SHA256"
     runtime.install "std"
     runtime.install "lib"
+    (runtime/"contrib").install "contrib/skills"
     bin.install "bin/gkapl"
   end
 

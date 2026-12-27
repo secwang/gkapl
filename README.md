@@ -156,6 +156,7 @@ Default layout (`PREFIX=$HOME/.local`):
 ```text
 PREFIX/bin/gkapl              # the only command on PATH
 PREFIX/libexec/gkapl/gkapl.k  # gkapl runtime + load.k + std/ + lib/
+PREFIX/libexec/gkapl/contrib/skills/gkapl/SKILL.md  # installed agent skill
 PREFIX/libexec/gkapl/gk       # optional bundled gk binary
 ```
 
@@ -406,6 +407,8 @@ The repo ships one agent-first skill in standard skill-directory layout:
 - [`contrib/skills/gkapl/SKILL.md`](contrib/skills/gkapl/SKILL.md) —
   `contrib/skills/<name>/SKILL.md` with YAML frontmatter (`name: gkapl`).
 - The companion gk skill lives at [`contrib/skills/gk/SKILL.md`](contrib/skills/gk/SKILL.md).
+- `make install` and the Homebrew formula install both skills under
+  `$(gkapl --where)/contrib/skills/`.
 
 It tells an agent how to invoke gkapl non-interactively, how to keep output
 small, how to interpret APL error names (errors go to stderr; script and

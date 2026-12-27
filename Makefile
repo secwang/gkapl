@@ -48,6 +48,9 @@ install:
 	${INSTALL} -m 0755 bin/gkapl "${DESTDIR}${BINDIR}/gkapl"
 	${INSTALL} -m 0644 gkapl.k load.k VERSION GK_VERSION GK_SHA256 "${DESTDIR}${LIBEXECDIR}/"
 	${INSTALL} -m 0644 std/*.k "${DESTDIR}${LIBEXECDIR}/std/"
+	mkdir -p "${DESTDIR}${LIBEXECDIR}/contrib/skills/gkapl" "${DESTDIR}${LIBEXECDIR}/contrib/skills/gk"
+	${INSTALL} -m 0644 contrib/skills/gkapl/SKILL.md "${DESTDIR}${LIBEXECDIR}/contrib/skills/gkapl/"
+	${INSTALL} -m 0644 contrib/skills/gk/SKILL.md "${DESTDIR}${LIBEXECDIR}/contrib/skills/gk/"
 	@if [ "${BUNDLE_GK}" != "0" ]; then \
 		if [ -x "${GK_BIN}" ]; then \
 			gksrc="${GK_BIN}"; \
