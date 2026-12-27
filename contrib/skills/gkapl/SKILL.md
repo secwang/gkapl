@@ -392,18 +392,21 @@ index them instead of writing condition chains, guards or loops:
   state × outcome relation as one numeric matrix before deciding whether
   to execute along paths.  Rows are states, columns are outcomes, cells
   are the next state or a terminal code (`0` error, `¯1` success, `¯2`
-  auth), and every branch lives in the table: normal transitions,
-  failures, auth, retries, rollbacks.  Keeping the matrix intact enables
-  whole-array operations — column vectors, transpose, slicing,
-  concatenation, boolean closures, coverage checks — and the table-driven
-  state machine is just one special case of matrix usage.  This pairs
-  naturally with dfns: dispatch on the numeric state by pattern matching,
-  keep each handler to one step returning only an outcome number, and let
-  `drive` call `act`, look up the outcome cell, and recurse on positive
-  next states.  Intermediate values go in prefixed globals or explicit
-  arguments instead of a `ctx` dict.  Avoid storing function values in a
-  `⎕dict` and calling them through a local variable (gk function
-  classification is unstable).
+  auth), and every branch lives in the table; build and reshape it with
+  APL array operations (column slices, transpose, concatenation).  Keeping
+  the matrix intact enables whole-array operations — column vectors,
+  slicing, boolean closures, coverage checks — and the table-driven state
+  machine is just one special case of matrix usage.
+
+  Pair it with dfn pattern matching and tail-call continuation: `step`
+  matches the numeric state and calls the handler, each handler performs
+  its side effect and completes via `s cont outcome`, and `cont` looks up
+  the matrix cell — terminal returns, positive state tail-calls `step`.
+  There is no central drive loop or outcome interpreter: the table is the
+  only source of states and paths, and handlers are its executors.
+  Intermediate values go in prefixed globals or explicit arguments instead
+  of a `ctx` dict.  Avoid storing function values in a `⎕dict` and calling
+  them through a local variable (gk function classification is unstable).
 
 Let array operations drive the flow: compute results over the whole array
 (data first), and use indexing/masks to select, rather than stepping through
