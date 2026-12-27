@@ -3,6 +3,9 @@
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [github.com/secwang/gkapl](https://github.com/secwang/gkapl)
 
+**Current version: 1.0.0** (main/trunk; no tagged release).  `gkapl --version`
+reads the version from `VERSION` and also reports the pinned gk version.
+
 gkapl is a lightweight APL implementation built **entirely on top of
 [gk](https://github.com/cmh25/gk) (K)**.  The loader, REPL, lexer,
 parser, compiler, primitives, operators, dfns, tacit trains and tests are
@@ -101,7 +104,7 @@ cd gkapl
 ./bin/gkapl                  # interactive APL REPL
 ./bin/gkapl script.gkapl     # run an APL file
 printf '2 3⍴⍳6\n' | ./bin/gkapl   # pipe mode (auto-quiet, no prompts)
-./t/run_tests                # run core APL language tests (466 cases)
+./t/run_tests                # run core APL language tests (522 cases)
 ./t/run_lib_tests            # run optional package tests (56 cases)
 ```
 
@@ -477,7 +480,7 @@ t/run_tests        sh shim: core tests + shell checks
 t/run_tests.k      K test runner (newline-preserving comparison)
 t/cases.k          core compatibility cases (156)
 t/cases_tacit.k    dfn + dop + tacit/train cases (60)
-t/cases_new.k      assignment/At/Over/partition/expand/format/grade/rank-N/stencil/key/variant/power/trains/bug-regression cases (228)
+t/cases_new.k      assignment/At/Over/partition/expand/format/grade/rank-N/stencil/key/variant/power/trains/bug-regression cases (306)
 t/cases_lib.k      optional package test cases (56)
 t/run_lib_tests    optional package test runner (sh)
 t/run_lib_tests.k  K runner for t/cases_lib.k
@@ -498,7 +501,8 @@ examples/gkapl/    APL demos and executable APL tests:
   hkex_matching_cases.gkapl  HKEX matching engine tests
   serialization.gkapl    gk ⎕1 binary serialization round-trip tests
   cloc.gkapl             cloc-style summary of project .k and .gkapl files
-  yaml.gkapl             block-YAML tokenizer in dense APL (dayaml Y.apln port)
+  json.gkapl             JSON parse/build, null normalization and gk dict API cases
+  yaml.gkapl             block-YAML tokenizer via whole-character mask pipeline (dayaml Y.apln port)
   ale.gkapl              ALE line editor port (~57 lines; arcfide/ALE build-workspace.apls)
   ale_cases.gkapl        ALE editing/regex/file/operator regression assertions
 examples/ffi/      C extension example (⎕ffi):
@@ -604,7 +608,7 @@ and evaluates it in gk's `gkapl` namespace via dot-eval.  This gives:
 
 ## Status / known limitations
 
-Implemented and covered by the core K test suite (466 core cases):
+Implemented and covered by the core K test suite (522 core cases):
 
 - core arithmetic, comparisons, match/tally/depth, residue/log/power/circle,
   factorial/binomial, lcm/gcd, nand/nor, nub sieve (`≠`);
@@ -612,15 +616,18 @@ Implemented and covered by the core K test suite (466 core cases):
   (including monadic `∼`/`~` not, GNU APL/APL2 dyadic `⊂` partition,
   dyadic `\`/`⍀` expand, and dyadic `⊣`/`⊢`);
 - operators `¨ / ⌿ \ ⍀ . ∘. ⍤ ⍣ ∘ ⍨ ⌸ ⌺ ⍠ @ ⍥` including At (`f@g Y`,
-  array/function left and index/function-mask right operands), Over (`f⍥g`),
+  array/function left and index/function-mask right operands, including
+  rank > 1 masks/predicate masks/major-cell indices and nested arrays, plus
+  dyadic and `⍣≡⍨` fixed-point composition), Over (`f⍥g`),
   rank 0/1/general,
   dyadic rank, active axis for reduce/scan/reverse/rotate, inner/outer
   products (vectors and rank-2 matrices), Jot `∘` compose/Beside and
   left/right Bind (`2∘×`, `+∘1`), power with integer/function
   operands and inverses, Key grouping, Stencil moving windows, Variant
   options;
-- bracket indexing (scalar/vector/elided axes), indexed assignment,
-  `⎕←` display, `⎕`/`⍎` execute, `⎕UCS`;
+- bracket indexing (scalar/vector/elided axes), boxed squad indexing
+  `(⊂i)⌷x`, indexed assignment (including nested whole-element replacement),
+  nested item-wise dyadic `⍳`, `⎕←` display, `⎕`/`⍎` execute, `⎕UCS`;
 - assignment: multiple/destructuring `(a b c)←...` / `(d k)(t q)←...`
   (scalar and single-item extension), modified assignment `x f←y`,
   `x f⍨←y`, indexed modified `x[i]f←y`, multi-target modified
@@ -672,7 +679,7 @@ Not implemented (some return `NYI` or `DOMAIN ERROR`):
 
 ```sh
 ./t/run_tests        # K runner plus shell checks (redirect, K-mode x, workspace, lib loading, embedding, renamed loader)
-# => passed 466/466
+# => passed 522/522
 # => PASS shell checks (redirect, K mode x, workspace, directives, )off, runfile, recursion, lib loading, package folders, GKAPLPATH, quad W, embedding, renamed loader, error location)
 ./t/run_lib_tests    # optional packages (loads 'all'): 56 cases
 ./examples/k/exampletests  # lib + SQL/gkapldb/HKEX/public web/serialization
@@ -686,10 +693,12 @@ Not implemented (some return `NYI` or `DOMAIN ERROR`):
   multiline dfns, `⋄`/`◊` separators, comments and default left arguments)
   and tacit
   train cases (2-train, 3-train, dyadic forks, atops, dfn+train pipelines).
-- `t/cases_new.k` (228): `⌸` key, `⌺` stencil, `⍠` variant, `⍣` function
+- `t/cases_new.k` (306): `⌸` key, `⌺` stencil, `⍠` variant, `⍣` function
   operand/inverse, monadic not, multiple/modified/destructuring assignment,
-  At/Over, GNU partition, expand, Jot `∘` compose/Bind, Agh-forks/inline trains,
-  rectangular `⌹`, `→` branch, runtime name-resolution and bug regressions
+  At/Over (including rank > 1 and nested arrays), GNU partition, expand, Jot
+  `∘` compose/Bind, Agh-forks/inline trains, rectangular `⌹`, `→` branch,
+  nested indexed assignment and item-wise `⍳`, runtime name-resolution and
+  bug regressions
   (dfn locals, ragged display, checked i64 overflow and exact boundary
   arithmetic, unclosed strings, eager dfn syntax checks, local and mutual
   function recursion, function source display, parenthesized function
@@ -708,6 +717,9 @@ Not implemented (some return `NYI` or `DOMAIN ERROR`):
   `GKAPLPATH`, absolute suffixless paths), `gkapl.runfile`/`⎕runfile`
   embedding, reload and recursion rejection, `⎕w`, and
   loading after renaming the project directory.
+- `examples/gkapl/json.gkapl` demonstrates JSON null normalization and the gk
+  dict API (`⎕json`/`0 ⎕json`, `⎕dict`/`⎕keys`/`⎕values`, indexed amend and
+  deep paths); it prints `PASS json parse/build`.
 - `examples/gkapl/ale.gkapl` ports arcfide's ALE line editor from its Dyalog
   `build-workspace.apls` to gkapl dfns in ~57 dense lines (original: 68 lines
   including header/workspace-save footer; file I/O via `⎕fl`/`⎕fwl`, regex

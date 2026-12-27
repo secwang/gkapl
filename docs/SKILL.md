@@ -7,7 +7,8 @@ description: Run, write, or test APL with gkapl — a GNU APL-compatible APL sym
 
 gkapl is a lightweight APL implementation built on **gk (K)**.  It is an
 independent MIT-licensed project; the implementation, loader, REPL and tests
-are pure K, with only tiny `/bin/sh` launchers to locate `gk`.
+are pure K, with only tiny `/bin/sh` launchers to locate `gk`.  Current
+version: **1.0.0** (main/trunk; no tagged releases).
 
 Use this skill whenever you need to execute APL code, translate APL examples,
 write tests for the language, or use APL's array notation for computation.
@@ -30,12 +31,13 @@ write tests for the language, or use APL's array notation for computation.
 - Settings / precision / gk basics: `docs/SETTINGS.md`.
 - Benchmarks: `docs/BENCHMARK.md`.
 - Tests: `./t/run_tests` (loads `t/cases.k`, `t/cases_tacit.k`,
-  `t/cases_new.k`; 519 core cases, plus shell checks for redirect, K-mode
+  `t/cases_new.k`; 522 core cases, plus shell checks for redirect, K-mode
   `x`, workspace save/load, optional lib loading/`GKAPLPATH`, embedding and
   reload, and renamed-directory loading).  Companion gk skill:
   `skills/gk/SKILL.md`.  Optional package tests: `./t/run_lib_tests`
   (56 cases; loads `'all'`).  Example tests: `./examples/k/exampletests` runs
-  lib + example tests (SQL, gkapldb, public web endpoints, HKEX).
+  lib + example tests (SQL, gkapldb, ALE, YAML, JSON, serialization, HKEX,
+  and public web endpoints).
 - **Standard library `std/` loads by default; optional packages live in `lib/`.**
   `load.k` loads the kernel (`std/prim.k`, `ops.k`, `lex.k`, `registry.k`, `gk.k`,
   `comp.k`, `run.k`, `ws.k`), script engine (`std/script.k` with
@@ -108,6 +110,11 @@ Important details for agents:
 - **Global assignment in dfns:** `x∘←expr` assigns the APL global `x`
   (ordinary `x←expr` is local to the dfn).  Scalar global targets are
   supported; this is the Dyalog `∘←` form used by the ALE port.
+- **Nested arrays and At:** nested indexed assignment replaces whole elements
+  and preserves item shapes; nested dyadic `⍳` matches items across box-shape
+  unit dimensions; `(⊂i)⌷x` boxed squad indexing works; `@` (At) supports
+  rank > 1 masks, predicate masks, major-cell indices, nested arrays, dyadic
+  and constant/function operands, and `⍣≡⍨` fixed-point composition.
 - **Index origin is always 0, following gk; `⎕IO` is not supported.**
   Do not write `⎕IO←0`: there is no 1-based mode and any `⎕IO` assignment
   is a syntax error (a bare `⎕IO` read only returns `0`).  Indexing, iota,
@@ -161,7 +168,13 @@ Important details for agents:
   `r←'a' ⎕ipc h 'select * from s'`; gk IPC serializes K values, so table
   dictionaries cross directly.  See `examples/gkapl/ipcdb_server.gkapl`,
   `examples/gkapl/ipcdb_client.gkapl`, `examples/gkapl/ale.gkapl` (ALE line
-  editor port; assertions in `ale_cases.gkapl`; see below) and `docs/SPEC.md` §9.1.
+  editor port; assertions in `ale_cases.gkapl`) and `docs/SPEC.md` §9.1.
+- **Notable examples:** `examples/gkapl/yaml.gkapl` is the block-YAML
+  tokenizer rewritten on Y.apln's whole-character mask pipeline (~44 lines of
+  parser code, Y.apln-derived assertions); `examples/gkapl/json.gkapl` covers
+  JSON null normalization and the gk dict API; `examples/gkapl/ale.gkapl`
+  ports arcfide's ALE line editor in ~57 dense lines; `examples/gkapl/sql.gkapl`
+  and `examples/gkapl/gkapldb.gkapl` demonstrate the SQL/database packages.
 - **JSON null:** in APL, JSON null behaves exactly like an empty array
   `⍬`: `(⎕json 'null')≡⍬`, shape 0/tally 0, displays as empty (blank slot
   inside vectors), and all JSON null forms (gk type-6 null in dicts/scalars
@@ -304,7 +317,8 @@ dfns/dops and trains; high-minus output `¯`).
    lib-dependent features; example tests live in `examples/` and run through
    `./examples/k/exampletests` (`examples/k/sql_cases.k`,
    `examples/k/gkapldb_cases.k`, `examples/gkapl/web_cases.gkapl`,
-   `examples/gkapl/hkex_matching_cases.gkapl`).  Cases use the K format:
+   `examples/gkapl/hkex_matching_cases.gkapl`, `examples/gkapl/ale_cases.gkapl`,
+   `examples/gkapl/yaml.gkapl`, `examples/gkapl/json.gkapl`).  Cases use the K format:
    `cs:cs,,("name";"APL source";"expected output")` (or `cs2`/`cs3`/`cs4`/`cs5`/`cs6`
    in the dedicated files), then run `./t/run_tests` or `./t/run_lib_tests` —
    expected/actual are compared after normalising `¯` to `-` and collapsing
