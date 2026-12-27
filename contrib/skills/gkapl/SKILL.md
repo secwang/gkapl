@@ -228,9 +228,9 @@ Important details for agents:
   with `≢⎕keys d`); gk has no native delete/merge (rebuild with
   `(⎕keys d) ⎕dict (⎕values d)` or overwrite keys).  String keys with
   non-identifier characters such as `_` are encoded internally as `X<hex>`
-  and decoded transparently by dict indexing/`⎕keys`; the typed `⎕csv`
-  header form accepts such header names, while the char-atom (no-header)
-  schema form returns a `(#schema)×(#rows)` column-as-row matrix.  `0 ⎕json d` builds
+  and decoded transparently by dict indexing/`⎕keys`/`⎕json`; the typed
+  `⎕csv` header form accepts such header names, while the char-atom
+  (no-header) schema form returns a `(#schema)×(#rows)` column-as-row matrix.  `0 ⎕json d` builds
   JSON, including sharp nulls (`N←⎕json 'null'`) vs empty arrays (`⍬` →
   `[]`).  See `examples/gkapl/json.gkapl`.
 - **Native assert (`std/assert.k`, loaded by default):** J-style `⎕assert`

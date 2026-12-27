@@ -153,8 +153,94 @@ jdenorm:{[x]
     while[i<n; k:ks@i; out[k]:jdenorm[x[k]]; i+:1];
     :out];
   :x}
-jsonfmt::{[i;x] . "\\j ",($i); jk jdenorm x}
-Qjson::({[x] jnorm[kj[cvec x]]};{[i;x] jsonfmt[i;x]})
+jkeypairs:{[x]
+  t:4:x; out:();
+  if[t=5;
+    ks:!x; n:#ks; i:0;
+    while[i<n;
+      k:ks@i; rs:cvec ($ k); ds:keydec rs;
+      if[~(ds~rs);
+        qs:jk ds; out:out,,(rs;qs)];
+      sub:jkeypairs[x[k]];
+      jj:0; while[jj<#sub; out:out,,sub@jj; jj+:1];
+      i+:1];
+    :out];
+  if[t=0;
+    n:#x; i:0;
+    while[i<n;
+      sub:jkeypairs[x@i];
+      jj:0; while[jj<#sub; out:out,,sub@jj; jj+:1];
+      i+:1];
+    :out];
+  ()}
+jkeyout:{[s;pairs]
+  n:#pairs; if[n=0; :s];
+  bs:ic cvec s; m:#bs; out:""; last:0; i:0;
+  while[i<m;
+    b:bs@i;
+    if[b=34;
+      j:i+1; esc:0; end:-1;
+      while[(j<m)&(end<0);
+        bj:bs@j; was:esc;
+        if[was=1; esc:0];
+        if[was=0;
+          if[bj=92; esc:1];
+          if[bj=34; end:j]];
+        j:j+1];
+      if[end<0; i:m];
+      if[~(end<0);
+        q:end+1; go:1;
+        while[(q<m)&go;
+          bq:bs@q;
+          if[(bq=32)|(bq=10)|(bq=13)|(bq=9); q:q+1];
+          if[~((bq=32)|(bq=10)|(bq=13)|(bq=9)); go:0]];
+        iskey:(q<m)&((bs@q)=58);
+        if[iskey;
+          raw:ci bs@((i+1)+!((end-i)-1));
+          rep:nul; p:0;
+          while[p<n;
+            pr:pairs@p;
+            if[(pr@0)~raw; rep:pr@1];
+            p:p+1];
+          if[~(nul~rep);
+            if[i>last; out:out,ci bs@(last+!(i-last))];
+            out:out,rep; last:end+1]];
+        i:end+1]];
+    if[~(b=34); i:i+1]];
+  if[last<m; out:out,ci bs@(last+!(m-last))];
+  out}
+jkeyin:{[s]
+  bs:ic cvec s; m:#bs; out:""; last:0; i:0;
+  while[i<m;
+    b:bs@i;
+    if[b=34;
+      j:i+1; esc:0; end:-1;
+      while[(j<m)&(end<0);
+        bj:bs@j; was:esc;
+        if[was=1; esc:0];
+        if[was=0;
+          if[bj=92; esc:1];
+          if[bj=34; end:j]];
+        j:j+1];
+      if[end<0; i:m];
+      if[~(end<0);
+        q:end+1; go:1;
+        while[(q<m)&go;
+          bq:bs@q;
+          if[(bq=32)|(bq=10)|(bq=13)|(bq=9); q:q+1];
+          if[~((bq=32)|(bq=10)|(bq=13)|(bq=9)); go:0]];
+        iskey:(q<m)&((bs@q)=58);
+        if[iskey;
+          tok:ci bs@(i+!((end+1)-i));
+          nm:cvec kj[tok]; en:keyenc cvec nm; qt:jk en;
+          if[i>last; out:out,ci bs@(last+!(i-last))];
+          out:out,qt; last:end+1];
+        i:end+1]];
+    if[~(b=34); i:i+1]];
+  if[last<m; out:out,ci bs@(last+!(m-last))];
+  out}
+jsonfmt::{[i;x] . "\\j ",($i); v:jdenorm x; s:jk v; jkeyout[s;jkeypairs v]}
+Qjson::({[x] jnorm[kj[cvec jkeyin[cvec x]]]};{[i;x] jsonfmt[i;x]})
 
 csvp::{[s;d] bs:ic cvec s; n:#bs; dc:(ic cvec d)@0; rows:kv 0#0; row:kv 0#0; fld:""; inq:0; pend:0; i:0; while[i<n; b:bs@i; wq:inq; if[wq=1; qq:0; if[b=34; if[((i+1)<n)&((bs@(i+1))=34); qq:1];]; if[qq=1; fld:fld,ci 34; i+:1]; if[qq=0; if[b=34; inq:0]; if[~(b=34); fld:fld,ci b];];]; if[wq=0; if[b=34; inq:1; pend:1]; if[~(b=34); if[b=dc; row:row,,fld; fld:""; pend:1]; if[~(b=dc); if[(b=10)|(b=13); if[(b=13)&(((i+1)<n)&((bs@(i+1))=10)); i+:1]; if[(pend=1)|((#row)>0); row:row,,fld; rows:rows,,row; row:kv 0#0; fld:""; pend:0];]; if[~((b=10)|(b=13)); fld:fld,ci b; pend:1];];];]; i+:1]; if[pend=1; row:row,,fld; rows:rows,,row]; rows}
 csvf::{[d;rows] ds:cvec d; if[(#ds)=0; ds:","]; dc:(ic ds)@0; n:#rows; out:""; i:0; while[i<n; row:rows@i; nr:#row; line:""; j:0; while[j<nr; f:cvec row@j; fs:ic f; fn:#fs; need:0; k:0; while[k<fn; b:fs@k; if[(b=dc)|(b=34)|(b=10)|(b=13); need:1]; k+:1]; if[need=1; f:ssr[f;"\"";"\"\""]; f:"\"",f,"\""]; if[j>0; line:line,ds]; line:line,f; j+:1]; if[i>0; out:out,"\n"]; out:out,line; i+:1]; out}

@@ -468,9 +468,10 @@ arrays, `⎕getenv` returns `''` when unset, and `⎕exit n` exits with status
   is a gk atom (`≢d` is 1; count with `≢⎕keys d`); there is no native
   delete/merge (rebuild with `(⎕keys d) ⎕dict (⎕values d)`).  String keys
   with characters outside gk's identifier set (for example `_`) are
-  encoded internally as `X<hex>` and decoded by `⎕keys` and dict indexing.
-  `0 ⎕json d` formats a dict as JSON, and the typed `⎕csv` header form
-  returns dicts.
+  encoded internally as `X<hex>` and decoded by `⎕keys`, dict indexing, and
+  `⎕json` (input object keys are encoded before parsing and output keys are
+  emitted with their original names).  `0 ⎕json d` formats a dict as JSON,
+  and the typed `⎕csv` header form returns dicts.
 - JSON / CSV: `⎕json text` parses JSON (gk `kj`) and normalizes every JSON
   null form to the APL null (an empty array equal to `⍬`, with shape 0 and
   tally 0); `⎕json 'null'` is the sharp null value for building JSON.
@@ -494,8 +495,9 @@ arrays, `⎕getenv` returns `''` when unset, and `⎕exit n` exits with status
   result is a dict mapping each header name to its column vector; header
   names may contain `_` and other non-identifier characters (dict string
   keys are encoded internally as `X<hex>` and decoded transparently by
-  `d['open_ms']`, `⎕keys`, assignment and amend; raw K/JSON views see the
-  encoded keys).  A one-letter schema works naturally as `('I' ',')` (or
+  `d['open_ms']`, `⎕keys`, assignment, amend, and JSON input/output; raw K
+  views see the encoded keys).  A one-letter schema works naturally as
+  `('I' ',')` (or
   `(,'I') ','`); a dyadic delimiter must be exactly one character, otherwise
   `DOMAIN ERROR`.  Variant options work on `⎕csv`, e.g.
   `(⎕csv⍠('Separator' ';')) 'a;b;c'` parses semicolon-separated fields.
