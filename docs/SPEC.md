@@ -99,9 +99,15 @@ spellings accepted by the lexer:
 - Juxtaposed values form a **strand**: `1 2 3` (numeric vector),
   `(1 2)(3 4)` (nested items), `'ab' 'cd'`.  A scalar adjacent to a vector
   is kept as a strand item (nesting is subject to gk's array model, §9).
-- **Assignment** `name←expr`, chained `a←b←expr`, and indexed
-  `name[i;j]←expr` are supported.  Assignment is quiet (no display).
-  Assignment returns its value when parenthesised.  **Index origin is
+- **Assignment** `name←expr`, chained `a←b←expr`, indexed
+  `name[i;j]←expr`, multiple/destructuring `(a b c)←...` and
+  `(d k)(t q)←...`, modified `x f←y` / `x f⍨←y`, indexed modified
+  `x[i]f←y`, and multi-target modified forms are supported.  A
+  single-item right argument extends across targets (`(a b)←7`);
+  nested groups distribute recursively.  Modified assignment returns the
+  RHS pass-through value.  A name-only LHS is multiple assignment; use a
+  primitive/derived function or `f∘⊢←` for modified assignment with a
+  named function.  Assignment is quiet (no display).  **Index origin is
   always 0, following gk; `⎕IO` is not supported.**  Do not write
   `⎕IO←0`: any assignment to `⎕IO` is a syntax error (a bare `⎕IO` read
   only returns the fixed value `0`).
@@ -249,22 +255,22 @@ ERROR` (or `NYI` where noted).
 | `≢` | notmatch | tally | not-match (1/0) |
 | `⍴` / `ρ` | rho | shape | reshape (cycles data; fill for empty) |
 | `,` | comma | ravel (flatten) | catenate (basic vectors/atoms) |
-| `⍪` | comma1 | identity | laminate (vectors/rank-2 row stack) |
-| `⌽` | rev | reverse last axis | rotate last axis (`a⌽x` left by `a`) |
-| `⊖` | rev1 | reverse first axis | rotate first axis |
+| `⍪` | comma1 | identity | catenate along first axis (vectors and matching higher-rank arrays) |
+| `⌽` | rev | reverse last axis | rotate last axis (`a⌽x` left by `a`; array `a` matches the frame shape) |
+| `⊖` | rev1 | reverse first axis | rotate first axis (array `a` matches the trailing shape) |
 | `⍉` | transpose | reverse axes | transpose by permutation (`p⍉x`, always 0-based) |
-| `↑` | take | first item | take (rank 1; rank 2 with left vector `rows cols`) |
-| `↓` | drop | error | drop (rank 1; rank 2 with left vector) |
-| `⊂` | enclose | box (enlist approximation) | NYI |
+| `↑` | take | first item | take (left length = rank; negative counts from the end; scalar left applies to the first axis; scalar right extends to the left shape) |
+| `↓` | drop | error | drop (left length = rank; scalar left applies to the first axis) |
+| `⊂` | enclose | box (enlist approximation) | GNU APL/APL2 partition of vector `x` by mask `a` (non-negative integer scalar/vector; new group on `a[i]>a[i-1]`, zeros drop items; scalar/1-item extends; `⊂⍨` via commute) |
 | `⊃` | pick | first / disclose approximation | pick by index path |
 | `⌷` | index | error | index (same as pick, basic) |
 | `∊` | member | enlist / flatten | membership |
 | `⍷` | find | error | find pattern in vector (`x⍷y`) |
-| `⍸` | interval | where (indices of 1s, always 0-based) | interval index (count of `x≤y`) |
+| `⍸` | interval | where (indices of 1s, always 0-based) | interval index (Dyalog/GNU count semantics) |
 | `⍳` / `ι` | iota | index generator (scalar `n`, 0-based) | index of (vector `x`, not found = `≢x`, 0-based) |
-| `⍋` | gradeup | grade ascending (always 0-based) | NYI |
-| `⍒` | gradedown | grade descending | NYI |
-| `⍕` | format | format value to characters | NYI |
+| `⍋` | gradeup | grade ascending (always 0-based) | grade by collating sequence `a` (character/symbol vector) |
+| `⍒` | gradedown | grade descending | grade by collating sequence `a` (character/symbol vector) |
+| `⍕` | format | format value to characters | numeric format (precision `p` or width/precision `w p`; `p` in 0..9) |
 | `⍎` | execute | execute APL string | NYI |
 | `⌹` | domino | reciprocal / vector, square inverse, rectangular pseudo-inverse | least-squares solve `x⌹y` for scalar/vector/rank-2 `y` (normal equations for tall `y`) |
 | `⊥` | decode | error | base-value decode (`a⊥x`) |
@@ -302,10 +308,27 @@ Notes:
   singular normal matrix in the least-squares path) raises `DOMAIN ERROR`.
 - Membership `x∊y` accepts a scalar or vector left argument (scalar left
   returns a scalar result), including character scalars.
-- `↑`/`↓` on rank-2 arrays require a 2-element left argument (`rows cols`).
+- `↑`/`↓` accept a left vector whose length matches the argument rank
+  (e.g. `rows cols` for rank 2, three counts for rank 3); a scalar left
+  argument applies along the first axis.  Scalar right arguments extend to
+  the shape implied by the left argument.
 - `,` on rank-2 arrays currently stacks rows (gk catenate), not APL last-axis
   catenate; use explicit transpose for last-axis joins.
-- `⊂`/`⊃` are approximations built on gk lists (§9).
+- Dyadic `⍋`/`⍒` take a character (or symbol) collating sequence as their
+  left argument and grade the elements or major cells of the right argument
+  by their position in that sequence (items not present sort last).
+- Dyadic `⍕` formats numeric arrays with a scalar precision `p` or a
+  two-element `(width;precision)` left argument using gk's fixed-width
+  formatting; the precision digit range is 0..9 and values that do not fit
+  the requested width raise `DOMAIN ERROR`.
+- `⊂`/`⊃` are approximations built on gk lists (§9); dyadic `⊂` is
+  GNU APL/APL2 partition (not Dyalog partitioned enclose; rewrite a
+  Dyalog boolean-mask `m⊂y` as `(+\m)⊂y`).
+- `⌷` with a boxed left index supports the Dyalog idiom `(⊂i)⌷x`
+  (index vector `i` of vector/matrix `x`) while simple nested left args
+  keep the pick/coordinate path.
+- Dyadic `\`/`⍀` is expand for a boolean mask (`1` consumes next item,
+  `0` inserts the fill).
 
 ## 8. Operators
 
@@ -317,22 +340,27 @@ Operators bind tighter than trains; operators may be chained (`+/¨`,
 | `¨` | monadic | Each: `f¨x` applies `f` to every item of `x`; dyadic `x f¨y` applies `f` pairwise with scalar extension |
 | `/` | monadic | Reduce along last axis (`f/x`, right-associative); empty identity for `+`, `×`, `∧`, `∨`, `,`; otherwise `DOMAIN ERROR`.  With an array left argument, dyadic replicate (`a/x`) |
 | `⌿` | monadic | Reduce along first axis (`f⌿x`); array left argument also replicates |
-| `\` | monadic | Scan along last axis (prefix reductions as right folds per prefix); array left argument → NYI (expand) |
-| `⍀` | monadic | Scan along first axis; expand NYI |
-| `.` | dyadic | Inner product `f.g`: vectors, rank-2 × vector/matrix, scalars; monadic is self inner product |
+| `\` | monadic | Scan along last axis (prefix reductions as right folds per prefix); boolean array left argument → expand along last axis |
+| `⍀` | monadic | Scan along first axis; boolean array left argument → expand along first axis |
+| `.` | dyadic | Inner product `f.g`: contracts the last axis of the left argument with the first axis of the right argument for vectors, matrices and higher-rank arrays; scalars extend; monadic is self inner product |
 | `∘.` | derived | Outer product: `∘.f` applied dyadically `x (∘.f) y` (atom pairs, result shape `(⍴x),⍴y`) |
-| `⍤` | dyadic | Rank: `f⍤r` (monadic cell rank `r`), dyadic `x f⍤r y` or `x f⍤rl rr y`; negative ranks count from the right; frames must agree (or one frame empty) |
+| `⍤` | dyadic | Rank: `f⍤r` (monadic cell rank `r`), dyadic `x f⍤r y` or `x f⍤rl rr y`; negative ranks count from the right; frames must agree (or one frame empty), otherwise `LENGTH ERROR`/`RANK ERROR` |
 | `⍣` | dyadic | Power: integer `n` applies `f` `n` times (`n≥0`) or its inverse `|n|` times (`n<0`, for primitives and compound primitives with known inverses); a function operand `g` iterates `f` until `(f y) g y` is true; `x (f⍣g) y` binds `x` as left argument to `f` |
 | `∘` | dyadic | Jot: compose/Beside when both operands are functions (`f∘g`: monadic `f(g⍵)`, dyadic `x f (g y)`), or Bind when one operand is an array: left bind `A∘f` (monadic `A f ⍵`) and right bind `f∘B` (monadic `⍵ f B`); bind derived functions are monadic |
 | `⍨` | monadic | Commute: `f⍨` monadic `x f x`; dyadic `x f⍨ y` is `y f x` |
-| `⌸` | monadic | Key: `f⌸Y` applies `f` to each unique major cell of `Y` and the vector of matching indices (`≡ Y f⌸ ⍳≢Y`); dyadic `X f⌸Y` groups major cells of `Y` by unique keys in `X` and applies `f` to key and group; results are in first-occurrence order |
-| `⌺` | dyadic | Stencil: `(f⌺g)Y`; `g` gives window size(s) per axis and optional movement (scalar/vector size, or 2×r matrix of sizes and movements); windows are centered and padded with fill; `f` receives signed padding per axis and the window; monadic rank 1/2 |
+| `⌸` | monadic | Key: `f⌸Y` applies `f` to each unique major cell of `Y` and the vector of matching indices (`≡ Y f⌸ ⍳≢Y`); dyadic `X f⌸Y` groups major cells of `Y` by unique keys in `X` and applies `f` to key and group; results are in first-occurrence order (major cells may be any rank) |
+| `⌺` | dyadic | Stencil: `(f⌺g)Y`; `g` gives window size(s) per axis and optional movement (scalar/vector size, or 2×r matrix of sizes and movements); windows are centered and padded with fill; `f` receives signed padding per axis and the window; monadic rank 1 or higher |
 | `⍠` | dyadic | Variant: `f⍠B` binds options `B` (scalar principal option, a `(name value)` pair, or a vector of pairs) passed to `f`; currently honoured by `⎕csv` (`Separator`) and available to callable functions via the `optget` helper |
+| `@` | dyadic | At: `f@g` / `A@g` derived function; right operand is an index array or a mask function; left operand is a function applied to the selected sub-array as a whole (dyadic receives the outer left argument) or an array of replacement values; monadic/dyadic |
+| `⍥` | dyadic | Over: `f⍥g` applies `g` first, then `f` (`f g Y`; dyadically `(g X) f (g Y)`); inverse/Power can build Under as in `Y.apln`'s `U` helper |
 | `[axis]` | postfix | Axis specification for reduce/scan/reverse/rotate (0-based) |
 | user dop | — | Dfn with `⍺⍺`/`⍵⍵` used as operator (inline or named) |
 
 ## 9. System variables and system functions
 
+- `⎕UCS` (default `std/gk.k`) converts integer codepoint scalars/vectors to
+  characters and character arrays back to codepoints (gk `ci`/`ic`, ASCII
+  oriented).
 - **`⎕IO` is not supported.**  Index origin is always **0**, following
   gk, everywhere: indexing, iota, grade, where, interval, encode/decode,
   axis numbering, rotate and transpose permutations.  There is no 1-based
@@ -392,9 +420,13 @@ Quad names resolve case-insensitively and are written in lowercase APL style.
 - JSON / CSV: `⎕json text` parses JSON (gk `kj`);
   `indent ⎕json value` formats JSON (gk `jk`); `⎕csv text` parses CSV text
   into nested rows (a character vector or a list of lines from `⎕fl` is
-  accepted); `delimiter ⎕csv rows` formats rows as CSV.  Variant options
-  work on `⎕csv`, e.g. `(⎕csv⍠('Separator' ';')) 'a;b;c'` parses
-  semicolon-separated fields.
+  accepted); `delimiter ⎕csv rows` formats rows as CSV.
+  `(schema;delimiter) ⎕csv data` uses gk's native typed CSV reader:
+  `schema` is a type string (`I` `J` `E` `F` `C` `S`; blank skips a field),
+  `delimiter` a char atom (no header: returns typed columns) or enlisted
+  char vector (first row names columns: returns a dict); `data` may be a file
+  path, text or a list of lines.  Variant options work on `⎕csv`, e.g.
+  `(⎕csv⍠('Separator' ';')) 'a;b;c'` parses semicolon-separated fields.
 - Time: `⎕TS` (local timestamp), `⎕AI` (session times in ms).
 - Regex: `pattern ⎕re text` (alias `⎕regex`) returns `1` if the whole text
   matches `pattern`, else `0`.  Implemented as a pure-K NFA in default-loaded
@@ -586,15 +618,21 @@ with `file:line: ` so the failing APL source location is visible.
    (`(1 2)(3 4)` is a gk matrix-like value; `⊂`/`⊃` approximate boxes).
 2. **Numbers**: no complex, bignum or rational arithmetic (i64/f64 only;
    factorial overflow raises `DOMAIN ERROR` instead of producing a bignum).
-3. **Primitives**: several dyadic forms are NYI (see table); `,` on matrices
-   stacks rows; take/drop beyond rank 2 are NYI.  `⌹` supports rectangular
+3. **Primitives**: a few dyadic forms remain NYI (see table); `,` on matrices
+   stacks rows.  `⌹` supports rectangular
    overdetermined least-squares/pseudo-inverse; underdetermined `m<n` and
    singular systems are domain errors.  `≡` compares numeric values across
-   int/real representation.
-4. **Operators**: `⌸`/`⌺` implement vector/rank-1/2 forms (higher-rank
-   cells NYI); `⍣` supports function operands and inverses of primitives and
-   compound primitives with known inverses; `\`/`⍀` expand NYI; rank frames
-   must agree; `⍠` passes named options to option-aware functions.
+   int/real representation.  Dyadic `⊂` follows GNU APL/APL2 partition rather
+   than Dyalog partitioned enclose.  Parenthesised selective assignment
+   `(EXP X)←Y` is not supported; indexed and At-based updates are.  Take,
+   drop, indexing, indexed assignment, inner product, laminate, dyadic
+   format, dyadic grade and both expands support arrays beyond rank 2.
+4. **Operators**: `⌸`/`⌺` support major cells and windows of any rank;
+   `⍣` supports function operands and inverses of primitives and
+   compound primitives with known inverses; `\`/`⍀` expand accepts a boolean
+   vector mask; rank frames must agree; `⍠` passes named options to
+   option-aware functions; `@` (At) and `⍥` (Over) follow Dyalog semantics
+   for vector arrays and vectors of indices/masks (rank > 1 At is NYI).
 5. **Trains**: isolated 2/3+ trains, Agh-forks, and leading inline trains
    are supported; after a value, parsing remains right-to-left.  Leading
    function sequences form trains, so parentheses are required for nested
@@ -610,6 +648,11 @@ with `file:line: ` so the failing APL source location is visible.
    backends) expose database/SQL quad functions after `⎕loadlib` (§9.1–§9.2).
 8. **Display**: no APL box-drawing/column alignment; `⎕PP` ignored; division
    by zero yields gk infinities.
+9. **Side-effect order**: parsing is right-to-left, but emitted gk calls evaluate
+   their arguments left-to-right; an inline assignment used by another operand
+   of the same expression should be hoisted to its own `⋄`/newline statement
+   (the modified/multiple assignment implementation preserves evaluation once
+   and left-to-right update order).
 
 ## 13. Quick examples
 

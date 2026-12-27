@@ -1,10 +1,10 @@
 ⍝ yaml.gkapl — block-YAML tokenizer in dense APL style.
-⍝ Adapted from xelxebar/dayaml's Y.apln (Dyalog APL) to gkapl's 0-based,
-⍝ dfn-first dialect.  Y.apln's algorithm relies on :Namespace, tradfns,
-⍝ multiple/destructuring assignment, selective/modified assignment, @, ⍥,
-⍝ ⊂⍨ and ⎕UCS/⎕DR/⎕SIGNAL/⎕CR/⎕LC/⎕EN, none of which gkapl provides, so
-⍝ the tokenizer below is a dense APL state machine with the same output
-⍝ contract.  It matches every valid case in Y.apln's TEST function.
+⍝ Adapted from xelxebar/dayaml's Y.apln (Dyalog APL) to gkapl's 0-based
+⍝ dfn dialect, using multiple/destructuring assignment and parallel node
+⍝ vectors.  Dyadic ⊂ follows GNU APL/APL2 partition semantics, so Y.apln's
+⍝ `c⊂⍨←m` becomes `c⊂⍨←+\m`.  Output matches every valid case in
+⍝ Y.apln's TEST function; the original's :Namespace/tradfn TEST harness and
+⍝ ⎕DR/⎕SIGNAL/⎕CR/⎕LC/⎕EN validation are represented by ⎕assert tests here.
 
 ⍝ ---- constants -------------------------------------------------
 _←0 ⋄ M←1 ⋄ S←2 ⋄ K←3 ⋄ Q←4
@@ -69,93 +69,23 @@ valof←{
  unq s
 }
 
-kidx←{
- (≢⍺)=0 : 0
- (tov ⍺[0])≡tov ⍵ : 0
- 1+kidx[1↓⍺;⍵]
-}
-
 ⍝ ---- tokenizer ------------------------------------------------
-⍝ State layout: si; sd; d; k; c; ky; inds; typs; keys; vals; n
-yadd←{ ⍝ state ; (depth;kind;text;key;si;sd)
- s←⍺ ⋄ p←⍵
- (p[4] p[5] ((s[2]),p[0]) ((s[3]),p[1]) ((s[4]),⊂p[2]) ((s[5]),⊂p[3]) s[6] s[7] s[8] s[9] s[10])
-}
-ynext←{ ⍝ state ; index
- s←⍺ ⋄ j←⍵
- j≥s[10] : 2
- s[7][j]
-}
-ywalk←{
- i←⍺ ⋄ s←⍵
- i=s[10] : s
- (≢s[2])=1 : yroot[i;s]
- s[7][i]=2 : ymap[i;s]
- s[7][i]=1 : yseq[i;s]
- yplain[i;s]
-}
-yroot←{
- i←⍺ ⋄ s←⍵
- s[7][i]=2 : yrootm[i;s]
- s[7][i]=1 : yroots[i;s]
- yrootk[i;s]
-}
-yrootm←{
- i←⍺ ⋄ s←⍵
- p←(0 M E E (s[0]) (s[1]))
- ywalk[i;s yadd p]
-}
-yroots←{
- i←⍺ ⋄ s←⍵
- p←(0 S E E (s[0]) (s[1]))
- ywalk[i;s yadd p]
-}
-yrootk←{
- i←⍺ ⋄ s←⍵ ⋄ V←tov s[9][i]
- p←(0 K V E (s[0]) (s[1]))
- ywalk[i+1;s yadd p]
-}
-ymap←{
- i←⍺ ⋄ s←⍵ ⋄ V←tov s[9][i]
- V≡'' : ymapc[i;s]
- K0←tov s[8][i] ⋄ I←s[6][i]
- si←s[0] ⋄ sd←s[1] ⋄ m←+/si<I ⋄ si←m↑si ⋄ sd←m↑sd
- pd←sd[(≢sd)-1] ⋄ dp←pd+1
- p←(dp K V K0 si sd)
- ywalk[i+1;s yadd p]
-}
-ymapc←{
- i←⍺ ⋄ s←⍵ ⋄ I←s[6][i] ⋄ K0←tov s[8][i]
- si←s[0] ⋄ sd←s[1] ⋄ m←+/si<I ⋄ si←m↑si ⋄ sd←m↑sd
- pd←sd[(≢sd)-1] ⋄ dp←pd+1
- kind←M+(s ynext i+1)=1
- nsi←si,I ⋄ nsd←sd,dp
- p←(dp kind E K0 nsi nsd)
- ywalk[i+1;s yadd p]
-}
-yseq←{
- i←⍺ ⋄ s←⍵ ⋄ V←tov s[9][i]
- V≡'' : yseqc[i;s]
- I←s[6][i]
- si←s[0] ⋄ sd←s[1] ⋄ m←+/si<I ⋄ si←m↑si ⋄ sd←m↑sd
- pd←sd[(≢sd)-1] ⋄ dp←pd+1
- p←(dp K V E si sd)
- ywalk[i+1;s yadd p]
-}
-yseqc←{
- i←⍺ ⋄ s←⍵ ⋄ I←s[6][i]
- si←s[0] ⋄ sd←s[1] ⋄ m←+/si<I ⋄ si←m↑si ⋄ sd←m↑sd
- pd←sd[(≢sd)-1] ⋄ dp←pd+1
- nsi←si,I ⋄ nsd←sd,dp
- p←(dp S E E nsi nsd)
- ywalk[i+1;s yadd p]
-}
-yplain←{
- i←⍺ ⋄ s←⍵ ⋄ V←tov s[9][i] ⋄ I←s[6][i]
- si←s[0] ⋄ sd←s[1] ⋄ m←+/si<I ⋄ si←m↑si ⋄ sd←m↑sd
- pd←sd[(≢sd)-1] ⋄ dp←pd+1
- p←(dp K V E si sd)
- ywalk[i+1;s yadd p]
+tget←{⍵≥≢⍺:2 ⋄ ⍺[⍵]}
+ywalk←{ ⍝ index ; state
+ (si sd d k c ky inds typs keys vals n)←⍵
+ i←⍺
+ i=n : ⍵
+ ((≢d)=1)∧(typs[i]=2) : i ∇ (si sd (d,0) (k,M) (c,⊂E) (ky,⊂E) inds typs keys vals n)
+ ((≢d)=1)∧(typs[i]=1) : i ∇ (si sd (d,0) (k,S) (c,⊂E) (ky,⊂E) inds typs keys vals n)
+ (≢d)=1 : (i+1) ∇ (si sd (d,0) (k,K) (c,⊂tov vals[i]) (ky,⊂E) inds typs keys vals n)
+ T←typs[i] ⋄ V←tov vals[i]
+ K0←tov keys[i] ⋄ I←inds[i]
+ m←+/si<I ⋄ psi←m↑si ⋄ psd←m↑sd
+ pd←psd[(≢psd)-1] ⋄ dp←pd+1
+ (T=2)∧(V≡'') : (i+1) ∇ ((psi,I) (psd,dp) (d,dp) (k,M+(typs tget i+1)=1) (c,⊂E) (ky,⊂K0) inds typs keys vals n)
+ (T=2) : (i+1) ∇ (psi psd (d,dp) (k,K) (c,⊂V) (ky,⊂K0) inds typs keys vals n)
+ (T=1)∧(V≡'') : (i+1) ∇ ((psi,I) (psd,dp) (d,dp) (k,S) (c,⊂E) (ky,⊂E) inds typs keys vals n)
+ (i+1) ∇ (psi psd (d,dp) (k,K) (c,⊂V) (ky,⊂E) inds typs keys vals n)
 }
 
 PS←{
@@ -170,17 +100,15 @@ PS←{
  n←≢ls
  n=0 : emptyout
 
- st←((,¯1) (,0) ¯999 0 (⊂'@') (⊂'@') inds typs keys vals n)
-
+ st←((,¯1) (,0) ¯999 0 ⍬ ⍬ inds typs keys vals n)
  fin←ywalk[0;st]
- d←1↓fin[2]
- k←1↓fin[3]
- c←1↓fin[4]
- ky←1↓fin[5]
+ (_ _ d k c ky _ _ _ _ _)←fin
+ d←1↓d
+ k←1↓k
  t←k
  a←(≢d)⍴0
  qq←∪ky
- q←{qq kidx ⍵}¨ky
+ q←qq⍳ky
  (d k t a q c tt qq ver hnd pfx)
 }
 

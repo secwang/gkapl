@@ -1,0 +1,125 @@
+# gkapl design notes
+
+## Positioning: a thin APL compatibility layer on gk
+
+gkapl is a thin APL **compatibility layer** over gk (K).  It is deliberately
+not a complete APL implementation, and it does not try to recreate an APL
+runtime or array model.  gk is the semantic and performance substrate: its
+arrays, nested lists/box approximation, numeric types, system functions and
+performance are gkapl's model.  Where APL compatibility can be achieved by
+exposing a gk facility directly, gkapl does that.  Where APL's historical
+model differs from gk's underlying model (nested/box representation, type
+model, some system semantics), gkapl keeps a pragmatic compatibility layer
+and documents the difference instead of building an independent engine.
+
+The performance target follows from that: APL compiled to gk should run close
+to equivalent gk code, with only the modest cost of the APL compatibility
+layer and compile step.  Beating gk, or matching optimised C APL
+implementations, is outside the project scope.  Work therefore goes into:
+
+1. translating/lowering APL to direct gk calls as much as is practical;
+2. thin wrappers that call gk builtins instead of reimplementing them;
+3. keeping the intermediate implementation small and simple.
+
+Compilation itself may be as aggressive as it is useful.  gkapl is a compiler
+/ high-performance translation layer; it can specialize expressions, emit
+direct K calls, inline primitive and operator bodies, and use simple
+JIT-style staging (compile a unit ahead of evaluation into executable K).
+Those are one-time compile-time transformations and belong in the compiler.
+gkapl does not provide a runtime cache layer of its own: no persistent user
+function result caches, no global memo tables, no mutable dispatch caches.
+After compilation, the generated K runs on gk at gk speed.
+
+Simplicity comes before performance, and performance is pursued through
+lowering and thin gk usage rather than runtime performance machinery.
+
+## Performance principle: compile toward gk, keep the runtime thin
+
+Performance work belongs in **translation and lowering**:
+
+- The parser/compiler turns APL into gk source and prefers direct gk
+  expressions for primitive applications.
+- `std/registry.k` holds the static primitive/operator registry.  Its
+  `inl` table lists direct implementation globals for common primitives
+  (`+` → `add2`, `<` → `lt2`, …), so the compiler emits `add2[Vx;1j]`
+  instead of a generic runtime dispatch.
+- Dfn bodies are compiled to gk lambdas and invoked directly once compiled.
+  For a top-level dfn applied with `¨`, the body lambda is compiled once per
+  each application and applied with gk's own each, rather than re-entering
+  the generic dfn-call wrapper per element.
+- `regbuild[]` derives static tables and small direct lookup functions at
+  load time from the registry.  This is load-time code generation from
+  static data, not dynamic caching.
+
+The runtime should stay thin around gk:
+
+- Prefer calling a gk builtin over reimplementing a loop in K.  Examples:
+  `lin`/`dv`/`dvl`/`?`/`=`/`binl`/`sv`/`choose`/`log`/`exp`/`lcm`/`gcd` for
+  set, membership, interval, decode, binomial and math primitives; gk `5:`
+  for integer-vector display; gk `(types;delim) 0:` for schema CSV; gk `mul`
+  for `+.×` and gk trig functions for `○`.
+- Small arithmetic/comparison fast paths call the same gk verbs on simple
+  numeric vectors and fall back to the generic conforming path for edge
+  types or overflow guards.
+- Fast paths exist only where measurements show a large hot-path gain.
+
+## Non-goals / boundaries
+
+The following are outside gkapl's mission and should not be added without a
+concrete, common need:
+
+- Treating gkapl as a complete APL implementation with its own array, box or
+  type model; APL compatibility is pragmatic and layered on gk's model.
+- A runtime cache layer owned by gkapl: persistent memoization of user
+  function calls, global result caches, or mutable dispatch caches.  The
+  existing dfn compile state (`dfninner`/`dfnval`/`dfnep`) exists for lazy
+  compilation and generation-correct recompilation, not as a performance
+  cache.  Aggressive compile-time lowering and simple JIT-style compilation
+  are allowed; runtime caching is the boundary.
+- A second runtime/array engine independent of gk.  Compilation must target
+  executable gk code so the generated program uses gk's own performance.
+- Chasing the last few percent toward hand-written gk at the cost of extra
+  runtime machinery or long duplicated tables.
+
+Rule of thumb when reviewing a runtime shortcut: benchmark it against the
+simple generic path.  If the difference is small, delete the shortcut and
+keep the implementation simple.  If it is a large hot-path difference, keep
+it, keep it small/stateless, and record the decision rather than building
+more layers around it.
+
+## Measured decisions (reference points)
+
+| Change | Simple path | Kept fast path | Decision |
+|---|---:|---:|---|
+| `inl` compile-time lowering (`{⍵+1}¨⍳1M`) | ~2.1 s | ~1.35 s | compile-time lowering, keep |
+| top-level dfn each body lambda | ~1.35 s | ~0.65 s | runtime small fast path, keep |
+| direct primitive reduce/scan/each lookup | `+/[1]` 1000×1000 ~148 ms | ~58 ms | load-time generated lookup, keep |
+| simple numeric primitive vector paths | `1+⍳10M` ~13 s | ~40–100 ms | thin gk verb wrappers, keep |
+| gk `5:` integer-vector display | `⍕100000⍳100000` ~140 ms | ~13–22 ms | direct gk formatting, keep |
+| gk native schema CSV | `⎕csv` 10k rows ~1.15 s | ~3–6 ms | gk builtin wrapper, keep |
+| gk set/member/interval/decode wrappers | `x∊y` 2000×1000 ~304 ms | ~2.8 ms | replaces K loops with gk verbs, keep |
+| `¨` direct apply for elementwise primitives | `-¨` 10M ~7.2 s | ~13–16 ms | registry `e` flag, keep |
+
+Nested dfns that capture outer locals keep the generic each path because
+their body is compiled inside the wrapper's scope; their fast path would
+need extra closure machinery, so it stays simple.
+
+## Module boundaries
+
+- `std/lex.k`: UTF-8 APL lexer; glyph/punctuation data comes from the
+  registry-derived `gd`/`dfnglyph`.
+- `std/registry.k`: single declaration point for primitives/operators plus
+  load-time derived tables and inline implementation names.
+- `std/comp.k`: parser/compiler; the place to improve lowering and generated
+  gk code.
+- `std/prim.k`: primitive helpers; prefer one-line gk wrappers and minimal
+  fallbacks.
+- `std/ops.k`: operators and reduce/scan/each plumbing.
+- `std/run.k`: runner, display formatting (gk `5:` fast path for integer
+  vectors), workspace/REPL glue.
+- `std/sys.k`: gk-backed system functions; schema CSV uses gk native
+  delimited-record reader.
+- `lib/`: optional APL libraries; keep them ordinary APL source.
+
+See also [`docs/CONVENTIONS.md`](CONVENTIONS.md) for coding conventions and
+[`docs/SPEC.md`](SPEC.md) for the language reference.

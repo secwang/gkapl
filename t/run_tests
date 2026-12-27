@@ -291,6 +291,25 @@ if [ "$OUT" != "6
   exit 1
 fi
 
+# schema form of ⎕csv (gk native typed CSV reader)
+printf '1,"Smith, John",1.5\n2,Jane,2.5\n' > "$TMP/schema.csv"
+cat > "$TMP/schematest.gkapl" <<EOF
+d←('ISF' ',')⎕csv '$TMP/schema.csv'
+r←('ISF' ',')⎕csv ('1,GOOG,1.5' '2,AAPL,2.5')
+'v1 ',⍕d[2;0]
+'v2 ',⍕d[0;1]
+'v3 ',⍕d[1;1]
+'v4 ',⍕r[2;0]
+EOF
+OUT=$("$ROOT/bin/gkapl" "$TMP/schematest.gkapl" 2>&1)
+if [ "$OUT" != "v1 1.5
+v2 2
+v3 Jane
+v4 1.5" ]; then
+  echo "FAIL schema csv: got [$OUT]" >&2
+  exit 1
+fi
+
 # scalar principal variant option on ⎕csv
 printf "z←⎕loadlib 'sys'\n⍴(⎕csv⍠';') 'a;b;c'\n" > "$TMP/csvprinc.gkapl"
 OUT=$("$ROOT/bin/gkapl" "$TMP/csvprinc.gkapl" 2>&1)

@@ -138,8 +138,11 @@ Rules for `.gkapl`:
   are declared, `defi` for self-inverse primitives).  The entry gives the canonical APL token name, primary
   glyph, alias glyphs, pair value (2-list `(monadic; dyadic)` or axis-capable
   4-list) and optional properties: `inv` for a self-inverse pair, `di` dyadic
-  power-inverse, `si` scan inverse, `rid` reduce identity, and `rf`/`sf`
-  fast reduce/scan handlers.  `regbuild[]` derives `gd` (glyph -> token),
+  power-inverse, `si` scan inverse, `rid` reduce identity, `rf`/`sf`
+  fast reduce/scan handlers, `e` for fast elementwise each, and `role`
+  (`plus`/`times`) for the native matrix-product path.  The `inl` table in
+  the same file maps common primitives to direct K implementation globals for
+  compiler inlining.  `regbuild[]` derives `gd` (glyph -> token),
   `dfnglyph`, the `f<name>` globals and all lookup tables from `reg`.
 - **Operator**: implement its constructor `op<name>` in `std/ops.k` and add
   one `defop[...]` entry in `std/registry.k` (constructor name, mode `post`
@@ -151,6 +154,14 @@ Rules for `.gkapl`:
   gk reserved-builtin wrappers in `std/builtins.k` are generated from their
   single `brl` name list.
 - Keep `docs/SPEC.md` and tests in step with new language surface.
+
+## Design principle
+
+Performance work belongs in compilation/lowering toward gk and in thin calls
+to gk builtins.  Aggressive compile-time lowering and simple JIT-style staging
+are fine; keep the runtime simple and avoid shipping a cache layer or mutable
+dispatch state.  See [`docs/DESIGN.md`](DESIGN.md) for the full design
+notes and decision rule for runtime fast paths.
 
 ## Naming
 

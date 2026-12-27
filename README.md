@@ -100,7 +100,7 @@ cd gkapl
 ./bin/gkapl                  # interactive APL REPL
 ./bin/gkapl script.gkapl     # run an APL file
 printf '2 3⍴⍳6\n' | ./bin/gkapl   # pipe mode (auto-quiet, no prompts)
-./t/run_tests                # run core APL language tests (324 cases)
+./t/run_tests                # run core APL language tests (403 cases)
 ./t/run_lib_tests            # run optional package tests (56 cases)
 ```
 
@@ -284,6 +284,7 @@ mean 1 2 3 4                  ⍝ 2.5
 {≢⍵}⌸'mississippi'            ⍝ Key groups → 1 4 4 2
 {+/,⍵}⌺3 3⊢3 3⍴⍳9            ⍝ Stencil 3×3 moving window
 (⎕csv⍠('Separator' ';')) 'a;b'  ⍝ Variant options on ⎕csv
+('ISF' ',') ⎕csv 'data.csv'     ⍝ Schema form: gk native typed CSV
 (+\⍣¯1) 1 3 6 10              ⍝ Power inverse of scan → 1 2 3 4
 f←{⍵>0:→0 ⋄ ⍵+10}             ⍝ branch arrow early return
 ```
@@ -461,7 +462,7 @@ t/run_tests        sh shim: core tests + shell checks
 t/run_tests.k      K test runner (newline-preserving comparison)
 t/cases.k          core compatibility cases (156)
 t/cases_tacit.k    dfn + dop + tacit/train cases (60)
-t/cases_new.k      key/stencil/variant/power/trains/domino/branch/jot/bug-regression cases (108)
+t/cases_new.k      assignment/At/Over/partition/expand/format/grade/rank-N/stencil/key/variant/power/trains/bug-regression cases (187)
 t/cases_lib.k      optional package test cases (56)
 t/run_lib_tests    optional package test runner (sh)
 t/run_lib_tests.k  K runner for t/cases_lib.k
@@ -512,7 +513,10 @@ Primitive and operator registration is data-driven from one place,
 `std/registry.k`.  Adding a primitive means adding its implementation helpers
 in `std/prim.k` (or reusing existing helpers) and one `deffn[...]` entry with
 its canonical name, glyph(s), pair value and optional properties (semantic
-`inv`/`di`/`si`/`rid`, plus `rf`/`sf` reduce and scan handlers);
+`inv`/`di`/`si`/`rid`, `rf`/`sf` reduce and scan handlers, `e` fast each,
+`role` inner-product fast path, `inl` inline call names);
+In `std/registry.k`, the `inl` table maps common primitives to direct K
+implementation globals for compiler inlining (e.g. `+` → `add2`).
 `regbuild[]` derives the glyph table `gd`, display table `dfnglyph`,
 `f<name>` runtime globals, reduce/scan tables, inverse registry and operator
 dispatch.  Adding an operator means implementing its constructor in
@@ -583,20 +587,27 @@ and evaluates it in gk's `gkapl` namespace via dot-eval.  This gives:
 
 ## Status / known limitations
 
-Implemented and covered by the core K test suite (324 core cases):
+Implemented and covered by the core K test suite (403 core cases):
 
 - core arithmetic, comparisons, match/tally/depth, residue/log/power/circle,
   factorial/binomial, lcm/gcd, nand/nor, nub sieve (`≠`);
 - `⍴ ⍳ , ⍒ ⍋ ⌽ ⊖ ⍉ ↑ ↓ ⊂ ⊃ ∊ ⍷ ⍸ ⌷ ⍕ ⍎ ⊥ ⊤ ⍟ ⌹ ∪ ∩ ∼ ⊣ ⊢ ⎕←`
-  (including monadic `∼`/`~` not);
-- operators `¨ / ⌿ \ ⍀ . ∘. ⍤ ⍣ ∘ ⍨ ⌸ ⌺ ⍠` including rank 0/1/general,
+  (including monadic `∼`/`~` not, GNU APL/APL2 dyadic `⊂` partition,
+  dyadic `\`/`⍀` expand, and dyadic `⊣`/`⊢`);
+- operators `¨ / ⌿ \ ⍀ . ∘. ⍤ ⍣ ∘ ⍨ ⌸ ⌺ ⍠ @ ⍥` including At (`f@g Y`,
+  array/function left and index/function-mask right operands), Over (`f⍥g`),
+  rank 0/1/general,
   dyadic rank, active axis for reduce/scan/reverse/rotate, inner/outer
   products (vectors and rank-2 matrices), Jot `∘` compose/Beside and
   left/right Bind (`2∘×`, `+∘1`), power with integer/function
   operands and inverses, Key grouping, Stencil moving windows, Variant
   options;
-- bracket indexing (scalar/vector/elided axes), indexed assignment, `⎕←`
-  display, `⎕`/`⍎` execute;
+- bracket indexing (scalar/vector/elided axes), indexed assignment,
+  `⎕←` display, `⎕`/`⍎` execute, `⎕UCS`;
+- assignment: multiple/destructuring `(a b c)←...` / `(d k)(t q)←...`
+  (scalar and single-item extension), modified assignment `x f←y`,
+  `x f⍨←y`, indexed modified `x[i]f←y`, multi-target modified
+  `(a b)f←...`/`d k c m⌿⍨←...`, and Dyalog-style pass-through results;
 - Dyalog dfns: monadic/dyadic, multiline bodies using newlines/`⋄`/`◊`,
   guards, commit order, `⍺←` default left argument, `∇`, locals, nested
   dfns, local functions, dfn operators (monadic and dyadic dops), named
@@ -628,6 +639,8 @@ Not implemented (some return `NYI` or `DOMAIN ERROR`):
   `lib/dfns/dfns.gkapl` and return UTF-8 newline-separated box strings);
 - **`⎕IO` support**: index origin is always 0 following gk; `⎕IO←0` and
   any other `⎕IO` setting are unsupported (bare `⎕IO` read returns 0);
+- parenthesised selective assignment `(EXP X)←Y` (indexed assignment and
+  At-based selective updates are supported);
 - tradfns, namespaces, most classic `⎕` system functions
   (`⎕FIO`, `⎕CR`, `⎕FX`, …) — `⎕←`, `⎕`/`⍎`, `⎕TS`, `⎕AI`
   and the lowercase exposure in §9.1 / `lib/gkapldb/gkapldb.gkapl` and the SQL package
@@ -642,7 +655,7 @@ Not implemented (some return `NYI` or `DOMAIN ERROR`):
 
 ```sh
 ./t/run_tests        # K runner plus shell checks (redirect, K-mode x, workspace, lib loading, embedding, renamed loader)
-# => passed 324/324
+# => passed 403/403
 # => PASS shell checks (redirect, K mode x, workspace, directives, )off, runfile, recursion, lib loading, package folders, GKAPLPATH, quad W, embedding, renamed loader, error location)
 ./t/run_lib_tests    # optional packages (loads 'all'): 56 cases
 ./examples/k/exampletests  # lib + SQL/gkapldb/HKEX/public web/serialization
@@ -656,8 +669,9 @@ Not implemented (some return `NYI` or `DOMAIN ERROR`):
   multiline dfns, `⋄`/`◊` separators, comments and default left arguments)
   and tacit
   train cases (2-train, 3-train, dyadic forks, atops, dfn+train pipelines).
-- `t/cases_new.k` (108): `⌸` key, `⌺` stencil, `⍠` variant, `⍣` function
-  operand/inverse, monadic not, Jot `∘` compose/Bind, Agh-forks/inline trains,
+- `t/cases_new.k` (187): `⌸` key, `⌺` stencil, `⍠` variant, `⍣` function
+  operand/inverse, monadic not, multiple/modified/destructuring assignment,
+  At/Over, GNU partition, expand, Jot `∘` compose/Bind, Agh-forks/inline trains,
   rectangular `⌹`, `→` branch, runtime name-resolution and bug regressions
   (dfn locals, ragged display, checked i64 overflow and exact boundary
   arithmetic, unclosed strings, eager dfn syntax checks, local and mutual

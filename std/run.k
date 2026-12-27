@@ -8,7 +8,7 @@ fmtsc0:{[x] r:nul; if[((4:x)=3); r:,x]; if[~((4:x)=3); if[x=0; r:"0"]; if[~(x=0)
 fmti64:{[x] $[(x=jmax); "9223372036854775807"; $[(x=jmin); "¯9223372036854775808"; $[(x=jmin1); "¯9223372036854775807"; fmtsc0 x]]]}
 fmtsc:{[x] $[((4:x)=8); fmti64 x; fmtsc0 x]}
 fmtatom:{[x] fmtsc x}
-fmtvec:{[x] r:""; if[((#x)>0); t4:4:x; ess:$[(t4=(-8))|(t4=8); (fmtsc')'x; $'x]; t:,/({[s] s," "})'ess; t:(-1)_t; t:ssr[t;" -";" ¯"]; if[((#t)>0)&((ic t@0)=45); t:"¯",1_t]; u:" ",t," "; u:ssr[u;"¯0 ";"0 "]; r:1_(-1)_u]; r}
+fmtvec:{[x] r:""; if[((#x)>0); t4:4:x; fst:0; if[((t4=(-8))|(t4=8)|(t4=(-1))|(t4=1)); fst:1]; if[(t4=(-8))|(t4=8); if[(jmax in x)|(jmin in x)|(jmin1 in x); fst:0]]; if[fst=1; t:5:x; if[((#x)=1)&((ic t@0)=44); t:1_t]; if[(t4=(-8))|(t4=8); bs:ic t; if[((#bs)>0)&((bs@((#bs)-1))=106); t:(-1)_t]]; t:ssr[t;" -";" ¯"]; if[((#t)>0)&((ic t@0)=45); t:"¯",1_t]; u:" ",t," "; u:ssr[u;"¯0 ";"0 "]; r:1_(-1)_u]; if[fst=0; ess:$[(t4=(-8))|(t4=8); (fmtsc')'x; $'x]; t:,/({[s] s," "})'ess; t:(-1)_t; t:ssr[t;" -";" ¯"]; if[((#t)>0)&((ic t@0)=45); t:"¯",1_t]; u:" ",t," "; u:ssr[u;"¯0 ";"0 "]; r:1_(-1)_u]]; r}
 dfnfmtsrc:{[x] t:4:x; fn:0; if[isfn x; fn:1]; if[(t=0)&((#x)=3); if[((x@0)~`dop); fn:1]]; if[fn=0; :nul]; id:fnidof x; if[id<0; :nul]; if[~(id<#dfninner); :nul]; dfntxt[id]}
 fmtrow:{[r] s:dfnfmtsrc r; $[~(nul~s); s; $[((4:r)=-3); r; $[((#^r)=0); fmtsc r; fmtvec r]]]}
 fmtr:{[x] joins["\n"; fmtrow' x]}
