@@ -159,11 +159,13 @@ for shape mismatch.
   the result immediately; subsequent clauses are unreachable.  If a guard is
   true, its expression is evaluated and commits immediately, and later
   clauses are skipped.  Assignments and display (`⎕←`) execute as statements
-  and do not commit a result.
+  and do not commit a result early.  If the final clause is such a statement
+  and no guard matched, its value is returned (a trailing display yields
+  `nul`).
 - **Guards**: `cond: expr`.  Guards are tested in order; the first true guard
   returns its expression; an unguarded expression is the default result.  If
-  no guard matches and there is no default, `DOMAIN ERROR` is raised.
-  Leading assignments execute first.
+  no guard matches and there is no default result or trailing statement,
+  `DOMAIN ERROR` is raised.  Leading assignments execute first.
 - **Default left argument**: `⍺←expr` at the start of a clause gives `⍺` a
   default when the dfn is called monadically; `expr` is evaluated only in
   the monadic call.  In a dyadic call `⍺` is the caller's left argument and

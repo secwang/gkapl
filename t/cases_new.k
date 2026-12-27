@@ -348,3 +348,6 @@ cs5:cs5,,("ls_entries";"(⊂'gkapl')∊⎕ls 'examples'\n(⊂'cloc.gkapl')∊⎕
 cs5:cs5,,("ls_not_dir_domain";"⎕ls 'README.md'";"DOMAIN ERROR")
 / ---- file existence ----
 cs5:cs5,,("fexists_paths";"⎕fexists 'examples'\n⎕fexists 'README.md'\n⎕fexists 'missing_path'";"1\n1\n0")
+/ ---- dfn trailing statement after false guard ----
+cs5:cs5,,("dfn_guard_trailing_assignment";"f←{⍵=0:1 ⋄ x←5}\nf 1";"5")
+cs5:cs5,,("dfn_guard_no_fallback";"f←{⍵=0:1}\nf 1";"DOMAIN ERROR")

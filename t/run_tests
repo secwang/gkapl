@@ -360,6 +360,30 @@ if [ -e "$TMP/rmtree" ]; then
   exit 1
 fi
 
+# dfn trailing display fallback after a false guard
+printf "f←{⍵=0:⎕←'' ⋄ ⎕←¨(⊂'aaa')}\nzz←f¨⍳2\n⎕←2=≢zz\n" > "$TMP/dfnfall.gkapl"
+OUT=$("$ROOT/bin/gkapl" "$TMP/dfnfall.gkapl" 2>&1)
+EXP="$(printf '\naaa\n1')"
+if [ "$OUT" != "$EXP" ]; then
+  echo "FAIL dfn display fallback: got [$OUT]" >&2
+  exit 1
+fi
+printf "f←{⍵=0:⎕←¨(⊂'aaa') ⋄ ⎕←¨(⊂'aaa')}\nzz←f¨⍳2\n'ok'\n" > "$TMP/dfnfall2.gkapl"
+OUT=$("$ROOT/bin/gkapl" "$TMP/dfnfall2.gkapl" 2>&1)
+if [ "$OUT" != "aaa
+aaa
+ok" ]; then
+  echo "FAIL dfn display fallback both: got [$OUT]" >&2
+  exit 1
+fi
+printf "f←{⍵=0:1 ⋄ ⎕←'x' ⋄ 7}\nf 1\n" > "$TMP/dfndspres.gkapl"
+OUT=$("$ROOT/bin/gkapl" "$TMP/dfndspres.gkapl" 2>&1)
+if [ "$OUT" != "x
+7" ]; then
+  echo "FAIL dfn display before result: got [$OUT]" >&2
+  exit 1
+fi
+
 # schema form of ⎕csv (gk native typed CSV reader)
 printf '1,"Smith, John",1.5\n2,Jane,2.5\n' > "$TMP/schema.csv"
 printf '1\n2\n' > "$TMP/onecol.csv"
