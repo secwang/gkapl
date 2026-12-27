@@ -388,18 +388,19 @@ index them instead of writing condition chains, guards or loops:
   One mask expression replaces a loop over items with nested `:If`/guards.
   `examples/gkapl/yaml.gkapl` (parallel per-character `c`/`k`/`d` masks
   compressed into tokens) is the reference example for both preferences.
-- **State machines as one numeric transition matrix:** rows are states,
-  columns are outcomes, and each cell is the next state or a terminal code
-  (`0` error, `¯1` success, `¯2` auth).  Put every branch in the table —
-  normal transitions, failures, auth, retries, rollbacks.  The matrix is
-  the single source of truth: changing the flow edits one cell, and flat
-  matrices can be generated with APL array operations.  Dispatch on the
-  numeric state with dfn guards, keep each handler to one step returning
-  only an outcome number, and let `drive` do nothing but call `act`, look
-  up the outcome cell, and recurse on positive next states.  Intermediate
-  values go in prefixed globals or explicit arguments instead of a `ctx`
-  dict.  Avoid storing function values in a `⎕dict` and calling them
-  through a local variable (gk function classification is unstable).
+- **Table + dfn pattern matching:** encode a state machine as one numeric
+  transition matrix — rows are states, columns are outcomes, cells are the
+  next state or a terminal code (`0` error, `¯1` success, `¯2` auth).  Put
+  every branch in the table: normal transitions, failures, auth, retries,
+  rollbacks.  The matrix is the single source of truth, so changing the
+  flow edits one cell, and flat matrices can be generated with APL array
+  operations.  Dispatch on the numeric state with dfn pattern matching,
+  keep each handler to one step returning only an outcome number, and let
+  `drive` do nothing but call `act`, look up the outcome cell, and recurse
+  on positive next states.  Intermediate values go in prefixed globals or
+  explicit arguments instead of a `ctx` dict.  Avoid storing function
+  values in a `⎕dict` and calling them through a local variable (gk
+  function classification is unstable).
 
 Let array operations drive the flow: compute results over the whole array
 (data first), and use indexing/masks to select, rather than stepping through
