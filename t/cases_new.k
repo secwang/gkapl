@@ -222,3 +222,115 @@ cs5:cs5,,("decode_matrix_scalar_x";"2⊥2 2⍴1 0 1 1";"3 1")
 cs5:cs5,,("decode_matrix_xy";"M←3 8⍴0 0 0 0 1 1 1 1 0 0 1 1 0 0 1 1 0 1 0 1 0 1 0 1\nA←4 3⍴1 1 1 2 2 2 3 3 3 4 4 4\n⍴A⊥M";"4 8")
 cs5:cs5,,("decode_matrix_xy_val";"M←3 8⍴0 0 0 0 1 1 1 1 0 0 1 1 0 0 1 1 0 1 0 1 0 1 0 1\nA←4 3⍴1 1 1 2 2 2 3 3 3 4 4 4\nA⊥M";"0 1 1 2 1 2 2 3\n0 1 2 3 4 5 6 7\n0 1 3 4 9 10 12 13\n0 1 4 5 16 17 20 21")
 cs5:cs5,,("decode_unit_axis";"M←3 8⍴0 0 0 0 1 1 1 1 0 0 1 1 0 0 1 1 0 1 0 1 0 1 0 1\nB←2 1⍴2 10\nB⊥M";"0 1 2 3 4 5 6 7\n0 1 10 11 100 101 110 111")
+/ ---- review regression cases ----
+cs5:cs5,,("inner_overflow_vec";"9223372036854775807 1 +.× 1 1";"DOMAIN ERROR")
+cs5:cs5,,("inner_overflow_mat";"m←2 2⍴9223372036854775807 0 0 1⋄m+.×m";"DOMAIN ERROR")
+cs5:cs5,,("each_dyadic_vec_matrix";"v←10 20⋄x←2 2⍴1 2 3 4⋄v +¨ x";"11 12\n23 24")
+cs5:cs5,,("each_dyadic_matrix_vec";"x←2 2⍴1 2 3 4⋄v←10 20⋄x +¨ v";"11 12\n23 24")
+cs5:cs5,,("intersect_atom_empty_shape";"⍴'z'∩'abc'";"0")
+cs5:cs5,,("intersect_atom_empty_num_shape";"⍴2∩1 3";"0")
+cs5:cs5,,("intersect_atom_hit";"2∩1 2";"2")
+cs5:cs5,,("without_atom_keep";"2~1 3";"2")
+cs5:cs5,,("without_atom_drop_char_shape";"⍴'a'~'abc'";"0")
+cs5:cs5,,("without_atom_drop_num_shape";"⍴2~1 2 3";"0")
+cs5:cs5,,("nub_empty_char_shape";"⍴≠''";"0")
+cs5:cs5,,("nub_empty_char_where_shape";"⍴(⍸≠'')";"0")
+cs5:cs5,,("nub_empty_num_where_shape";"⍴(⍸≠⍬)";"0")
+cs5:cs5,,("rotate_scalar";"1⌽5";"5")
+cs5:cs5,,("rotate_first_scalar";"1⊖5";"5")
+cs5:cs5,,("at_shape_error";"({2 2⍴⍵}@0 1)⍳4";"LENGTH ERROR")
+cs5:cs5,,("at_local_assign";"{f←10 20@2 4⋄f ⍳5} 0";"0 1 10 3 20")
+cs5:cs5,,("ucs_empty_shape";"⍴⎕UCS ⍬";"0")
+cs5:cs5,,("ucs_roundtrip";"⎕UCS 65 66";"AB")
+cs5:cs5,,("ucs_back";"⎕UCS 'AB'";"65 66")
+cs5:cs5,,("ucs_range_hi";"⎕UCS 300";"DOMAIN ERROR")
+cs5:cs5,,("ucs_range_neg";"⎕UCS ¯1";"DOMAIN ERROR")
+cs5:cs5,,("ucs_nonint";"⎕UCS 65.5";"DOMAIN ERROR")
+cs5:cs5,,("binomial_large";"2!1000000000000000000";"DOMAIN ERROR")
+cs5:cs5,,("binomial_vec_small";"2!5 6";"10 15")
+/ ---- evaluation order (inline side effects) and nested boxed array ops ----
+cs5:cs5,,("eval_order_add_rhs_assign";"m←0
+m+(m←5)";"10")
+cs5:cs5,,("eval_order_left_assign";"m←0
+(m←2)+m
+m";"2
+2")
+cs5:cs5,,("eval_order_ref_after_rhs";"a←1 2 3
+(a←10 20 30)+a";"11 22 33")
+cs5:cs5,,("eval_order_leftmost_last";"m←0
+(m←5)+(m←6)
+m";"11
+5")
+cs5:cs5,,("eval_order_mod_rhs";"x←10
+x+←(x←5)
+x";"10
+10")
+cs5:cs5,,("eval_order_index_rhs";"v←1 2 3
+v[1]←⊃(v←10 20 30)
+v";"10 10 30")
+cs5:cs5,,("eval_order_bind_left";"m←1
+f←{⍺,⍵}
+(m←2)∘f m
+m";"2 1
+2")
+cs5:cs5,,("eval_order_outer";"m←0
+(m←1 2)∘.×(m←3 4)";"3 4
+6 8")
+cs5:cs5,,("eval_order_compress";"m←0
+(m←1 0 1)⌿(m←10 20 30)
+m";"10 30
+1 0 1")
+cs5:cs5,,("eval_order_multi_mod_inline";"d←10 20 30 40
+k←1 2 3 4
+c←'abcd'
+m←0 0 0 0
+d k c m⌿⍨←⊂1+m←1 0 1 0
+d
+k
+c
+m";"10 10 20 30 30 40
+1 1 2 3 3 4
+aabccd
+1 1 0 1 1 0")
+cs5:cs5,,("eval_order_dfn_local";"f←{m←1 ⋄ m+(m←5)}
+f 0";"10")
+cs5:cs5,,("nested_lam_boxes";"e←(⊂1 2)⍪(⊂3 4 5)
+e";"1 2
+3 4 5")
+cs5:cs5,,("nested_scan_laminate";"g←(⊂1 2)(⊂3 4 5)
+⍪⍀g";"1 2
+1 2
+3 4 5")
+cs5:cs5,,("nested_scan_laminate_last";"g←(⊂1 2)(⊂3 4 5)
+(⍪\\g)≡⍪⍀g";"1")
+cs5:cs5,,("nested_scan_laminate_rotate";"g←(⊂1 2)(⊂3 4 5)
+¯1⊖⍪⍀g";"1 2
+3 4 5
+1 2")
+cs5:cs5,,("nested_rotate_box_first";"g←(⊂1 2)(⊂3 4 5)
+1⊖g";"3 4 5
+1 2")
+cs5:cs5,,("nested_rotate_box_last";"g←(⊂1 2)(⊂3 4 5)
+1⌽g";"3 4 5
+1 2")
+cs5:cs5,,("nested_dyadic_each_boxes";"g←(⊂1 2)(⊂3 4 5)
+(g){⊃⍵}¨g";"1 2
+3 4 5")
+cs5:cs5,,("nested_scan_key_boxes";"_ M S K Q←⍳5
+x←2 3
+rhs←2 3 3 3 3 2 3 3 3 3 3
+g←{⊂1↓⍵-≢x}⌸rhs
+⍪⍀g";"3
+3
+0 1 2 4 5 6 7 8")
+cs5:cs5,,("nested_scan_key_rotate";"_ M S K Q←⍳5
+x←2 3
+rhs←2 3 3 3 3 2 3 3 3 3 3
+g←{⊂1↓⍵-≢x}⌸rhs
+¯1⊖⍪⍀g";"3
+0 1 2 4 5 6 7 8
+3")
+cs5:cs5,,("nested_interval_boxes";"a←(⊂1 2)(⊂3 4 5)(⊂6 7)
+a⍸⊂3 4 5";"1")
+cs5:cs5,,("nested_interval_boxes_vec";"a←(⊂1 2)(⊂3 4 5)(⊂6 7)
+a⍸(⊂0 1)(⊂6 7)";"¯1 2")

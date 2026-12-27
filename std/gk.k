@@ -17,7 +17,14 @@ Q6::({[x] 6:cvec x};{[x;y] (cvec x) 6:cvec y})
 Q8::({[x] 8:cvec x};{[x;y] x 8:y})
 Q0::({[x] 0:cvec x};{[x;y] (cvec x) 0:cvec y})
 Qgk::({[x] . cvec x};monoerr)
-Qucs::({[x] t:4:x; $[((t=3)|(t=(-3))); ic x; ci 0$$x]};monoerr)
+Qucs::({[x]
+  t:4:x;
+  if[(t=3)|(t=(-3)); :ic x];
+  if[~numty[t]; '"DOMAIN ERROR"];
+  if[((#x)=0); :""];
+  if[isat x; if[(x<0)|(x>255)|(~(x=_ x)); '"DOMAIN ERROR"]; :ci 0$$x];
+  if[&/((x<0)|(x>255)|(~(x=_ x))); '"DOMAIN ERROR"];
+  :ci 0$$x};monoerr)
 
 shq::{[s] "'",ssr[s;"'";"'\\''"],"'"}
 jl::{[r] n:#r; o:""; i:0; while[i<n; if[i>0; o:o,"\n"]; o:o,r@i; i+:1]; o}

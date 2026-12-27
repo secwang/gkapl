@@ -28,7 +28,7 @@ write tests for the language, or use APL's array notation for computation.
 - Settings / precision / gk basics: `docs/SETTINGS.md`.
 - Benchmarks: `docs/BENCHMARK.md`.
 - Tests: `./t/run_tests` (loads `t/cases.k`, `t/cases_tacit.k`,
-  `t/cases_new.k`; 419 core cases, plus shell checks for redirect, K-mode
+  `t/cases_new.k`; 444 core cases, plus shell checks for redirect, K-mode
   `x`, workspace save/load, optional lib loading/`GKAPLPATH`, embedding and
   reload, and renamed-directory loading).  Companion gk skill:
   `skills/gk/SKILL.md`.  Optional package tests: `./t/run_lib_tests`
@@ -243,7 +243,7 @@ display 'ABC'                ⍝ Boxed display (after ⎕loadlib 'dfns')
 '[0-9]+' ⎕re '12345'          ⍝ Regex full-string match: 1
 {+/,⍵}⌺3 3⊢3 3⍴⍳9           ⍝ Stencil 3×3 sums
 (⎕csv⍠('Separator' ';')) 'a;b' ⍝ Variant option on ⎕csv
-('ISF' ',') ⎕csv 'data.csv'  ⍝ Schema form (gk native typed CSV)
+('ISF' ',') ⎕csv 'data.csv'  ⍝ Schema form (gk native typed CSV; one column: ('I' ',') ...)
 (+\⍣¯1) 1 3 6 10             ⍝ Power inverse: 1 2 3 4
 2 (+-×) 3                    ⍝ dyadic fork: (2+3)-(2×3) = ¯1
 2 (≢,) 3                     ⍝ dyadic 2-train atop: 2

@@ -367,7 +367,9 @@ Operators bind tighter than trains; operators may be chained (`+/¨`,
 
 - `⎕UCS` (default `std/gk.k`) converts integer codepoint scalars/vectors to
   characters and character arrays back to codepoints (gk `ci`/`ic`, ASCII
-  oriented).
+  oriented: codepoints must be integers in 0..255; non-integers and
+  out-of-range values raise `DOMAIN ERROR`, empty numeric input returns an
+  empty character vector).
 - **`⎕IO` is not supported.**  Index origin is always **0**, following
   gk, everywhere: indexing, iota, grade, where, interval, encode/decode,
   axis numbering, rotate and transpose permutations.  There is no 1-based
@@ -431,8 +433,13 @@ Quad names resolve case-insensitively and are written in lowercase APL style.
   `(schema;delimiter) ⎕csv data` uses gk's native typed CSV reader:
   `schema` is a type string (`I` `J` `E` `F` `C` `S`; blank skips a field),
   `delimiter` a char atom (no header: returns typed columns) or enlisted
-  char vector (first row names columns: returns a dict); `data` may be a file
-  path, text or a list of lines.  Variant options work on `⎕csv`, e.g.
+  char vector (first row names columns: returns a dict); `data` may be an
+  existing readable file path, CSV text or a list of lines (a string that
+  does not name a readable file is treated as CSV text; temporary files for
+  text input use `$TMPDIR` with `/tmp` fallback and are removed after
+  parsing).  A one-letter schema works naturally as `('I' ',')` (or
+  `(,'I') ','`); a dyadic delimiter must be exactly one character, otherwise
+  `DOMAIN ERROR`.  Variant options work on `⎕csv`, e.g.
   `(⎕csv⍠('Separator' ';')) 'a;b;c'` parses semicolon-separated fields.
 - Time: `⎕TS` (local timestamp), `⎕AI` (session times in ms).
 - Regex: `pattern ⎕re text` (alias `⎕regex`) returns `1` if the whole text

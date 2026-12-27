@@ -100,7 +100,7 @@ cd gkapl
 ./bin/gkapl                  # interactive APL REPL
 ./bin/gkapl script.gkapl     # run an APL file
 printf '2 3⍴⍳6\n' | ./bin/gkapl   # pipe mode (auto-quiet, no prompts)
-./t/run_tests                # run core APL language tests (419 cases)
+./t/run_tests                # run core APL language tests (444 cases)
 ./t/run_lib_tests            # run optional package tests (56 cases)
 ```
 
@@ -296,7 +296,7 @@ mean 1 2 3 4                  ⍝ 2.5
 {≢⍵}⌸'mississippi'            ⍝ Key groups → 1 4 4 2
 {+/,⍵}⌺3 3⊢3 3⍴⍳9            ⍝ Stencil 3×3 moving window
 (⎕csv⍠('Separator' ';')) 'a;b'  ⍝ Variant options on ⎕csv
-('ISF' ',') ⎕csv 'data.csv'     ⍝ Schema form: gk native typed CSV
+('ISF' ',') ⎕csv 'data.csv'     ⍝ Schema form: gk native typed CSV (one column: ('I' ',') ...)
 (+\⍣¯1) 1 3 6 10              ⍝ Power inverse of scan → 1 2 3 4
 f←{⍵>0:→0 ⋄ ⍵+10}             ⍝ branch arrow early return
 ```
@@ -474,7 +474,7 @@ t/run_tests        sh shim: core tests + shell checks
 t/run_tests.k      K test runner (newline-preserving comparison)
 t/cases.k          core compatibility cases (156)
 t/cases_tacit.k    dfn + dop + tacit/train cases (60)
-t/cases_new.k      assignment/At/Over/partition/expand/format/grade/rank-N/stencil/key/variant/power/trains/bug-regression cases (203)
+t/cases_new.k      assignment/At/Over/partition/expand/format/grade/rank-N/stencil/key/variant/power/trains/bug-regression cases (228)
 t/cases_lib.k      optional package test cases (56)
 t/run_lib_tests    optional package test runner (sh)
 t/run_lib_tests.k  K runner for t/cases_lib.k
@@ -599,7 +599,7 @@ and evaluates it in gk's `gkapl` namespace via dot-eval.  This gives:
 
 ## Status / known limitations
 
-Implemented and covered by the core K test suite (419 core cases):
+Implemented and covered by the core K test suite (444 core cases):
 
 - core arithmetic, comparisons, match/tally/depth, residue/log/power/circle,
   factorial/binomial, lcm/gcd, nand/nor, nub sieve (`≠`);
@@ -667,7 +667,7 @@ Not implemented (some return `NYI` or `DOMAIN ERROR`):
 
 ```sh
 ./t/run_tests        # K runner plus shell checks (redirect, K-mode x, workspace, lib loading, embedding, renamed loader)
-# => passed 419/419
+# => passed 444/444
 # => PASS shell checks (redirect, K mode x, workspace, directives, )off, runfile, recursion, lib loading, package folders, GKAPLPATH, quad W, embedding, renamed loader, error location)
 ./t/run_lib_tests    # optional packages (loads 'all'): 56 cases
 ./examples/k/exampletests  # lib + SQL/gkapldb/HKEX/public web/serialization
@@ -681,7 +681,7 @@ Not implemented (some return `NYI` or `DOMAIN ERROR`):
   multiline dfns, `⋄`/`◊` separators, comments and default left arguments)
   and tacit
   train cases (2-train, 3-train, dyadic forks, atops, dfn+train pipelines).
-- `t/cases_new.k` (203): `⌸` key, `⌺` stencil, `⍠` variant, `⍣` function
+- `t/cases_new.k` (228): `⌸` key, `⌺` stencil, `⍠` variant, `⍣` function
   operand/inverse, monadic not, multiple/modified/destructuring assignment,
   At/Over, GNU partition, expand, Jot `∘` compose/Bind, Agh-forks/inline trains,
   rectangular `⌹`, `→` branch, runtime name-resolution and bug regressions

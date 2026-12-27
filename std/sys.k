@@ -61,21 +61,24 @@ csvf::{[d;rows] ds:cvec d; if[(#ds)=0; ds:","]; dc:(ic ds)@0; n:#rows; out:""; i
 csvseq::0
 csvgo:{[a] (a@0;a@1) 0: a@2}
 csvrd:{[sch;dlm;p] @[csvgo;(sch;dlm;p);:]}
+isSch:{[c] b:(ic cvec c)@0; (b=73)|(b=74)|(b=69)|(b=70)|(b=67)|(b=83)|(b=32)}
+csvtmpd:{[] d:getenv "TMPDIR"; if[nul~d; d:"/tmp/"]; d:cvec d; if[((#d)=0); d:"/tmp/"]; if[~((ic d)@((#d)-1)=47); d:d,"/"]; d}
 csvschema:{[sch;dlm;x]
   if[((4:x)=3)|((4:x)=(-3));
-    ex:@[{[p] 6:cvec p};x;:];
+    ex:@[{[p] #6:cvec p};x;:];
     if[(ex@0)=0;
       r:csvrd[sch;dlm;x];
       if[(r@0)=1; ' (r@1)];
       :r@1]];
   csvseq::csvseq+1;
-  p:"/tmp/gkapl_csv_",($.z.P),"_",($csvseq),".csv";
-  $[((4:x)=0); p 0: x; p 6: cvec x];
+  p:(csvtmpd[]),"gkapl_csv_",($.z.P),"_",($csvseq),".csv";
+  wr:@[{[a] x:a@0; p:a@1; $[((4:x)=0); p 0: x; p 6: cvec x]}; (x;p); :];
+  if[(wr@0)=1; @[{[q] del cvec q};p;:]; ' (wr@1)];
   r:csvrd[sch;dlm;p];
-  del cvec p;
+  @[{[q] del cvec q};p;:];
   if[(r@0)=1; ' (r@1)];
   r@1}
-Qcsv::({[x] sep:optprinc[optget["Separator";","]]; $[((4:x)=0); csvp[jl x;sep]; csvp[cvec x;sep]]};{[d;x] if[((4:d)=0)&((#d)=2); :csvschema[cvec d@0;d@1;x]]; sep:$[((#cvec d)=0); optprinc[optget["Separator";","]]; cvec d]; csvf[sep;x]})
+Qcsv::({[x] sep:optprinc[optget["Separator";","]]; $[((4:x)=0); csvp[jl x;sep]; csvp[cvec x;sep]]};{[d;x] if[((4:d)=0)&((#d)=2); :csvschema[cvec d@0;d@1;x]]; if[((4:d)<0)&((#d)=2); if[isSch[d@0]; :csvschema[,d@0;d@1;x]]]; sep:$[((#cvec d)=0); optprinc[optget["Separator";","]]; cvec d]; if[~((#(cvec sep))=1); '"DOMAIN ERROR"]; csvf[sep;x]})
 
 / ---- timer ----
 vtimercb::nul

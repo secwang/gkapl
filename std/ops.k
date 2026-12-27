@@ -56,7 +56,7 @@ redfast:{[f;x] g:redfastget[f]; $[nul~g; nul; call1[g;x]]}
 rgo:{[f;x;n] i:n-2; acc:x@(n-1); while[~(i<0); acc:ap2[f;x@i;acc]; i-:1]; acc}
 redgen:{[f;x] n:axn x; $[(n=0); redid f; rgo[f;x;n]]}
 red1:{[f;x] out:nul; if[isat x; out:x]; if[~isat x; if[(axn x)=0; out:redid f]; if[(axn x)>0; rf:redfast[f;x]; if[nul~rf; out:redgen[f;x]]; if[~(nul~rf); out:rf]]]; out}
-redlast:{[f;x] $[((#^x)<2); red1[f;x]; (redlast[f;])' x]}
+redlast:{[f;x] if[isbvx x; :red1[f;x]]; $[((#^x)<2); red1[f;x]; (redlast[f;])' x]}
 redfirst:{[f;x] red1[f;x]}
 
 axred:{[f;a;x] r:rnk x; ai:axck[a;x]; out:nul; if[r=1; out:redlast[f;x]]; if[r=2; out:$[(ai=0); redfirst[f;x]; redlast[f;x]]]; if[r>2; if[ai=(r-1); out:redlast[f;x]]; if[~(ai=(r-1)); y:trperm[x;axperm[r;ai]]; out:redlast[f;y]]]; out}
@@ -70,7 +70,7 @@ scantimes:{[x] n:#x; if[n=0; :x]; if[n=1; :x]; out:n#x@0; acc:x@0; out[0]:acc; i
 scanf:{[f;x] g:scanfget[f]; $[nul~g; nul; call1[g;x]]}
 scanv:{[f;x] n:#x; out:nul; if[n=0; out:x]; if[n>0; sf:scanf[f;x]; if[nul~sf; out:scanvb[f;x;n]]; if[~(nul~sf); out:sf]]; out}
 scanvb:{[f;x;n] l:kv(n#0); i:0; while[i<n; l[i]:red1[f;(i+1)#x]; i+:1]; prv l}
-scanlast:{[f;x] $[isat x; x; $[((#^x)<2); scanv[f;x]; (scanlast[f;]) ' x]]}
+scanlast:{[f;x] if[isbvx x; :scanfb[f;x;axn x]]; $[isat x; x; $[((#^x)<2); scanv[f;x]; (scanlast[f;]) ' x]]}
 scanfirst:{[f;x] out:nul; if[isat x; out:x]; if[~isat x; sf:scanf[f;x]; if[~(nul~sf); out:sf]; if[nul~sf; n:axn x; if[n=0; out:x]; if[n>0; out:scanfb[f;x;n]]]]; out}
 scanfb:{[f;x;n] l:kv(n#0); i:0; while[i<n; l[i]:redfirst[f;(i+1)#x]; i+:1]; prv l}
 
@@ -92,10 +92,12 @@ opscan:{[f] r:opscanraw[f]; iv:propget[scaninvreg;f]; if[~nul~iv; invadd[r;iv]];
 opscan1:{[f] mf:{[x] scanfirst[f;x]}; df:{[x;y] nyi2[x;y]}; am:{[ax;x] axscan[f;ax;x]}; ad:{[ax;x;y] nyi2[x;y]}; (mf;df;am;ad)}
 
 / ---- each ----
+edok:{[x;y] if[isat x; :1]; if[isat y; :1]; (^x)~^y}
+evecdf:{[f;x;y] if[edok[x;y]; :call2[f@1;x;y]]; fv:f@1; x fv' y}
 eachdfnm:{[id;x] zzv:dfnbuild[id]; b:zzv@0; $[isat x; call1[b;x]; b' x]}
 eachdfnd:{[id;x;y] zzv:dfnbuild[id]; b:zzv@1; x b' y}
 dfeachpair:{[id] ({[x] eachdfnm[id;x]};{[x;y] eachdfnd[id;x;y]})}
-opeachraw:{[f] if[~(nul~evecget[f]); :(f@0;f@1)]; if[isfn f; id:fnidof f; if[~(id<0); src:5:f@0; if[~((#ss[src;"dfnsrcon["])>0); :dfeachpair[id]]]]; ({[x] fv:f@0; $[isat x; fv[x]; fv' x]};{[x;y] fv:f@1; x fv' y})}
+opeachraw:{[f] if[~(nul~evecget[f]); :(f@0;{[x;y] evecdf[f;x;y]})]; if[isfn f; id:fnidof f; if[~(id<0); src:5:f@0; if[~((#ss[src;"dfnsrcon["])>0); :dfeachpair[id]]]]; ({[x] fv:f@0; $[isat x; fv[x]; fv' x]};{[x;y] fv:f@1; x fv' y})}
 opeach:{[f] r:opeachraw[f]; iff:invtry f; if[~nul~iff; invadd[r;opeachraw[iff]]]; r}
 
 / ---- commute ----
@@ -373,7 +375,9 @@ innerN:{[f;g;x;y]
     pfx+:1];
   if[(#outsh)=0; :l@0];
   rs[outsh;prv l]}
-inner2:{[f;g;x;y] rx:rnk x; ry:rnk y; out:nul; fast:((f~rolereg[`plus])&(g~rolereg[`times])); if[(rx=0)&(ry=0); out:ap2[g;x;y]]; if[(rx=1)&(ry=1); if[fast; out:+/x*y]; if[~fast; out:dot1[f;g;x;y]]]; if[(rx=2)&(ry=1); if[fast; out:x mul y]; if[~fast; out:matvec[f;g;x;y]]]; if[(rx=1)&(ry=2); if[fast; out:(+y) mul x]; if[~fast; out:vecmat[f;g;x;y]]]; if[(rx=2)&(ry=2); if[fast; out:x mul y]; if[~fast; out:matmat[f;g;x;y]]]; if[nul~out; out:innerN[f;g;x;y]]; out}
+isafe:{[v;lim] &/((v<lim)&(v>(-lim)))}
+safeip:{[x;y;k] if[k=0; :1]; lim:(_ sqrt[9.0e18 % k])-1.0; if[lim<1; :0]; (isafe[fl x;lim])&isafe[fl y;lim]}
+inner2:{[f;g;x;y] rx:rnk x; ry:rnk y; out:nul; fast:((f~rolereg[`plus])&(g~rolereg[`times])); if[(rx=0)&(ry=0); out:ap2[g;x;y]]; if[(rx=1)&(ry=1); if[fast; out:red1[f;mul2[x;y]]]; if[nul~out; out:dot1[f;g;x;y]]]; if[(rx=2)&(ry=1); if[fast; if[safeip[x;y;#y]; out:x mul y]]; if[nul~out; out:matvec[f;g;x;y]]]; if[(rx=1)&(ry=2); if[fast; if[safeip[x;y;#x]; out:(+y) mul x]]; if[nul~out; out:vecmat[f;g;x;y]]]; if[(rx=2)&(ry=2); k:$[((#x)>0); #x@0; 0]; if[fast; if[safeip[x;y;k]; out:x mul y]]; if[nul~out; out:matmat[f;g;x;y]]]; if[nul~out; out:innerN[f;g;x;y]]; out}
 opinner:{[f;g] mf:{[x] inner2[f;g;x;x]}; df:{[x;y] inner2[f;g;x;y]}; (mf;df)}
 
 / ---- outer product: operand f -> dyadic pair ----
@@ -444,7 +448,6 @@ expandfirst:{[a;x]
     if[(av@i)=0; out:out,tsz#f];
     i+:1];
   rs[((#av),tail);out]}
-constfn:{[a] mf:{[x] a}; df:{[x;y] a}; (mf;df)}
 fslash:(monoerr;{[x;y] rep2[x;y]})
 fbslash:(monoerr;{[x;y] expandlast[x;y]})
 slashd:{[l;r] $[isfn l; ap1[opred[l];r]; rep2[l;r]]}
@@ -576,7 +579,7 @@ atpos:{[g;y]
     out:out,j; i+:1];
   if[bad=1; '"INDEX ERROR"];
   out}
-atext:{[old;new] if[(rnk old)=0; :new]; if[(rnk new)=0; :(#old)#new]; if[~((#new)=#old); '"LENGTH ERROR"]; new}
+atext:{[old;new] if[(rnk old)=0; :new]; if[(rnk new)=0; :rs[^old;new]]; if[~((^new)~^old); '"LENGTH ERROR"]; new}
 at1:{[f;g;y]
   if[~((rnk y)=1); nyi y];
   gf:isfn g; pos:!0;
