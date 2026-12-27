@@ -175,7 +175,7 @@ gk [-q] [-i PORT] [-f PORT] [script] [-- args...]
 
 | key | contents |
 |---|---|
-| `.z.i` | command-line user arguments (list of strings; `bin/gkapl` passes the script path here) |
+| `.z.i` | command-line user arguments (list of strings; `bin/gkapl` passes the script path here; also exposed in APL as `⎕arg`) |
 | `.z.filepath` | path of the currently executing script |
 | `.z.h` | host name |
 | `.z.P` | process id |

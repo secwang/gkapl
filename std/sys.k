@@ -46,6 +46,36 @@ Qsleep::({[x] sleep x; nul};monoerr)
 Qsh::({[x] jl("" 4:cvec x)};monoerr)
 Qcurl::({[x] httpdo[(curlbin," ",cvec x)]};monoerr)
 Qhttp::({[x] httpdo[(curlbin," -sS -L --fail --max-time 30 ",shq[cvec x])]}; {[x;y] httpdo[(curlbin," -sS -L --fail --max-time 30 -H ",shq["Content-Type: application/json"]," --data-binary ",shq[cvec y]," ",shq[cvec x])]})
+/ ---- small utilities: args, shell quote, base64url, URL encode, singleton list ----
+Qarg::{[u] .z.i}
+Qshq::({[x] shq cvec x};monoerr)
+b64c::ic "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_"
+b64u::{[s]
+  bs:ic cvec s; n:#bs; i:0; out:"";
+  while[i<n;
+    b0:bs@i; rem:n-i;
+    b1:$[((i+1)<n); bs@(i+1); 0];
+    b2:$[((i+2)<n); bs@(i+2); 0];
+    v:(b0*65536)+(b1*256)+b2;
+    out:out,ci b64c@(v div 262144);
+    out:out,ci b64c@((v div 4096)!64);
+    if[rem>1; out:out,ci b64c@((v div 64)!64)];
+    if[rem>2; out:out,ci b64c@(v!64)];
+    i:i+3];
+  out}
+Qbase64url::({[x] b64u x};monoerr)
+uhex::ic "0123456789ABCDEF"
+urlenc::{[s]
+  bs:ic cvec s; n:#bs; i:0; out:"";
+  while[i<n;
+    b:bs@i;
+    ok:(((b>47)&(b<58))|((b>64)&(b<91))|((b>96)&(b<123))|(b=45)|(b=95)|(b=46)|(b=126));
+    if[ok; out:out,ci b];
+    if[~ok; out:out,"%",(ci uhex@(b div 16)),(ci uhex@(b!16))];
+    i:i+1];
+  out}
+Qurlencode::({[x] urlenc x};monoerr)
+Qlist::({[x] y:,x; $[((4:y)=0); y; ,y]};monoerr)
 
 / ---- WebSocket via curl (8.11+ for ws://) ----
 Qws::(monoerr;{[x;y] cmd:("printf '%s' ",(shq[cvec y])," | ",curlbin," -sS -N --no-progress-meter --max-time 5 -T . ",(shq[cvec x])); wsdo[cmd]})

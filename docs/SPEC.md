@@ -154,14 +154,19 @@ for shape mismatch.
 - **Multiline bodies**: the body may span lines.  Physical newlines, `⋄` and
   `◊` are equivalent statement separators; blank lines and `⍝` comments are
   ignored.
-- **Commit order**: local assignments and guards may be interleaved in any
-  order.  The first unguarded expression encountered evaluates and commits
-  the result immediately; subsequent clauses are unreachable.  If a guard is
-  true, its expression is evaluated and commits immediately, and later
-  clauses are skipped.  Assignments and display (`⎕←`) execute as statements
-  and do not commit a result early.  If the final clause is such a statement
-  and no guard matched, its value is returned (a trailing display yields
-  `nul`).
+- **Commit order (hard rule)**: local assignments and guards may be
+  interleaved in any order.  The first unguarded expression encountered
+  evaluates and commits the result immediately; subsequent clauses are
+  unreachable.  This includes bare side-effect calls: a clause such as
+  `⎕sleep 100`, `⎕fdel p`, or `mkdir ...` commits its return value and skips
+  every later clause, so assign such calls to a temporary (for example
+  `z←⎕sleep 100`) when execution must continue.  Clauses remaining after a
+  committing clause trigger a compile-time warning on stderr (silence it with
+  `GKAPL_NOWARN_DFN=1`).  If a guard is true, its expression is evaluated
+  and commits immediately, and later clauses are skipped.  Assignments and
+  display (`⎕←`) execute as statements and do not commit a result early.
+  If the final clause is such a statement and no guard matched, its value is
+  returned (a trailing display yields `nul`).
 - **Guards**: `cond: expr`.  Guards are tested in order; the first true guard
   returns its expression; an unguarded expression is the default result.  If
   no guard matches and there is no default result or trailing statement,
@@ -455,6 +460,13 @@ arrays, `⎕getenv` returns `''` when unset, and `⎕exit n` exits with status
 - Shell / HTTP / WebSocket via shell + curl: `⎕sh cmd`,
   `⎕curl args`, `⎕http url` (GET), `url ⎕http body` (POST JSON),
   `url ⎕ws message` (WebSocket one-shot; curl 8.11+ for `ws://`),
+  `⎕arg` (command-line arguments after `--` as a list of strings; when run
+  as a script the script path is first), `⎕shq text` (single-quote shell
+  quoting), `⎕base64url text` (URL-safe base64 encoding without padding),
+  `⎕urlencode text` (RFC 3986 percent-encoding of UTF-8 bytes; unreserved
+  `A-Z a-z 0-9 - _ . ~`, space as `%20`), `⎕list x` (explicit singleton
+  list constructor; unlike `⊂`, a one-character string is kept as an item
+  rather than flattened — see §12.1),
   `⎕w` (niladic 6-long process-wide memory report in bytes:
   `(used; virtual; peak; 0; 0; physical)`, where `used` is process
   resident memory, `virtual` is address-space size, `peak` is peak
@@ -678,10 +690,11 @@ further input after an error and exit with status 1 (interactive REPL
 errors are reported and the prompt continues).  Errors are written to stderr
 so stdout stays clean.  Script errors start with `file:line: ERROR`; when the
 file location is known they also print the failing top-level statement
-(`  in: ...`) and, for an error raised inside a dfn, the innermost dfn source
-with `^` under the failing clause (`  in dfn {a←... ⋄ ...}`), matching gk's
-lambda error caret.  There is no multi-frame call-stack trace (gk itself
-reports the innermost lambda only).
+(`  in: ...`) and, for each active dfn call frame, the dfn source with `^`
+under the failing clause (`  in dfn {a←... ⋄ ...}`), outermost frame first.
+The caret column is computed from terminal display width (Unicode glyphs
+and wide characters count by columns, not UTF-8 bytes).  gk itself reports
+only the innermost lambda; gkapl maintains the dfn call-frame stack.
 
 ## 11. Output and display
 
@@ -710,11 +723,15 @@ reports the innermost lambda only).
    arrays; APL's nested/boxed distinction and shape of nested vectors differ
    (`(1 2)(3 4)` is a gk matrix-like value; `⊂`/`⊃` approximate boxes, and a
    vector of boxed values may report a trailing unit dimension such as
-   `2 1`).  Laminate/scan-laminate, reverse/rotate, dyadic Each, grade and
-   interval index handle nested and boxed approximations using gk nested
-   lists; nested indexed assignment replaces whole elements instead of
-   treating strings as element lists, and nested dyadic `⍳` matches items
-   across box-shape unit dimensions.
+   `2 1`).  gk also normalizes a list of one-character strings into a single
+   character vector: `'a' 'b'` becomes `'ab'` and `⍬,⊂'n'` becomes `'n'`.
+   Use `⎕list x` to build an explicit singleton list (and `acc,⎕list item`
+   to append items); the stored one-character item is a length-1 character
+   vector (`⍴⊃⎕list 'n'` is `1`).  Laminate/scan-laminate, reverse/rotate,
+   dyadic Each, grade and interval index handle nested and boxed
+   approximations using gk nested lists; nested indexed assignment replaces
+   whole elements instead of treating strings as element lists, and nested
+   dyadic `⍳` matches items across box-shape unit dimensions.
 2. **Numbers**: no complex, bignum or rational arithmetic (i64/f64 only;
    factorial overflow raises `DOMAIN ERROR` instead of producing a bignum).
 3. **Primitives**: a few dyadic forms remain NYI (see table); `,` on matrices

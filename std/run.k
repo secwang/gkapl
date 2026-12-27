@@ -26,23 +26,31 @@ fmtinline:{[x] n:#x; out:""; i:0; while[i<n; if[i>0; out:out," "]; out:out,fmtva
 fmtval0:{[x] t:4:x; $[(t=6); ""; (t=7); 5:x; (t=5); jk jdenorm dstrip x; (t=3); ,x; (t=4); $x; (t=-3); x; (t=-4); $[((#x)=0); ""; 5:x]; (((4:x)<0)|(t=1)|(t=2)|(t=8)|(t=9)); $[((#^x)=0); fmtatom x; fmtvec x]; ((t=0)&((#^x)=1)&(fmtinlineok x)); fmtinline x; ((t=0)&(~((#fl x)=(*/^x)))); fmtitems x; (((4:x)=0)&((#^x)=2)); fmtr x; fmtall x]}
 fmtval:{[x] s:dfnfmtsrc x; $[nul~s; fmtval0 x; s]}
 isnulv:{[x] if[(4:x)=6; :1]; if[(4:x)=0; if[(#x)=0; :0]; i:0; while[i<#x; if[~(isnulv x@i); :0]; i+:1]; :1]; 0}
-edetail:{[st]
-  pre:"";
-  if[((#erloc)>0)&((#st)>0); pre:"  in: ",(cltxt st),"\n"];
-  if[elcur=0; :pre];
-  did:(elcur div 10000)-1; cix:(elcur!10000)-1;
-  if[(did<0)|(~(did<#dfninner)); :pre];
+dwidth:{[s] r:@[{[x] +/cwidths x};s;:]; $[(r@0)=1; #s; r@1]}
+frmtxt:{[marker]
+  if[marker=0; :""];
+  did:(marker div 10000)-1; cix:(marker!10000)-1;
+  if[(did<0)|(~(did<#dfninner)); :""];
   cls:splitcls dfninner@did;
-  if[(cix<0)|(~(cix<#cls)); :pre];
-  out:"  in dfn {"; pos:#out; caret:0; n:#cls; k:0;
+  if[(cix<0)|(~(cix<#cls)); :""];
+  out:"  in dfn {"; pos:dwidth[out]; caret:0; n:#cls; k:0;
   while[k<n;
     if[k=cix; caret:pos];
     stxt:cltxt[cls@k];
-    out:out,stxt; pos:pos+#stxt;
-    if[k<(n-1); out:out," ⋄ "; pos:pos+3];
+    out:out,stxt; pos:pos+dwidth[stxt];
+    if[k<(n-1); out:out," ⋄ "; pos:pos+dwidth[" ⋄ "]];
     k+:1];
   out:out,"}";
-  pre,(out,"\n"),(caret#" "),"^\n"}
+  (out,"\n"),(caret#" "),"^\n"}
+edetail:{[st]
+  pre:"";
+  if[((#erloc)>0)&((#st)>0); pre:"  in: ",(cltxt st),"\n"];
+  frs:();
+  i:0; while[i<#dfnstack; if[(dfnstack@i)>0; frs:frs,,dfnstack@i]; i+:1];
+  if[elcur>0; frs:frs,,elcur];
+  out:pre; i:0;
+  while[i<#frs; out:out,frmtxt[frs@i]; i+:1];
+  out}
 emitrun:{[s] full:runstr[s]; if[(runbad=1)&((#runerrtext)>0); if[runemitted=1; :0]; nrt:#runerrtext; if[nrt<#full; send[(-nrt)_full]]; senderr[runerrtext]; :0]; if[(#full)>0; send[full]]; 0}
 run:{[s] emitrun s}
 runbad:0
@@ -50,4 +58,4 @@ erloc:""
 runerrtext:""
 gexitcode:nul
 runstr:{[s] runbad::0; runerrtext::""; runemitted::0; lr0:@[lr;s;:]; if[(lr0@0)=1; runbad::1]; $[((lr0@0)=1); runerrtext::erloc,(emsg lr0@1),"\n"; runs[lr0@1]]}
-runs:{[ts] stmts:splitby[ts;`diamond]; ctx:mctx[1;.()]; i:0; n:#stmts; bad:0; out:""; while[(i<n)&(~bad); elcur::0; st:stmts@i; if[((#st))>0; asg:0; if[assignstart[st;ctx]; asg:1]; cr:@[ct;(st;ctx);:]; if[(cr@0)=1; if[~((cr@1)~"GKAPL_EXIT"); e:erloc,(emsg cr@1),"\n",edetail[st]; if[runemitted=0; out:out,e]; runerrtext::e]; bad:1]; if[(cr@0)=0; src:cr@1; ev:@[does;src;:]; if[(ev@0)=1; if[~((ev@1)~"GKAPL_EXIT"); e:erloc,(emsg ev@1),"\n",edetail[st]; if[runemitted=0; out:out,e]; runerrtext::e]; bad:1]; if[(ev@0)=0; vres:ev@1; if[(asg=0)&(~(nul~vres))&(~(isnulv vres)); out:out,(fmtval vres),"\n"]]]]; i+:1]; runbad::bad; out}
+runs:{[ts] stmts:splitby[ts;`diamond]; ctx:mctx[1;.()]; i:0; n:#stmts; bad:0; out:""; while[(i<n)&(~bad); elcur::0; dfnstack::(); st:stmts@i; if[((#st))>0; asg:0; if[assignstart[st;ctx]; asg:1]; cr:@[ct;(st;ctx);:]; if[(cr@0)=1; if[~((cr@1)~"GKAPL_EXIT"); e:erloc,(emsg cr@1),"\n",edetail[st]; if[runemitted=0; out:out,e]; runerrtext::e]; bad:1]; if[(cr@0)=0; src:cr@1; ev:@[does;src;:]; if[(ev@0)=1; if[~((ev@1)~"GKAPL_EXIT"); e:erloc,(emsg ev@1),"\n",edetail[st]; if[runemitted=0; out:out,e]; runerrtext::e]; bad:1]; if[(ev@0)=0; vres:ev@1; if[(asg=0)&(~(nul~vres))&(~(isnulv vres)); out:out,(fmtval vres),"\n"]]]]; i+:1]; runbad::bad; out}

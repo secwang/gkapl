@@ -413,8 +413,8 @@ The repo ships one agent-first skill in standard skill-directory layout:
 It tells an agent how to invoke gkapl non-interactively, how to keep output
 small, how to interpret APL error names (errors go to stderr; script and
 piped runs stop on the first error and exit nonzero; script errors include
-`file:line:`, the failing top-level statement, and the inner dfn clause
-source with a `^` caret),
+`file:line:`, the failing top-level statement, and the active dfn call frames
+with display-width-aligned `^` carets),
 
 the REPL `\` APL↔K mode switch,
 language quick card, pitfalls/limitations, and the workflow for adding test
@@ -592,7 +592,15 @@ and evaluates it in gk's `gkapl` namespace via dot-eval.  This gives:
 - Arrays: gk's native arrays are used (vectors, nested lists, shape via `^`).
   gk automatically treats equal-length nested lists as rectangular arrays;
   APL's weaker nesting/boxing distinction is only approximated (`⊂`/`⊃`,
-  nested display).  This is the main known array-model divergence.
+  nested display).  gk also flattens a list of one-character strings into a
+  character vector (`'a' 'b'` → `'ab'`, `⍬,⊂'n'` → `'n'`); use `⎕list x`
+  for an explicit singleton list and `acc,⎕list item` to append items.
+  This is the main known array-model divergence.
+- Dfns commit on the first unguarded expression, including bare side-effect
+  calls (`⎕sleep`, `⎕fdel`, `mkdir`, ...): assign them to a temporary
+  (`z←⎕sleep 100`) to continue; unreachable clauses after a committing
+  expression produce a compile-time warning (silence with
+  `GKAPL_NOWARN_DFN=1`).
 - **Names are resolved at execution time**: a name may hold a function,
   operator or array and its class is checked when evaluated.  Recursion via
   a name, mutual calls, forward references, and a global changing between
@@ -650,7 +658,9 @@ Implemented and covered by the core K test suite (532 core cases):
   `cmpx`, and boxed display `display`, `displays`, `displayr`);
 - default `std/` exposures: core gk bridge `std/gk.k` (`⎕0`–`⎕6`/`⎕8`,
   `⎕gk`); `std/sys.k` (`⎕TS`, `⎕AI`, file/shell/HTTP/WebSocket/JSON/
-  CSV/timer/IPC/`⎕w`/`⎕kb`); `std/builtins.k` (all gk builtins as `⎕<name>`);
+  CSV/timer/IPC/`⎕w`/`⎕kb`, plus `⎕arg`, `⎕shq`, `⎕base64url`,
+  `⎕urlencode` and the singleton-list constructor `⎕list`);
+  `std/builtins.k` (all gk builtins as `⎕<name>`);
   `std/crypto.k` (pure-K Keccak-256 + secp256k1 + Hyperliquid signing in
   `.k.crypto`); `std/re.k` (`⎕re`/`⎕regex` NFA regex);
 - REPL mode toggle between APL and K (gk), blank-line tolerant, file/pipe

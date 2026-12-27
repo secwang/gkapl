@@ -567,4 +567,42 @@ if [ "$OUT" != "¯6
   exit 1
 fi
 
+# ⎕arg exposes the gk command-line arguments (script path first)
+printf "⎕←≢⎕arg\n⎕←⎕arg[1]\n⎕←⎕arg[2]\n" > "$TMP/argtest.gkapl"
+OUT=$("$ROOT/bin/gkapl" "$TMP/argtest.gkapl" one two 2>&1)
+if [ "$OUT" != "3
+one
+two" ]; then
+  echo "FAIL quad arg: got [$OUT]" >&2
+  exit 1
+fi
+
+# unreachable dfn clauses warn; GKAPL_NOWARN_DFN silences the warning
+printf 'f←{x←1 ⋄ x+1 ⋄ 2}\n⎕←f 0\n' > "$TMP/warndfn.gkapl"
+OUT=$("$ROOT/bin/gkapl" "$TMP/warndfn.gkapl" 2>&1)
+if ! printf '%s\n' "$OUT" | grep -q 'unreachable dfn clause' || ! printf '%s\n' "$OUT" | grep -qx '2'; then
+  echo "FAIL dfn unreachable warning: [$OUT]" >&2
+  exit 1
+fi
+OUT=$(GKAPL_NOWARN_DFN=1 "$ROOT/bin/gkapl" "$TMP/warndfn.gkapl" 2>&1)
+if printf '%s\n' "$OUT" | grep -q 'unreachable dfn clause'; then
+  echo "FAIL dfn warning silence: [$OUT]" >&2
+  exit 1
+fi
+
+# nested dfn errors show a multi-frame call stack and width-correct caret
+cat > "$TMP/errstack.gkapl" <<'EOF'
+f←{x←1 ⋄ y←'hello world' ⋄ z←x+⍳3 ⋄ q←z[99] ⋄ q}
+g←{f ⍵}
+g 0
+EOF
+if "$ROOT/bin/gkapl" "$TMP/errstack.gkapl" > "$TMP/errstack.out" 2> "$TMP/errstack.err"; then
+  echo "FAIL dfn stack error status" >&2
+  exit 1
+fi
+if ! grep -Fq "in dfn {f⍵}" "$TMP/errstack.err" || ! grep -Fq "in dfn {x←1 ⋄ y←'hello world' ⋄ z←x+⍳3 ⋄ q←z[99] ⋄ q}" "$TMP/errstack.err" || ! grep -Eq '^ {43}\^$' "$TMP/errstack.err"; then
+  echo "FAIL dfn stack/caret: $(cat "$TMP/errstack.err")" >&2
+  exit 1
+fi
+
 echo "PASS shell checks (redirect, K mode x, workspace, directives, )off, runfile, recursion, lib loading, package folders, GKAPLPATH, quad W, quad ffi, display trains, embedding, renamed loader, error location)"

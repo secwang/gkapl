@@ -116,9 +116,9 @@ opscan1:{[f] mf:{[x] scanfirst[f;x]}; df:{[s;x] scanleftax[f;s;x]}; am:{[ax;x] a
 edok:{[x;y] if[isat x; :1]; if[isat y; :1]; (^x)~^y}
 edev:{[g;x;y] x g' y}
 evecdf:{[f;x;y] $[edok[x;y]; call2[f@1;x;y]; edev[f@1;x;y]]}
-eachdfnm:{[id;x] old:elcur; zzv:dfnbuild[id]; b:zzv@0; r:$[isat x; call1[b;x]; b' x]; elcur::old; r}
-eachdfnd:{[id;x;y] old:elcur; zzv:dfnbuild[id]; b:zzv@1; r:x b' y; elcur::old; r}
-dfnappmV:{[id;x] old:elcur; zzv:dfnbuild[id]; r:call1[zzv@0;x]; elcur::old; r}
+eachdfnm:{[id;x] old:elcur; zzv:dfnbuild[id]; b:zzv@0; zzp:frpush[old]; r:$[isat x; call1[b;x]; b' x]; zzp:frpop[]; elcur::old; r}
+eachdfnd:{[id;x;y] old:elcur; zzv:dfnbuild[id]; b:zzv@1; zzp:frpush[old]; r:x b' y; zzp:frpop[]; elcur::old; r}
+dfnappmV:{[id;x] old:elcur; zzv:dfnbuild[id]; zzp:frpush[old]; r:call1[zzv@0;x]; zzp:frpop[]; elcur::old; r}
 dfnappmd:{[id;l;r] $[(isat l); dfnappmV[id;r]; $[((^l)~^r); dfnappmV[id;r]; eachdfnd[id;l;r]]]}
 dfeachpair:{[id] ({[x] eachdfnm[id;x]};{[x;y] eachdfnd[id;x;y]})}
 eachm0:{[f;x] call1[f@0;x]}

@@ -92,12 +92,19 @@ Important details for agents:
   `SYNTAX ERROR`, `VALENCE ERROR`, `NYI`, `COMPLEX`, `LIMIT ERROR`,
   `WS FULL`).  Script and piped runs stop at the first error and exit nonzero;
   stdout stays clean.  Script errors print `file:line:`, `in: <top-level
-  statement>`, and for errors inside a dfn `in dfn {source}` with a `^` under
-  the failing clause (single-frame inner location, no full call stack).  Still
-  check stderr text for error names when testing.
+  statement>`, and for each active dfn call frame `in dfn {source}` with a
+  `^` under the failing clause (outermost frame first; caret aligned by
+  terminal display width).  Still check stderr text for error names when
+  testing.
 - **Assignments are quiet** (no display); expressions display their result.
   Keep outputs small when scripting (`⍴expr` to get a shape, `+/expr` to
   reduce to a scalar, `⊃` to take first) instead of printing huge vectors.
+- **Dfn commit order pitfall:** the first unguarded bare expression commits
+  and returns immediately, including side-effect calls such as `⎕sleep`,
+  `⎕fdel`, or `mkdir`; later clauses are unreachable.  Assign side effects
+  to a temporary (`z←⎕sleep 100`) to continue, and end guarded dfns with an
+  unguarded fallback.  Unreachable clauses trigger a compile-time warning on
+  stderr (silence with `GKAPL_NOWARN_DFN=1`).
 - **Newlines and `⋄` separate statements**; each line/file is one session;
   global APL variables persist across lines and dfn calls within it.
 - **Workspace commands**: `)save name` writes `name.gkws` (gk binary `1:`
@@ -184,7 +191,11 @@ Important details for agents:
   functions: `⎕fr`/`path ⎕fw`/`path ⎕fa`/`⎕fl`/`path ⎕fwl`/`⎕fdel`/`⎕fren`
   (files), `⎕ls`/`⎕isdir`/`⎕fexists`/`⎕frm` (directory listing/test, exists,
   recursive delete), `⎕wcwidth`/`⎕width` (Unicode display width),
-  `⎕sh`/`⎕curl`/`⎕http`/`⎕ws`/`⎕sleep`, `⎕json`/`⎕csv` (text or
+  `⎕sh`/`⎕curl`/`⎕http`/`⎕ws`/`⎕sleep`, `⎕arg` (command-line arguments as a
+  list; script path first), `⎕shq` (single-quote shell quoting),
+  `⎕base64url` (URL-safe base64, no padding), `⎕urlencode` (RFC 3986
+  percent-encoding), `⎕list` (explicit singleton list; preserves one-char
+  strings), `⎕json`/`⎕csv` (text or
   line list), `⎕timer`/`⎕timeroff`, `⎕ipc`, `⎕keccak`/`⎕md5`/`⎕sha1`/`⎕sha2`,
   `⎕enc`/`⎕dec`, `⎕w`, `⎕kb` (APL keyboard glyph chart), and `⎕sign`
   (pure-K Hyperliquid EIP-712/secp256k1
@@ -281,9 +292,13 @@ Important details for agents:
   `DOMAIN ERROR`; `≡` compares ints/reals by numeric value while keeping
   shape/rank.  `⊂`/`⊃` and
   nested arrays are approximations of gk lists; box drawing is not
-  implemented.  **Index origin is always 0 following gk; `⎕IO` is not
-  supported** (`⎕IO←0` and any `⎕IO` assignment are syntax errors; a bare
-  read returns 0).  `⎕←`, `⎕`/`⍎`, `⎕TS`, `⎕AI`,
+  implemented.  gk flattens lists of one-character strings into a character
+  vector (`'a' 'b'` → `'ab'`, `⍬,⊂'n'` → `'n'`); use `⎕list x` for an
+  explicit singleton list and `acc,⎕list item` to append items (the stored
+  one-char item is a length-1 character vector).  **Index origin is always
+  0 following gk; `⎕IO` is not supported** (`⎕IO←0` and any `⎕IO`
+  assignment are syntax errors; a bare read returns 0).  `⎕←`, `⎕`/`⍎`,
+  `⎕TS`, `⎕AI`,
   `⎕re`/`⎕regex`, and `⎕w` are available by default; `lib/gkapldb/gkapldb.gkapl` and
   the SQL package are available after `⎕loadlib`; most classic `⎕` system
   functions are not.  Classic dfns utilities
@@ -330,6 +345,10 @@ display 'ABC'                ⍝ Boxed display (after ⎕loadlib 'dfns')
 N←⎕json 'null'              ⍝ JSON null ≡ ⍬; 0 ⎕json N is null
 d←⎕dict ⍬ ⋄ d['a']←1         ⍝ gk dict; 0 ⎕json d → {"a":1}
 ('name' 'count') ⎕dict ('gkapl' 3) ⍝ dict constructor from keys/values
+⎕list 'n'                    ⍝ explicit singleton list (keeps 1-char item)
+⎕base64url 'hello'           ⍝ aGVsbG8 (URL-safe, unpadded)
+⎕urlencode 'a b'             ⍝ a%20b
+⎕shq 'it''s'                 ⍝ single-quote shell quoting
 ⎕sql 'create table s(qty int)'
 ⎕sql 'insert into s values(10),(20)'
 ⎕sql 'select sum(qty) as total from s' ⍝ → {"total":[30]}
