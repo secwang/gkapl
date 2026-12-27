@@ -499,6 +499,8 @@ examples/gkapl/    APL demos and executable APL tests:
   serialization.gkapl    gk ⎕1 binary serialization round-trip tests
   cloc.gkapl             cloc-style summary of project .k and .gkapl files
   yaml.gkapl             block-YAML tokenizer in dense APL (dayaml Y.apln port)
+  ale.gkapl              ALE line editor port (~57 lines; arcfide/ALE build-workspace.apls)
+  ale_cases.gkapl        ALE editing/regex/file/operator regression assertions
 examples/ffi/      C extension example (⎕ffi):
   Makefile               build ffi.so against ../../../gk/gk.h
   ffi.c                  C extension: GK_FN entry points, gk values, gk_err
@@ -706,6 +708,13 @@ Not implemented (some return `NYI` or `DOMAIN ERROR`):
   `GKAPLPATH`, absolute suffixless paths), `gkapl.runfile`/`⎕runfile`
   embedding, reload and recursion rejection, `⎕w`, and
   loading after renaming the project directory.
+- `examples/gkapl/ale.gkapl` ports arcfide's ALE line editor from its Dyalog
+  `build-workspace.apls` to gkapl dfns in ~57 dense lines (original: 68 lines
+  including header/workspace-save footer; file I/O via `⎕fl`/`⎕fwl`, regex
+  helpers over `⎕re`, scripted input queue `∆inq` with gk stdin `0:""`
+  fallback); `examples/gkapl/ale_cases.gkapl` holds the assertions/demo and
+  prints `PASS ale line editor` when concatenated with `ale.gkapl` (also run
+  by `examples/k/exampletests`).
 - `examples/gkapl/yaml.gkapl` is a dense APL block-YAML tokenizer adapted
   from xelxebar/dayaml's Dyalog `Y.apln` using a whole-character mask
   pipeline; it runs its own Y.apln-derived regression suite and prints

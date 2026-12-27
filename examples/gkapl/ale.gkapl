@@ -1,0 +1,57 @@
+⍝ ale.gkapl — ALE line editor ported from https://github.com/arcfide/ALE/blob/master/build-workspace.apls
+⍝ tradfns -> dfns; ⎕NGET/⎕NPUT -> ⎕fl/⎕fwl; ⎕S/⎕R -> helpers over ⎕re.
+
+rxhas←{pat←,⍺ ⋄ pat≡'':0 ⋄ ('.*(',pat,')','.*')⎕re ,⍵}
+rxsrch←{pat←,⍺ ⋄ str←,⍵ ⋄ len←≢str ⋄ pat≡'':¯1 0 ⋄ su←{⍵↓str}¨⍳len ⋄ msk←{(('(',pat,')','.*')⎕re ⍵)}¨su ⋄ st←msk⍳1 ⋄ st=len:¯1 0 ⋄ lens←⌽1+⍳len-st ⋄ ok←{(pat ⎕re (⍵↑st↓str))}¨lens ⋄ st,⊃((ok/lens),0)}
+rxrep←{pat repl lim←⍺ ⋄ str←,⍵ ⋄ len←≢str ⋄ out←'' ⋄ pos←0 ⋄ mn←0 ⋄ L: pos≥len:out,pos↓str ⋄ qq←pat rxsrch pos↓str ⋄ st←qq[0] ⋄ st<0:out,pos↓str ⋄ ln←qq[1] ⋄ ln=0:out,pos↓str ⋄ ab←pos+st ⋄ mn←mn+1 ⋄ rp←(lim=0)∨((lim>0)∧(mn≤lim))∨((lim<0)∧(mn=(-lim))) ⋄ out←out,(st↑pos↓str) ⋄ rp=1:→R ⋄ out←out,(ln↑ab↓str) ⋄ →A ⋄ R: out←out,repl ⋄ A: pos←ab+ln ⋄ ((lim>0)∧(mn≥lim)):out,pos↓str ⋄ ((lim<0)∧(mn≥(-lim))):out,pos↓str ⋄ →L}
+esc←{((⎕ucs 9) '\t' 0) rxrep ⍵,'$'}
+fileexists←{0<≢⎕sh ('if test -r "',⍵,'"; then printf 1; fi')}
+aslines←{0=≢⍵:0⍴⊂'' ⋄ ((≡⍵)≤1)∧((≢⍴⍵)≤1):(0⍴⊂''),⊂,⍵ ⋄ ⍵}
+wlines←{ls←aslines ⍵ ⋄ 0=≢ls:⍺ ⎕fw '' ⋄ ⍺ ⎕fwl ls}
+readif←{fileexists ⍵:⎕fl ⍵ ⋄ 0⍴⊂''}
+alines←{ls←(readif ⍺),aslines ⍵ ⋄ 0=≢ls:⍺ ⎕fw '' ⋄ ⍺ ⎕fwl ls}
+fname←{nm←∆name ⋄ nm≡'':→S ⋄ →D ⋄ S:∆name∘←⍵ ⋄ D:0}
+
+RESET←{∆∘←0⍴⊂'' ⋄ ∆∆∘←0⍴⊂'' ⋄ ∆e∘←'UTF-8' ⋄ ∆f∘←0 ⋄ ∆nl∘←13 10 ⋄ m0←⎕dict ⍬ ⋄ m0['marks']←0⍴⊂'' ⋄ m0['lines']←⍬ ⋄ ∆m∘←m0 ⋄ ∆p∘←'' ⋄ _∘←0 ⋄ __∘←0 ⋄ ∆name∘←'' ⋄ ∆inq∘←0⍴⊂'' ⋄ ∆quit∘←0 ⋄ 0}
+rngidx←{,(¯1+⊃⍵)+⍳1+-/⌽2⍴⍵}
+perr←{⎕←⍺⊃'BAD RANGE' 'FILE NOT FOUND' 'DIRTY' 'BAD DATA' 'NO MATCH' ⋄ ⍵}
+chkline←{⍺←0 ⋄ ⍬≢⍴⍵:0 perr 4 ⋄ (⍵≥⍺)⍲(⍵≤≢∆):0 perr 11 ⋄ 0}
+chkrange←{⍺←1 ⋄ 1<⍴⍴⍵:0 perr 4 ⋄ ww←2⍴⍵ ⋄ >/ww:0 perr 0 ⋄ ~∧/(ww≥⍺)∧(ww≤≢∆):0 perr 11 ⋄ 0}
+_a←{1,≢∆}
+
+nextline←{0<≢∆inq:→Q ⋄ ⎕gk '0:""' ⋄ Q: ln←⊃∆inq ⋄ ∆inq∘←1↓∆inq ⋄ ln}
+input←{acc←0⍴⊂'' ⋄ L: ln←nextline ⍬ ⋄ ln≡'.':acc ⋄ acc←acc,⊂,ln ⋄ →L}
+eval←{⍎⍵}
+regpat←{pat←⍵ ⋄ pat≡'':pat←∆p ⋄ ∆p∘←pat ⋄ pat}
+mlines←{pat←⍺ ⋄ ⍸{pat rxhas ⍵}¨⍵}
+
+a←{rc←chkline ⍵ ⋄ rc≠0:rc ⋄ lns←input ⍬ ⋄ __∘←_ ⋄ _∘←⍵+≢lns ⋄ (lns≡0⍴⊂''):0 ⋄ ∆∆∘←∆ ⋄ ∆∘←(⍵↑∆),lns,⍵↓∆ ⋄ ∆f∘←1 ⋄ 0}
+i←{rc←chkline ⍵ ⋄ rc≠0:rc ⋄ lns←input ⍬ ⋄ __∘←_ ⋄ _∘←⍵+0⌈¯1+≢lns ⋄ (lns≡0⍴⊂''):0 ⋄ ∆∆∘←∆ ⋄ at←0⌈⍵-1 ⋄ ∆∘←(at↑∆),lns,at↓∆ ⋄ ∆f∘←1 ⋄ 0}
+c←{rc←chkrange ⍵ ⋄ rc≠0:rc ⋄ lns←input ⍬ ⋄ se←2⍴⍵ ⋄ s0←se[0] ⋄ e0←se[1] ⋄ ∆∆∘←∆ ⋄ ∆∘←((s0-1)↑∆),lns,e0↓∆ ⋄ ∆f∘←1 ⋄ __∘←_ ⋄ _∘←(s0-1)+≢lns ⋄ 0}
+d←{rc←chkrange ⍵ ⋄ rc≠0:rc ⋄ ∆∆∘←∆ ⋄ ∆∘←∆[,(⍳≢∆)~rngidx ⍵] ⋄ __∘←_ ⋄ _∘←(≢∆)⌊⊃⍵ ⋄ ∆f∘←1 ⋄ 0}
+j←{rc←chkrange ⍵ ⋄ rc≠0:rc ⋄ se←2⍴⍵ ⋄ s0←se[0] ⋄ e0←se[1] ⋄ cp←∊∆[rngidx s0 e0] ⋄ ∆∆∘←∆ ⋄ ∆∘←((s0-1)↑∆),((0⍴⊂''),⊂,cp),e0↓∆ ⋄ ∆f∘←1 ⋄ __∘←_ ⋄ _∘←s0 ⋄ 0}
+t←{rc←chkline ⍵ ⋄ rc≠0:rc ⋄ rc←chkrange 2⍴⍺ ⋄ rc≠0:rc ⋄ cp←∆[rngidx ⍺] ⋄ ∆∆∘←∆ ⋄ ∆∘←(⍵↑∆),cp,⍵↓∆ ⋄ ∆f∘←1 ⋄ __∘←_ ⋄ _∘←⍵+≢cp ⋄ 0}
+m←{⍺←_,_ ⋄ rc←chkline ⍵ ⋄ rc≠0:rc ⋄ se←2⍴⍺ ⋄ x0←se[0] ⋄ y0←se[1] ⋄ rc←chkrange x0 y0 ⋄ rc≠0:rc ⋄ (x0≤⍵)∧(⍵≤y0):0 perr 0 ⋄ cp←∆[rngidx x0 y0] ⋄ rem←∆[,(⍳≢∆)~rngidx x0 y0] ⋄ ∆∆∘←∆ ⋄ __∘←_ ⋄ ⍵<x0:→UP ⋄ p0←⍵-≢cp ⋄ ∆∘←(p0↑rem),cp,p0↓rem ⋄ _∘←⍵ ⋄ →DN ⋄ UP: ∆∘←(⍵↑rem),cp,⍵↓rem ⋄ _∘←⍵+≢cp ⋄ DN: ∆f∘←1 ⋄ 0}
+u←{b0←∆ ⋄ ∆∘←∆∆ ⋄ ∆∆∘←b0 ⋄ c0←_ ⋄ _∘←__ ⋄ __∘←c0 ⋄ 0}
+k←{rc←chkline ⍺ ⋄ rc≠0:rc ⋄ m0←∆m ⋄ m0['marks']←(m0['marks']),⊂,⍵ ⋄ m0['lines']←(m0['lines']),⍺ ⋄ ∆m∘←m0 ⋄ 0}
+p←{rc←chkrange ⍵ ⋄ rc≠0:rc ⋄ zz←{0⊣⎕←⍵}¨∆[rngidx ⍵] ⋄ _∘←⊃⌽2⍴⍵ ⋄ 0}
+n←{rc←chkrange ⍵ ⋄ rc≠0:rc ⋄ ls←∆[rngidx ⍵] ⋄ nums←(⊃⍵)+⍳≢ls ⋄ q0←0 ⋄ L: q0≥≢ls:→D ⋄ ⎕←(⍕nums[q0]),' ',ls[q0] ⋄ q0←q0+1 ⋄ →L ⋄ D: _∘←⊃⌽2⍴⍵ ⋄ 0}
+l←{rc←chkrange ⍵ ⋄ rc≠0:rc ⋄ zz←{0⊣⎕←esc ⍵}¨∆[rngidx ⍵] ⋄ _∘←⊃⌽2⍴⍵ ⋄ 0}
+z←{⍺←_+1 ⋄ st←p ⍺(⍺+(⍵-1)⌊(≢∆)-⍺) ⋄ st≠0:st ⋄ 0}
+s←{⍺←_,_ ⋄ a0←⍵ ⋄ (≢⍴a0)=2:→MAT ⋄ pat←a0[0] ⋄ repl←a0[1] ⋄ lim←0 ⋄ (≢a0)>2:→HG ⋄ →HV ⋄ MAT: pat←a0[0] ⋄ repl←a0[1] ⋄ lim←0 ⋄ →HV ⋄ HG: lim←a0[2] ⋄ HV: pat←regpat pat ⋄ rc←chkrange ⍺ ⋄ rc≠0:rc ⋄ idx←rngidx ⍺ ⋄ ls←∆[idx] ⋄ hits←pat mlines ls ⋄ newls←{(pat repl lim) rxrep ⍵}¨ls ⋄ ∆∆∘←∆ ⋄ __∘←_ ⋄ 0=≢hits:→NC ⋄ _∘←1+idx[⌈/hits] ⋄ NC: se←2⍴⍺ ⋄ st0←se[0]-1 ⋄ ∆∘←(st0↑∆),newls,(st0+≢ls)↓∆ ⋄ ∆f∘←1 ⋄ 0}
+_r←{pat←regpat ⍵ ⋄ zs←1+pat mlines ∆ ⋄ 0=≢zs:4 perr ¯1 ⋄ mm←zs<_ ⋄ (0=+/mm):⊃⌽zs ⋄ ⊃⌽mm⌿zs}
+_s←{pat←regpat ⍵ ⋄ zs←1+pat mlines ∆ ⋄ 0=≢zs:4 perr ¯1 ⋄ mm←zs>_ ⋄ (0=+/mm):⊃zs ⋄ ⊃mm⌿zs}
+g←{⍺←1,≢∆ ⋄ rc←chkrange ⍺ ⋄ rc≠0:rc ⋄ pat←regpat ⍵ ⋄ idx←rngidx ⍺ ⋄ ls←∆[idx] ⋄ hits←pat mlines ls ⋄ 0=≢hits:0 ⋄ z0←1+idx[hits] ⋄ oldb←∆ ⋄ oldc←_ ⋄ q0←0 ⋄ L: q0≥≢z0:→D ⋄ _∘←z0[q0] ⋄ zz←⍺⍺ z0[q0] ⋄ q0←q0+1 ⋄ →L ⋄ D: ∆∆∘←oldb ⋄ __∘←oldc ⋄ ∆f∘←1 ⋄ 0}
+v←{⍺←1,≢∆ ⋄ rc←chkrange ⍺ ⋄ rc≠0:rc ⋄ pat←regpat ⍵ ⋄ idx←rngidx ⍺ ⋄ ls←∆[idx] ⋄ hits←pat mlines ls ⋄ z0←1+idx[(⍳≢idx)~hits] ⋄ 0=≢z0:0 ⋄ oldb←∆ ⋄ oldc←_ ⋄ q0←0 ⋄ L: q0≥≢z0:→D ⋄ _∘←z0[q0] ⋄ zz←⍺⍺ z0[q0] ⋄ q0←q0+1 ⋄ →L ⋄ D: ∆∆∘←oldb ⋄ __∘←oldc ⋄ ∆f∘←1 ⋄ 0}
+gprompt←{zz←p ⍵ ⋄ l0←nextline ⍬ ⋄ zz←eval l0 ⋄ 0}
+G←{⍺←1,≢∆ ⋄ ⍺ (gprompt g) ⍵}
+V←{⍺←1,≢∆ ⋄ ⍺ (gprompt v) ⍵}
+e←{(∆f≠0):2 perr 24 ⋄ fileexists ⍵:→GO ⋄ 1 perr 22 ⋄ GO: ls←⎕fl ⍵ ⋄ ∆∆∘←∆ ⋄ ∆∘←ls ⋄ ∆e∘←'UTF-8' ⋄ ∆nl∘←13 10 ⋄ ∆name∘←⍵ ⋄ __∘←_ ⋄ _∘←≢∆ ⋄ 0}
+E←{of←∆f ⋄ ∆f∘←0 ⋄ st←e ⍵ ⋄ st=0:0 ⋄ ∆f∘←of ⋄ st}
+efn←{(∆f≠0):2 perr 24 ⋄ (≡⍵)=2:→SH ⋄ (≢⍵)=0:→GD ⋄ 3 perr 11 ⋄ SH: (≢⍴⍵)>2:3 perr 4 ⋄ GD: zz←RESET ⍬ ⋄ ∆∘←⍵ ⋄ __∘←_ ⋄ _∘←≢⍵ ⋄ 0}
+r←{rc←chkline ⍺ ⋄ rc≠0:rc ⋄ isf←((≢⍴⍵)=1)∧((≡⍵)=1) ⋄ (isf):→F ⋄ d0←⍵ ⋄ →RD ⋄ F: fileexists ⍵:→RF ⋄ 1 perr 22 ⋄ RF: d0←⎕fl ⍵ ⋄ RD: ∆∆∘←∆ ⋄ ∆∘←(⍺↑∆),d0,⍺↓∆ ⋄ ∆f∘←1 ⋄ __∘←_ ⋄ _∘←⍺+≢d0 ⋄ (isf=0):→D ⋄ zz←fname ⍵ ⋄ D: 0}
+w←{⍺←1,≢∆ ⋄ rc←chkrange ⍺ ⋄ rc≠0:rc ⋄ zz←⍵ wlines ∆[rngidx ⍺] ⋄ ∆f∘←0 ⋄ zz←fname ⍵ ⋄ 0}
+W←{⍺←1,≢∆ ⋄ rc←chkrange ⍺ ⋄ rc≠0:rc ⋄ zz←⍵ alines ∆[rngidx ⍺] ⋄ ∆f∘←0 ⋄ zz←fname ⍵ ⋄ 0}
+q←{(∆f≠0):12⊣⎕←'DIRTY' ⋄ ∆quit∘←1 ⋄ 0}
+wq←{⍺←1,≢∆ ⋄ st←⍺ w ⍵ ⋄ st≠0:st ⋄ q ⍬}
+zz0←RESET ⍬

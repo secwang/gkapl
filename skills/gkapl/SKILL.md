@@ -105,6 +105,9 @@ Important details for agents:
   recursion, mutual/forward calls and changing a name between array and
   function behave correctly; dfn bodies compile lazily against current
   globals and nested closures preserve lexical captures.
+- **Global assignment in dfns:** `x∘←expr` assigns the APL global `x`
+  (ordinary `x←expr` is local to the dfn).  Scalar global targets are
+  supported; this is the Dyalog `∘←` form used by the ALE port.
 - **Index origin is always 0, following gk; `⎕IO` is not supported.**
   Do not write `⎕IO←0`: there is no 1-based mode and any `⎕IO` assignment
   is a syntax error (a bare `⎕IO` read only returns `0`).  Indexing, iota,
@@ -157,7 +160,8 @@ Important details for agents:
   look like `h←'c' ⎕ipc ('127.0.0.1' 5612)` then
   `r←'a' ⎕ipc h 'select * from s'`; gk IPC serializes K values, so table
   dictionaries cross directly.  See `examples/gkapl/ipcdb_server.gkapl`,
-  `examples/gkapl/ipcdb_client.gkapl` and `docs/SPEC.md` §9.1.
+  `examples/gkapl/ipcdb_client.gkapl`, `examples/gkapl/ale.gkapl` (ALE line
+  editor port; assertions in `ale_cases.gkapl`; see below) and `docs/SPEC.md` §9.1.
 - **JSON null:** in APL, JSON null behaves exactly like an empty array
   `⍬`: `(⎕json 'null')≡⍬`, shape 0/tally 0, displays as empty (blank slot
   inside vectors), and all JSON null forms (gk type-6 null in dicts/scalars

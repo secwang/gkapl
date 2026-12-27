@@ -327,3 +327,7 @@ cs5:cs5,,("dict_null_and_empty";"N←⎕json 'null'\nd←⎕dict ⍬\nd['x']←N
 cs5:cs5,,("dict_nested_build";"m←⎕dict ⍬\nm['t']←1\nd←⎕dict ⍬\nd['meta']←m\nd['a']←1 2\n0 ⎕json d";"{\"meta\":{\"t\":1},\"a\":[1,2]}")
 cs5:cs5,,("dict_build_in_dfn";"f←{d←⎕dict ⍬ ⋄ d['x']←⍵ ⋄ 0 ⎕json d}\nf 3";"{\"x\":3}")
 cs5:cs5,,("dict_missing_key_error_empty";"d←⎕dict ⍬\nd['z']";"INDEX ERROR")
+/ ---- global assignment and mixed-width set ops ----
+cs5:cs5,,("global_assign_scalar";"x←1\nf←{x∘←2}\nz←f 0\nz\nx";"2\n2")
+cs5:cs5,,("global_assign_update";"x←1\nf←{x∘←x+2}\nz←f 0\nz\nx";"3\n3")
+cs5:cs5,,("without_mixed_width";"D←0⍴⊂''\nD←D,⊂,'a'\nD←D,⊂,'bb'\n⍕(⍳≢D)~0";"1")

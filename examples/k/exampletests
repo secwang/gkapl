@@ -81,6 +81,19 @@ fi
 printf '%s\n' "$OUT" | grep -q 'PASS json parse/build'
 if printf '%s\n' "$OUT" | grep -Eq 'ERROR|assertion failure'; then exit 1; fi
 
+echo "== ALE line editor example tests =="
+cat examples/gkapl/ale.gkapl examples/gkapl/ale_cases.gkapl > "$TMP"
+if OUT=$(bin/gkapl "$TMP" 2>&1); then
+  printf '%s\n' "$OUT"
+else
+  ST=$?
+  printf '%s\n' "$OUT"
+  echo "ALE example tests failed (status $ST)" >&2
+  exit 1
+fi
+printf '%s\n' "$OUT" | grep -q 'PASS ale line editor'
+if printf '%s\n' "$OUT" | grep -Eq 'ERROR|assertion failure'; then exit 1; fi
+
 echo "== demo output checks =="
 if OUT=$(bin/gkapl "$ROOT/examples/gkapl/gkapldb.gkapl" 2>&1); then
   :

@@ -349,9 +349,9 @@ hasit:{[it;y] yy:$[isat y; ,y; y]; n:#yy; r:0; i:0; while[i<n; if[it~yy@i; r:1; 
 nubmask:{[x] if[isat x; :1]; if[simplety[abs 4:x]; if[(#x)=0; :0#0]; g:=x; m:((#x)#0); m:@[m;(g@'0);:;1]; :m]; n:#x; l:kv 0#0; i:0; while[i<n; hit:0; j:0; while[j<i; if[(x@j)~x@i; hit:1; j:i]; j+:1]; l:l,,$[hit;0;1]; i+:1]; prv l}
 uniq:{[x] if[((4:x)>0); :x]; :?x}
 union2:{[x;y] uniq[x,y]}
-inter2:{[x;y] if[kindsame[x;y]; yv:$[((4:y)>0); ,y; y]; if[((4:x)>0); if[(x lin yv); :x]; :(,x)@!0]; xs:x; r:xs@&(xs lin yv); :r]; n:#x; l:kv 0#0; i:0; while[i<n; if[hasit[x@i;y]; l:l,,x@i]; i+:1]; $[(isat x)|((4:x)<0); prv l; l]}
+inter2:{[x;y] if[(numty[abs 4:x])&(numty[abs 4:y]); p:numpair[x;y]; x:p@0; y:p@1]; if[kindsame[x;y]; yv:$[((4:y)>0); ,y; y]; if[((4:x)>0); if[(x lin yv); :x]; :(,x)@!0]; xs:x; r:xs@&(xs lin yv); :r]; n:#x; l:kv 0#0; i:0; while[i<n; if[hasit[x@i;y]; l:l,,x@i]; i+:1]; $[(isat x)|((4:x)<0); prv l; l]}
 without1:{[x] n:#x; $[((n=0)&((#^x)>0)); x; eq2[x;0]]}
-without2:{[x;y] if[kindsame[x;y]; yv:$[((4:y)>0); ,y; y]; if[((4:x)>0); if[(x lin yv); :(,x)@!0]; :x]; if[((4:y)>0); :x dv y]; :x dvl y]; n:#x; l:kv 0#0; i:0; while[i<n; if[~hasit[x@i;y]; l:l,,x@i]; i+:1]; $[(isat x)|((4:x)<0); prv l; l]}
+without2:{[x;y] if[(numty[abs 4:x])&(numty[abs 4:y]); p:numpair[x;y]; x:p@0; y:p@1]; if[kindsame[x;y]; yv:$[((4:y)>0); ,y; y]; if[((4:x)>0); if[(x lin yv); :(,x)@!0]; :x]; if[((4:y)>0); :x dv y]; :x dvl y]; n:#x; l:kv 0#0; i:0; while[i<n; if[~hasit[x@i;y]; l:l,,x@i]; i+:1]; $[(isat x)|((4:x)<0); prv l; l]}
 
 / where / interval
 where1:{[x] sIO+&x}

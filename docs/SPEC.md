@@ -194,6 +194,9 @@ for shape mismatch.
   - dyadic: `x f {⍺⍺ ⍵⍵ ⍵} g y`.
   Inside a dop, `∇` denotes the derived function; `∇∇` is not implemented.
 - Dfns have no control-flow keywords, tradfns, namespaces or `⎕FX`.
+  Inside a dfn, `name∘←expr` performs a **global assignment** (Dyalog
+  `∘←`), while ordinary `name←expr` stays local; global assignment is
+  supported for plain scalar targets.
 
 ## 6. Tacit programming (trains)
 
