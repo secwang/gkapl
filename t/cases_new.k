@@ -371,3 +371,15 @@ cs5:cs5,,("setix_lower_chain_expr";"r←1 2 3\nz←r[0]←9\nz\nr";"9 2 3\n9 2 3
 cs5:cs5,,("setix_fallback_num_rhs";"r←3⍴0\nr[1]←1 2";"LENGTH ERROR")
 cs5:cs5,,("setix_fallback_char_rhs";"r←3⍴' '\nr[1]←'xy'";"LENGTH ERROR")
 cs5:cs5,,("setix_lower_oob";"r←3⍴0\nr[3]←9";"INDEX ERROR")
+/ ---- outer product native fast paths and iota types ----
+cs5:cs5,,("outer_scalar";"2∘.-3\n⍴2∘.-3";"¯1\n")
+cs5:cs5,,("outer_minus_vector";"1 2 3∘.-4 5";"¯3 ¯4\n¯2 ¯3\n¯1 ¯2")
+cs5:cs5,,("outer_matrix_shape";"⍴(⍳3)∘.+2 2⍴⍳4";"3 2 2")
+cs5:cs5,,("outer_empty_right_shape";"⍴(⍳4)∘.+⍬";"4 0")
+cs5:cs5,,("outer_mixed_float";"1 2∘.+3.5 4.5";"4.5 5.5\n5.5 6.5")
+cs5:cs5,,("outer_overflow_domain";"9223372036854775800∘.+10";"DOMAIN ERROR")
+cs5:cs5,,("iota_float_matches_int";"(⍳3)≡⍳3.0\n⍴⍳3.0";"1\n3")
+/ ---- dict key encoding and typed CSV header names ----
+cs5:cs5,,("dict_underscore_key";"d←('open_ms' 'b')⎕dict (1 2)(3 4)\n⍴d['open_ms']\nd['open_ms']\n⍴d['b']\nd['b']";"2\n1 2\n2\n3 4")
+cs5:cs5,,("csv_header_underscore";"d←('IF' (,','))⎕csv 'open_ms,b\n1,2.5\n3,4.5'\nd['open_ms']\nd['b']";"1 3\n2.5 4.5")
+cs5:cs5,,("csv_header_keys";"d←('IF' (,','))⎕csv 'open_ms,b\n1,2.5'\n⎕keys d";"open_ms b")

@@ -111,7 +111,7 @@ qdmk:{[ky;vl]
   i:0; while[i<n; out[k@i]:vl@i; i+:1];
   out}
 Qdict::({[u] .()};{[ky;vl] qdmk[ky;vl]})
-qkeysA:{[d] if[~((4:d)=5); '"DOMAIN ERROR"]; ks:!d; n:#ks; out:(); i:0; while[i<n; out:out,,($ (ks@i)); i+:1]; out}
+qkeysA:{[d] if[~((4:d)=5); '"DOMAIN ERROR"]; ks:!d; n:#ks; out:(); i:0; while[i<n; out:out,,keydec[cvec ($ (ks@i))]; i+:1]; out}
 Qkeys::({[d] qkeysA[d]};monoerr)
 Qvalues::({[d] if[~((4:d)=5); '"DOMAIN ERROR"]; d . ()};monoerr)
 / JSON null is represented in APL as a "sharp" empty array: an empty symbol
@@ -163,7 +163,56 @@ csvgo:{[a] (a@0;a@1) 0: a@2}
 csvrd:{[sch;dlm;p] @[csvgo;(sch;dlm;p);:]}
 isSch:{[c] b:(ic cvec c)@0; (b=73)|(b=74)|(b=69)|(b=70)|(b=67)|(b=83)|(b=32)}
 csvtmpd:{[] d:getenv "TMPDIR"; if[nul~d; d:"/tmp/"]; d:cvec d; if[((#d)=0); d:"/tmp/"]; if[~((ic d)@((#d)-1)=47); d:d,"/"]; d}
+csvsplit1:{[s]
+  bs:ic cvec s; n:#bs; inq:0; i:0; cut:-1; sep:1; go:1;
+  while[(i<n)&go;
+    b:bs@i; was:inq;
+    if[was=1;
+      if[b=34;
+        dq:0; if[((i+1)<n)&((bs@(i+1))=34); dq:1];
+        if[dq=1; i:i+1];
+        if[dq=0; inq:0]]];
+    if[was=0;
+      if[b=34; inq:1];
+      if[inq=0;
+        if[(b=10)|(b=13);
+          cut:i; go:0;
+          if[(b=13)&(((i+1)<n)&((bs@(i+1))=10)); sep:2]]]];
+    i:i+1];
+  if[cut<0; :(cvec s; ""; 0)];
+  hl:ci bs@(!cut);
+  ds:cut+sep;
+  dt:$[(ds<n); ci bs@(ds+!((n-ds))); ""];
+  (hl;dt)}
+csvhdr:{[sch;dlm;x]
+  if[~((#cvec dlm)=1); '"DOMAIN ERROR"];
+  hline:""; dtxt:""; dlines:(); islines:0;
+  if[((4:x)=0); islines:1; hline:cvec x@0; dlines:1_x];
+  if[islines=0;
+    ex:@[{[p] #6:cvec p};x;:];
+    txt:$[(ex@0)=0; 6:cvec x; cvec x];
+    sp:csvsplit1[txt];
+    hline:sp@0; dtxt:sp@1];
+  hrows:csvp[hline;cvec dlm];
+  hnames:$[((#hrows)>0); hrows@0; ()];
+  csvseq::csvseq+1;
+  p:(csvtmpd[]),"gkapl_csv_",($.z.P),"_",($csvseq),".csv";
+  wr:nul;
+  if[islines=1; wr:@[{[a] p:a@0; d:a@1; p 0: d}; (p;dlines); :]];
+  if[islines=0; wr:@[{[a] p:a@0; t:a@1; p 6: cvec t}; (p;dtxt); :]];
+  if[(wr@0)=1; @[{[q] del cvec q};p;:]; ' (wr@1)];
+  r:csvrd[sch;(dlm@0);p];
+  @[{[q] del cvec q};p;:];
+  if[(r@0)=1; ' (r@1)];
+  cols:r@1;
+  if[~((#hnames)=(#cols)); '"LENGTH ERROR"];
+  d:.(); j:0;
+  while[j<#hnames;
+    d[dkey[hnames@j]]:cols@j;
+    j+:1];
+  d}
 csvschema:{[sch;dlm;x]
+  if[((4:dlm)=(-3)); :csvhdr[sch;dlm;x]];
   if[((4:x)=3)|((4:x)=(-3));
     ex:@[{[p] #6:cvec p};x;:];
     if[(ex@0)=0;

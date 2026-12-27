@@ -403,7 +403,23 @@ inner2:{[f;g;x;y] rx:rnk x; ry:rnk y; out:nul; fast:((f~rolereg[`plus])&(g~roler
 opinner:{[f;g] mf:{[x] inner2[f;g;x;x]}; df:{[x;y] inner2[f;g;x;y]}; (mf;df)}
 
 / ---- outer product: operand f -> dyadic pair ----
-outer2:{[f;x;y] xa:fl x; ya:fl y; n:#xa; m:#ya; l:kv((n*m)#0); i:0; while[i<n; j:0; while[j<m; l[(i*m)+j]:ap2[f;xa@i;ya@j]; j+:1]; i+:1]; sh:(^x),(^y); rs[sh;l]}
+/ Common scalar primitives use gk each-left (x f\ y), which is a native vectorized
+/ outer product when the left argument is a numeric atom or vector.  Keep the
+/ generic pair loop for other operations and higher-rank/mixed inputs.
+outerrange:{[x;y;lim] if[~((isint[abs 4:x])&(isint[abs 4:y])); :1]; (isafe[fl x;lim])&isafe[fl y;lim]}
+outertry:{[f;x;y]
+  k:0;
+  if[f~fplus; k:1]; if[f~fminus; k:2]; if[f~ftimes; k:3];
+  if[f~fdivide; k:4]; if[f~ffloor; k:5]; if[f~fceiling; k:6];
+  if[f~fless; k:7]; if[f~fgreater; k:8]; if[f~fequal; k:9];
+  if[k=0; :nul];
+  if[~(((rnk x)<2)&(numty[abs 4:x])&(numty[abs 4:y])); :nul];
+  if[(k=1)|(k=2); if[~outerrange[x;y;4000000000000000000j]; :nul]];
+  if[k=3; if[~outerrange[x;y;3037000499j]; :nul]];
+  if[k=1; :x+\y]; if[k=2; :x-\y]; if[k=3; :x*\y];
+  if[k=4; :x%\y]; if[k=5; :x&\y]; if[k=6; :x|\y];
+  if[k=7; :x<\y]; if[k=8; :x>\y]; :x=\y}
+outer2:{[f;x;y] r:outertry[f;x;y]; if[~nul~r; :r]; xa:fl x; ya:fl y; n:#xa; m:#ya; l:kv((n*m)#0); i:0; while[i<n; j:0; while[j<m; l[(i*m)+j]:ap2[f;xa@i;ya@j]; j+:1]; i+:1]; sh:(^x),(^y); if[(#sh)=0; :l@0]; rs[sh;l]}
 opouter:{[f] mf:{[x] nyi x}; df:{[x;y] outer2[f;x;y]}; (mf;df)}
 
 / ---- replicate / expand (slash with array left operand) ----
@@ -479,7 +495,45 @@ bslash1d:{[l;r] $[isfn l; ap1[opscan1[l];r]; expandfirst[l;r]]}
 
 / ---- bracket application / indexing ----
 bap:{[f;args] a:$[((4:args)>0); ,args; args]; n:#a; $[(n=1); ap1[f;a@0]; $[(n=2); ap2[f;a@0;a@1]; '"VALENCE ERROR"]]}
-dkey:{[i] t:4:i; $[((t=4)|(t=(-4))); i; `$ $[t=3; ,i; i]]}
+/ dict keys: gk dict keys are C identifiers (letters/digits, no leading digit,
+/ no underscore).  Encode other bytes as X<hex> so APL string keys round-trip
+/ through `d['open_ms']`, `⎕keys`, and gk native CSV headers.
+khex:"0123456789abcdef"
+khexv:{[b] $[((b>47)&(b<58)); b-48; $[((b>96)&(b<103)); b-87; -1]]}
+keyenc:{[s]
+  bs:ic cvec s; n:#bs; o:""; i:0;
+  while[i<n;
+    b:bs@i;
+    ok:((b>64)&(b<91))|((b>96)&(b<123));
+    if[i>0; ok:ok|((b>47)&(b<58))];
+    if[b=88; ok:0];
+    if[ok; o:o,ci b];
+    if[~ok; o:o,"X",(khex@(b div 16)),(khex@(b-16*(b div 16)))];
+    i+:1];
+  o}
+keydec:{[s]
+  bs:ic cvec s; n:#bs; o:""; i:0;
+  while[i<n;
+    b:bs@i; done:0;
+    if[(b=88)&((i+2)<n);
+      h:khexv[bs@(i+1)]; l:khexv[bs@(i+2)];
+      if[(h>(-1))&(l>(-1)); o:o,ci[(16*h)+l]; i:i+2; done:1]];
+    if[done=0; o:o,ci b];
+    i:i+1];
+  o}
+dkey:{[i]
+  t:4:i;
+  if[(t=4)|(t=(-4)); :i];
+  if[(t=3)|(t=(-3)); :`$keyenc[cvec i]];
+  if[t=0;
+    n:#i; ks:(); j:0;
+    while[j<n;
+      e:i@j; te:4:e;
+      if[(te=3)|(te=(-3)); ks:ks,,keyenc[cvec e]];
+      if[(te=4)|(te=(-4)); ks:ks,,($ e)];
+      j+:1];
+    :`$ ks];
+  `$ $[t=3; ,i; i]}
 ixd1:{[x;i]
   if[nul~i; :x . ()];
   k:dkey i;

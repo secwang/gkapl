@@ -128,8 +128,10 @@ Important details for agents:
   dfns has a vectorized fast path.
 - **Numeric types and power:** `⎕ic`/`⎕UCS` return i64 arrays and membership/
   set operations (`∊`, `∩`, `∼`, `⍳`) accept mixed integer/float widths.
-  `x⋆y` preserves i64 when both inputs are integers, `y≥0`, and the result is
-  exact/in range; otherwise it returns f64.  `⍸` and interval index `⍺⍸⍵`
+  Monadic `⍳n` always returns an i64 vector for integer and integer-valued
+  real `n` (`⍳3` and `⍳3.0` have matching types).  `x⋆y` preserves i64 when
+  both inputs are integers, `y≥0`, and the result is exact/in range;
+  otherwise it returns f64.  `⍸` and interval index `⍺⍸⍵`
   accept integer-valued reals and mixed int/real operands.
 - **String to number:** monadic `⍎` executes APL strings, so `⍎ '50'` is 50
   (and `⍎¨` works elementwise).  In gk use `⎕gk '0j$"50"'` / `0.0$"3.5"`;
@@ -224,7 +226,11 @@ Important details for agents:
   all values, `⎕keys d` returns key strings, and `d[;i]` indexes every
   value (elided dimension).  A dict is a gk atom (`≢d` is 1; count keys
   with `≢⎕keys d`); gk has no native delete/merge (rebuild with
-  `(⎕keys d) ⎕dict (⎕values d)` or overwrite keys).  `0 ⎕json d` builds
+  `(⎕keys d) ⎕dict (⎕values d)` or overwrite keys).  String keys with
+  non-identifier characters such as `_` are encoded internally as `X<hex>`
+  and decoded transparently by dict indexing/`⎕keys`; the typed `⎕csv`
+  header form accepts such header names, while the char-atom (no-header)
+  schema form returns a `(#schema)×(#rows)` column-as-row matrix.  `0 ⎕json d` builds
   JSON, including sharp nulls (`N←⎕json 'null'`) vs empty arrays (`⍬` →
   `[]`).  See `examples/gkapl/json.gkapl`.
 - **Native assert (`std/assert.k`, loaded by default):** J-style `⎕assert`

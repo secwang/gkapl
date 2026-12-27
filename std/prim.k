@@ -254,7 +254,7 @@ shp0:{[x] ^x}
 rho2:{[a;x] rs[a;x]}
 
 / iota / index of
-iota1:{[x] $[isat x; $[(x<0); nyi x; $[(x=_ x); sIO+!_ x; '"DOMAIN ERROR"]]; $[((4:x)<0); $[((#x)=1); iota1[x@0]; nyi x]; nyi x]]}
+iota1:{[x] $[isat x; $[(x<0); nyi x; $[(x=_ x); sIO+0j+!_ x; '"DOMAIN ERROR"]]; $[((4:x)<0); $[((#x)=1); iota1[x@0]; nyi x]; nyi x]]}
 unboxshape:{[a]
   sh:^a; n:#sh;
   while[(n>1)&((sh@0)=1); sh:1_sh; n-:1];

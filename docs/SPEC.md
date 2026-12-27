@@ -295,7 +295,9 @@ Notes:
 
 - Numeric/simple arrays use gk recursion for most arithmetic; scalar
   extension and shape checks follow APL conformability (`RANK ERROR` for
-  rank mismatch, `LENGTH ERROR` for equal-rank shape mismatch).  Integer
+  rank mismatch, `LENGTH ERROR` for equal-rank shape mismatch).  Monadic
+  `⍳n` always returns an i64 integer vector, for both integer and
+  integer-valued real `n` (`⍳3` and `⍳3.0` have the same type).  Integer
   literals cover the full signed 64-bit range
   `¯9223372036854775808`..`9223372036854775807`; literals outside that
   range raise `DOMAIN ERROR` (float literals use `.` or `e`).  Integer
@@ -464,8 +466,11 @@ arrays, `⎕getenv` returns `''` when unset, and `⎕exit n` exits with status
   assignment map to gk `@` amend, `d[]` / `⎕values d` return all values,
   `⎕keys d` returns key strings, and `d[;i]` indexes every value.  A dict
   is a gk atom (`≢d` is 1; count with `≢⎕keys d`); there is no native
-  delete/merge (rebuild with `(⎕keys d) ⎕dict (⎕values d)`).  `0 ⎕json d`
-  formats a dict as JSON, and the typed `⎕csv` header form returns dicts.
+  delete/merge (rebuild with `(⎕keys d) ⎕dict (⎕values d)`).  String keys
+  with characters outside gk's identifier set (for example `_`) are
+  encoded internally as `X<hex>` and decoded by `⎕keys` and dict indexing.
+  `0 ⎕json d` formats a dict as JSON, and the typed `⎕csv` header form
+  returns dicts.
 - JSON / CSV: `⎕json text` parses JSON (gk `kj`) and normalizes every JSON
   null form to the APL null (an empty array equal to `⍬`, with shape 0 and
   tally 0); `⎕json 'null'` is the sharp null value for building JSON.
@@ -478,12 +483,19 @@ arrays, `⎕getenv` returns `''` when unset, and `⎕exit n` exits with status
   accepted); `delimiter ⎕csv rows` formats rows as CSV.
   `(schema;delimiter) ⎕csv data` uses gk's native typed CSV reader:
   `schema` is a type string (`I` `J` `E` `F` `C` `S`; blank skips a field),
-  `delimiter` a char atom (no header: returns typed columns) or enlisted
-  char vector (first row names columns: returns a dict); `data` may be an
+  `delimiter` a char atom or a length-1 char vector; `data` may be an
   existing readable file path, CSV text or a list of lines (a string that
   does not name a readable file is treated as CSV text; temporary files for
   text input use `$TMPDIR` with `/tmp` fallback and are removed after
-  parsing).  A one-letter schema works naturally as `('I' ',')` (or
+  parsing).  With a char-atom delimiter (no header) the result is an
+  `(#schema) × (#rows)` matrix with one typed column per row, so column `j`
+  is `d[j;]` (the transpose of the generic `⎕csv` row list).  With a
+  length-1 char-vector delimiter the first row supplies dict keys and the
+  result is a dict mapping each header name to its column vector; header
+  names may contain `_` and other non-identifier characters (dict string
+  keys are encoded internally as `X<hex>` and decoded transparently by
+  `d['open_ms']`, `⎕keys`, assignment and amend; raw K/JSON views see the
+  encoded keys).  A one-letter schema works naturally as `('I' ',')` (or
   `(,'I') ','`); a dyadic delimiter must be exactly one character, otherwise
   `DOMAIN ERROR`.  Variant options work on `⎕csv`, e.g.
   `(⎕csv⍠('Separator' ';')) 'a;b;c'` parses semicolon-separated fields.
