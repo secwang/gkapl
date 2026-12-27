@@ -91,8 +91,9 @@ Important details for agents:
   `RANK ERROR`, `LENGTH ERROR`, `AXIS ERROR`, `INDEX ERROR`, `VALUE ERROR`,
   `SYNTAX ERROR`, `VALENCE ERROR`, `NYI`, `COMPLEX`, `LIMIT ERROR`,
   `WS FULL`).  Script and piped runs stop at the first error and exit nonzero;
-  stdout stays clean, and script errors are prefixed with `file:line:` (the
-  top-level statement line only; there is no dfn call-stack trace).  Still
+  stdout stays clean.  Script errors print `file:line:`, `in: <top-level
+  statement>`, and for errors inside a dfn `in dfn {source}` with a `^` under
+  the failing clause (single-frame inner location, no full call stack).  Still
   check stderr text for error names when testing.
 - **Assignments are quiet** (no display); expressions display their result.
   Keep outputs small when scripting (`⍴expr` to get a shape, `+/expr` to

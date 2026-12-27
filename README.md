@@ -413,7 +413,8 @@ The repo ships one agent-first skill in standard skill-directory layout:
 It tells an agent how to invoke gkapl non-interactively, how to keep output
 small, how to interpret APL error names (errors go to stderr; script and
 piped runs stop on the first error and exit nonzero; script errors include
-`file:line:` for the top-level statement),
+`file:line:`, the failing top-level statement, and the inner dfn clause
+source with a `^` caret),
 
 the REPL `\` APL↔K mode switch,
 language quick card, pitfalls/limitations, and the workflow for adding test

@@ -74,6 +74,21 @@ if ! grep -q 'DOMAIN ERROR' "$TMP/errstream.err"; then
   echo "FAIL runtime error missing from stderr" >&2
   exit 1
 fi
+# dfn errors include the failing top-level statement and inner dfn clause caret
+cat > "$TMP/errdetail.gkapl" <<'EOF'
+f←{x←⍵+1 ⋄ x+'a'}
+g←{f ⍵}
+g 1
+EOF
+if "$ROOT/bin/gkapl" "$TMP/errdetail.gkapl" > "$TMP/errdetail.out" 2> "$TMP/errdetail.err"; then
+  echo "FAIL dfn error detail exit status" >&2
+  exit 1
+fi
+if ! grep -Fq "in: g 1" "$TMP/errdetail.err" || ! grep -Fq "in dfn {x←⍵+1 ⋄ x+'a'}" "$TMP/errdetail.err" || ! grep -Eq '^[ ]*\^$' "$TMP/errdetail.err"; then
+  echo "FAIL dfn error detail: $(cat "$TMP/errdetail.err")" >&2
+  exit 1
+fi
+
 printf '⎕exit 3\n' > "$TMP/exit3.gkapl"
 if "$ROOT/bin/gkapl" "$TMP/exit3.gkapl" > "$TMP/exit3.out" 2> "$TMP/exit3.err"; then
   ST=0

@@ -657,8 +657,12 @@ Assignments and successful expressions produce no error output.  Execution
 stops at the first error in a chunk; script and piped runs stop reading
 further input after an error and exit with status 1 (interactive REPL
 errors are reported and the prompt continues).  Errors are written to stderr
-so stdout stays clean; script errors are prefixed with `file:line: ` for the
-top-level statement (there is no dfn call-stack trace).
+so stdout stays clean.  Script errors start with `file:line: ERROR`; when the
+file location is known they also print the failing top-level statement
+(`  in: ...`) and, for an error raised inside a dfn, the innermost dfn source
+with `^` under the failing clause (`  in dfn {a←... ⋄ ...}`), matching gk's
+lambda error caret.  There is no multi-frame call-stack trace (gk itself
+reports the innermost lambda only).
 
 ## 11. Output and display
 
