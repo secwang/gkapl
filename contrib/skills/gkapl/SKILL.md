@@ -388,6 +388,47 @@ index them instead of writing condition chains, guards or loops:
   One mask expression replaces a loop over items with nested `:If`/guards.
   `examples/gkapl/yaml.gkapl` (parallel per-character `c`/`k`/`d` masks
   compressed into tokens) is the reference example for both preferences.
+- **State machines as one numeric transition matrix:** rows are states,
+  columns are outcomes, and each cell is either the next state (positive
+  row number) or a terminal code (`0` error, `¯1` success, `¯2` auth,
+  `¯3` noauth).  Put every branch in the table — normal transitions,
+  failures, auth, retries, rollbacks — and leave an explicit sentinel such
+  as `¯9` for uncovered `(state,outcome)` pairs.  The matrix is the single
+  source of truth: changing the flow edits one cell, and adding a state
+  adds a dispatch clause plus any explicit jump targets.  Name the row and
+  column meanings in comments above the literal; IDs are 1-based while APL
+  indexing is 0-based, so the lookup is `OTAB[(st-1);(out-1)]`.  Flat
+  matrices are good candidates for generation/validation with APL array
+  operations rather than hand-maintained literals.
+
+  State dispatch is where dfns shine: match the numeric state with guards
+  and keep each handler to one step returning only an outcome number.
+  Intermediate values go in prefixed globals (`RG*`, `BL*`, `PS*`,
+  `FERR`, `FVAL`, `FAUTH`) or explicit arguments instead of a `ctx` dict.
+  `drive` does nothing but call `act`, look up the outcome column, and
+  recurse on a positive cell; non-positive cells end the loop and `¯9`
+  fails with an unhandled-transition error so a bad branch cannot slip
+  through.  Dispatch on numeric state with `(s=1):...` chains; do not
+  store function values in a `⎕dict` and call them through a local
+  variable (gk function classification is unstable).
+
+```apl
+⍝ rows: state ids 1..n; cols: 1 ok 2 auth 3 err 4 same 5 diff 6 empty 7 addfail 8 noauth
+⍝ cells: >0 next state; 0 error; ¯1 success; ¯2 auth; ¯3 noauth; ¯9 unhandled
+OTAB←18 8⍴2 ¯9 0 ¯9 ¯9 ¯9 ¯9 ¯9 3 ¯9 0 ¯9 ¯9 ¯9 ¯9 ¯3 ...
+act←{s←⍵ ⋄ (s≤5):(ract s) ⋄ (s≤11):(bact s) ⋄ (s≤18):(pact s) ⋄ fail ('bad state: ',⍕s)}
+ract←{s←⍵ ⋄ (s=1):(rg_lock ⍬) ⋄ (s=2):(rg_read ⍬) ⋄ ...}
+drive←{s←⍵ ⋄ go←{st←⍵ ⋄ (st≤0):st
+  out←act st ⋄ ((out<1)∨(out>8)):fail ('bad outcome: ',⍕out)
+  nx←OTAB[(st-1);(out-1)] ⋄ (nx=¯9):fail ('unhandled transition: ',⍕st,' ',⍕out)
+  ∇ nx} ⋄ go s}
+```
+
+  Reference: `19-omlist/gkapl/omlist.gkapl` (161 lines) uses one 18×8
+  matrix for refresh (rows 1–5), browser login (6–11), and push (12–18);
+  e.g. `ps_get` sends same/diff/empty to 18/15/16, `ps_add` addfail to 17
+  (restore), and refresh noauth to `¯3`.  Its 58 tests pass with no
+  unreachable-clause warnings.
 
 Let array operations drive the flow: compute results over the whole array
 (data first), and use indexing/masks to select, rather than stepping through
