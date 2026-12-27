@@ -118,13 +118,14 @@ Important details for agents:
   `⎕UCS 20013` → `'中'`; `≢⎕UCS s` counts codepoints).  `⎕wcwidth s` returns
   per-codepoint terminal column widths (CJK/emoji 2, combining/control 0,
   others 1) and `⎕width s` returns their sum.
-- **Vectorize hot loops:** element-by-element indexed assignment
-  (`r[i]←...`) and `r←r,item` inside a dfn loop are O(n²) (thousands of
-  boxed slot updates can take seconds; 100k numeric slots tens of seconds).
-  Preallocate and scatter in one indexed assignment (`r[idx]←vals`), or build
-  with `f¨v` / array primitives; `¨` over primitive or simple scalar dfns
-  has a vectorized fast path.  Vectorized code is often ~20–100× faster on
-  large files/lines.
+- **Vectorize hot loops:** whole-statement scalar indexed assignment `r[i]←v`
+  (single scalar index; numeric/char/nested targets with safe RHS shapes) is
+  lowered to native gk bracket assignment and stays linear (~6–40× faster
+  than setix on 100k/4800-element loops).  `r←r,item` appends, vector-index
+  multi-index/expression forms, and unsupported RHS shapes still fall back to
+  O(n²) setix/append copies.  Prefer one-shot scatter (`r[idx]←vals`) or
+  build with `f¨v` / array primitives; `¨` over primitive or simple scalar
+  dfns has a vectorized fast path.
 - **Numeric types and power:** `⎕ic`/`⎕UCS` return i64 arrays and membership/
   set operations (`∊`, `∩`, `∼`, `⍳`) accept mixed integer/float widths.
   `x⋆y` preserves i64 when both inputs are integers, `y≥0`, and the result is

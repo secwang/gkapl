@@ -362,3 +362,12 @@ cs5:cs5,,("fexists_paths";"⎕fexists 'examples'\n⎕fexists 'README.md'\n⎕fex
 / ---- dfn trailing statement after false guard ----
 cs5:cs5,,("dfn_guard_trailing_assignment";"f←{⍵=0:1 ⋄ x←5}\nf 1";"5")
 cs5:cs5,,("dfn_guard_no_fallback";"f←{⍵=0:1}\nf 1";"DOMAIN ERROR\n  in dfn {⍵=0:1}\n          ^")
+/ ---- native indexed assignment lowering ----
+cs5:cs5,,("setix_lower_loop";"f←{r←(⍵)⍴0 ⋄ i←0 ⋄ L: i≥⍵:r ⋄ r[i]←i×2 ⋄ i←i+1 ⋄ →L}\nf 5";"0 2 4 6 8")
+cs5:cs5,,("setix_lower_final";"f←{r←1 2 3 ⋄ r[0]←9}\nf 0";"9 2 3")
+cs5:cs5,,("setix_lower_boxed_numeric";"r←3⍴0\nr[1]←⊂'ab'\n0 ⎕json r";"[0,\"ab\",0]")
+cs5:cs5,,("setix_lower_nested_char";"r←3⍴' '\nr[1]←⊂'xy'\n0 ⎕json r";"[\" \",\"xy\",\" \"]")
+cs5:cs5,,("setix_lower_chain_expr";"r←1 2 3\nz←r[0]←9\nz\nr";"9 2 3\n9 2 3")
+cs5:cs5,,("setix_fallback_num_rhs";"r←3⍴0\nr[1]←1 2";"LENGTH ERROR")
+cs5:cs5,,("setix_fallback_char_rhs";"r←3⍴' '\nr[1]←'xy'";"LENGTH ERROR")
+cs5:cs5,,("setix_lower_oob";"r←3⍴0\nr[3]←9";"INDEX ERROR")
