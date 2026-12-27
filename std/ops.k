@@ -83,6 +83,17 @@ scanlast:{[f;x] if[isbvx x; :scanfb[f;x;axn x]]; $[isat x; x; $[((#^x)<2); scanv
 scanfirst:{[f;x] $[isat x; x; $[~(nul~scanf[f;x]); scanf[f;x]; $[(axn x)=0; x; scanfb[f;x;axn x]]]]}
 scanfb1:{[x;n] fl:rgfp; l:kv(n#0); i:0; while[i<n; l[i]:redfirst[fl;(i+1)#x]; i+:1]; prv l}
 scanfb:{[f;x;n] rgsetf f; scanfb1[x;n]}
+/ seeded left scan: seed f\ x returns seed followed by the n left-fold updates
+scanl1:{[s;x;n] fl:rgd; l:kv((n+1)#0); l[0]:s; acc:s; i:0; while[i<n; acc:call2[fl;acc;x@i]; l[i+1]:acc; i+:1]; prv l}
+scanlgen:{[f;s;x] rgsetd f; scanl1[s;x;axn x]}
+scanleft:{[f;s;x]
+  if[((f~fplus)|(f~ftimes)|(f~ffloor)|(f~fceiling))&((rnk x)<2); :scanlast[f;cat2[s;x]]];
+  if[isat x; :scanlgen[f;s;,x]];
+  if[(rnk x)=1; :scanlgen[f;s;x]];
+  (scanleft[f;s;])' x}
+scanleftax:{[f;s;x]
+  r:rnk x;
+  $[(r<2); scanleft[f;s;x]; trperm[scanleft[f;s;trperm[x;axperm[r;0]]];invperm[axperm[r;0]]]]}
 
 / named registry handlers (keep std/registry.k entries short)
 rfplus:{[x] $[isivec[x]; redplus x; +/x]}
@@ -96,10 +107,10 @@ sfmax:{[x] |\x}
 rflcm:{[x] lcm/x}
 rfgcd:{[x] gcd/x}
 
-opscanraw:{[f] mf:{[x] scanlast[f;x]}; df:{[x;y] nyi2[x;y]}; am:{[ax;x] axscan[f;ax;x]}; ad:{[ax;x;y] nyi2[x;y]}; (mf;df;am;ad)}
+opscanraw:{[f] mf:{[x] scanlast[f;x]}; df:{[s;x] scanleft[f;s;x]}; am:{[ax;x] axscan[f;ax;x]}; ad:{[ax;x;y] nyi2[x;y]}; (mf;df;am;ad)}
 invscanplus:{[y] $[isat y; y; $[((#^y)=1); $[((#y)=0); y; (y@0),((1_y)-(-1)_y)]; (invscanplus')' y]]}
 opscan:{[f] r:opscanraw[f]; iv:propget[scaninvreg;f]; if[~nul~iv; invadd[r;iv]]; r}
-opscan1:{[f] mf:{[x] scanfirst[f;x]}; df:{[x;y] nyi2[x;y]}; am:{[ax;x] axscan[f;ax;x]}; ad:{[ax;x;y] nyi2[x;y]}; (mf;df;am;ad)}
+opscan1:{[f] mf:{[x] scanfirst[f;x]}; df:{[s;x] scanleftax[f;s;x]}; am:{[ax;x] axscan[f;ax;x]}; ad:{[ax;x;y] nyi2[x;y]}; (mf;df;am;ad)}
 
 / ---- each ----
 edok:{[x;y] if[isat x; :1]; if[isat y; :1]; (^x)~^y}

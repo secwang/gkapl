@@ -302,6 +302,7 @@ x[0]  x[0 2]  x[2]←99        ⍝ indexing, indexed assignment (origin 0; no �
 )save session                ⍝ write session.gkws (binary); )load session restores
 2 3⍴⍳6                       ⍝ shape 2 3, values 0..5 row-major
 +/⍳5   +\⍳5   +⌿m   +/[1]m   ⍝ reduce/scan/axis (always 0-based)
+10 +\ 1 2 3   +\[10;1 2 3]     ⍝ seeded left scan: 10 11 13 16
 -¨1 2 3                      ⍝ each of primitive (fast path = whole-array -)
 {⍵+1}¨1 2 3                  ⍝ dfn each
 {⍺+⍵} 2 3                   ⍝ dfn (monadic call with ⍺ → VALUE ERROR)

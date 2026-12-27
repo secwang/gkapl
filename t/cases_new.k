@@ -385,3 +385,12 @@ cs5:cs5,,("csv_header_underscore";"d←('IF' (,','))⎕csv 'open_ms,b\n1,2.5\n3,
 cs5:cs5,,("csv_header_keys";"d←('IF' (,','))⎕csv 'open_ms,b\n1,2.5'\n⎕keys d";"open_ms b")
 cs5:cs5,,("csv_header_underscore_json";"d←('IF' (,','))⎕csv 'open_ms,b\n1,2.5'\n0 ⎕json d";"{\"open_ms\":[1],\"b\":[2.5]}")
 cs5:cs5,,("json_underscore_key_roundtrip";"d←⎕json '{\"open_ms\":1,\"meta\":{\"x_y\":\"z\"}}'\nd['open_ms']\nd['meta';'x_y']\n0 ⎕json d";"1\nz\n{\"open_ms\":1,\"meta\":{\"x_y\":\"z\"}}")
+/ ---- seeded left scan ----
+cs5:cs5,,("scan_seed_plus";"10 +\\ 1 2 3";"10 11 13 16")
+cs5:cs5,,("scan_seed_bracket";"+\\[10;1 2 3]";"10 11 13 16")
+cs5:cs5,,("scan_seed_left_nonassoc";"10 -\\ 1 2 3";"10 9 7 4")
+cs5:cs5,,("scan_seed_empty";"⍴10 +\\ ⍬";"1")
+cs5:cs5,,("scan_seed_dfn";"A←0.5 ⋄ B←0.25 ⋄ 1 {A×⍺+B×⍵}\\ 2 3 4";"1 0.75 0.75 0.875")
+cs5:cs5,,("scan_seed_matrix";"10 +\\ 2 3⍴⍳6";"10 10 11 13\n10 13 17 22")
+cs5:cs5,,("scan_seed_first_axis";"10 +⍀ 2 3⍴⍳6";"10 10 10\n10 11 12\n13 15 17")
+cs5:cs5,,("scan_right_fold_unchanged";"-\\1 2 3 4";"1 ¯1 2 ¯2")

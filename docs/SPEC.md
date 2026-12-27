@@ -345,8 +345,13 @@ Notes:
 - `⌷` with a boxed left index supports the Dyalog idiom `(⊂i)⌷x`
   (index vector `i` of vector/matrix `x`) while simple nested left args
   keep the pick/coordinate path.
-- Dyadic `\`/`⍀` is expand for a boolean mask (`1` consumes next item,
-  `0` inserts the fill).
+- Monadic `f\`/`f⍀` keep APL's right-fold scan semantics (`-\1 2 3 4`
+  → `1 ¯1 2 ¯2`).  The seeded left scan is dyadic: `s f\ y` or `f\[s;y]`
+  (and `⍀` for the first axis) returns `s` first, then each left-fold update
+  using `s` as the accumulator (`10 +\ 1 2 3` → `10 11 13 16`,
+  `10 -\ 1 2 3` → `10 9 7 4`).  With a boolean/array left argument,
+  dyadic `\`/`⍀` remains expand (`1` consumes next item, `0` inserts the
+  fill).
 
 ## 8. Operators
 
@@ -358,8 +363,8 @@ Operators bind tighter than trains; operators may be chained (`+/¨`,
 | `¨` | monadic | Each: `f¨x` applies `f` to every item of `x`; dyadic `x f¨y` applies `f` pairwise with scalar extension |
 | `/` | monadic | Reduce along last axis (`f/x`, right-associative); empty identity for `+`, `×`, `∧`, `∨`, `,`; otherwise `DOMAIN ERROR`.  With an array left argument, dyadic replicate (`a/x`) |
 | `⌿` | monadic | Reduce along first axis (`f⌿x`); array left argument also replicates |
-| `\` | monadic | Scan along last axis (prefix reductions as right folds per prefix); boolean array left argument → expand along last axis |
-| `⍀` | monadic | Scan along first axis; boolean array left argument → expand along first axis |
+| `\` | monadic / dyadic | Monadic `f\y`: scan along last axis (prefix reductions as right folds per prefix).  Dyadic `s f\y` (or `f\[s;y]`): seeded left scan along last axis, returning `s` followed by the updates `s←s f y[i]` (length `1+≢y`, or `1+≢row` per row for rank > 1).  An unseeded left scan is `(⊃y) f\ 1↓y`.  Boolean/array left argument → expand along last axis |
+| `⍀` | monadic / dyadic | Scan along first axis; dyadic seeded left scan `s f⍀y` / `f⍀[s;y]` extends the first axis with the seed; boolean/array left argument → expand along first axis |
 | `.` | dyadic | Inner product `f.g`: contracts the last axis of the left argument with the first axis of the right argument for vectors, matrices and higher-rank arrays; scalars extend; monadic is self inner product |
 | `∘.` | derived | Outer product: `∘.f` applied dyadically `x (∘.f) y` (atom pairs, result shape `(⍴x),⍴y`) |
 | `⍤` | dyadic | Rank: `f⍤r` (monadic cell rank `r`), dyadic `x f⍤r y` or `x f⍤rl rr y`; negative ranks count from the right; frames must agree (or one frame empty), otherwise `LENGTH ERROR`/`RANK ERROR` |
