@@ -380,7 +380,13 @@ Operators bind tighter than trains; operators may be chained (`+/¨`,
   `std/sys.k` and use gk clocks: `⎕TS` is the local timestamp as a 7-vector
   `(year month day hour minute second millisecond)` from `ltime` (ms is 0);
   `⎕AI` is account/session info `(0; elapsed_ms; elapsed_ms; 0)` from
-  `.z.t` (second resolution) used by `cmpx`.
+  `.z.t` (second resolution) used by `cmpx`.  JSON `null` is exposed in APL
+  as an empty array (`⍬`): it matches `⍬`, has shape 0 and tally 0, and
+  displays as empty/blank.  It carries a sharp empty-array tag internally
+  so `0 ⎕json` still distinguishes JSON `null` from `[]`: `⎕json 'null'`
+  (APL-equal to `⍬`) builds null, while `⍬` builds `[]`.  All JSON null
+  forms (gk type-6 `nul` in dicts/scalars and numeric `0N`/`0n` in packed
+  vectors) normalize to this APL null.
 - `⎕←` — traditional APL display using the APL formatter (same text as
   top-level results: integers without `j`, strings unquoted); returns `nul`
   so the REPL does not print it twice.
@@ -426,8 +432,25 @@ Quad names resolve case-insensitively and are written in lowercase APL style.
   and fifth entries are reserved 0, and `physical` is total memory; `⎕w 0`
   returns `0 0` — symbol-table statistics are not exposed by gk),
   `⎕sleep ms`.
-- JSON / CSV: `⎕json text` parses JSON (gk `kj`);
-  `indent ⎕json value` formats JSON (gk `jk`); `⎕csv text` parses CSV text
+- gk dictionaries: `⎕dict ⍬` returns an empty gk dict; dyadic
+  `keys ⎕dict values` builds one from parallel keys/values (single key or
+  key list; scalar broadcast; otherwise conforming values).  `d['key']`
+  reads (missing -> `INDEX ERROR`), `d['key']←v` adds/replaces, key-vector
+  read/write `d[keys]` / `d[keys]←values` work, `d['a';'b']` and its
+  assignment read/create nested dicts, `d[k] f←y` and deep modified
+  assignment map to gk `@` amend, `d[]` / `⎕values d` return all values,
+  `⎕keys d` returns key strings, and `d[;i]` indexes every value.  A dict
+  is a gk atom (`≢d` is 1; count with `≢⎕keys d`); there is no native
+  delete/merge (rebuild with `(⎕keys d) ⎕dict (⎕values d)`).  `0 ⎕json d`
+  formats a dict as JSON, and the typed `⎕csv` header form returns dicts.
+- JSON / CSV: `⎕json text` parses JSON (gk `kj`) and normalizes every JSON
+  null form to the APL null (an empty array equal to `⍬`, with shape 0 and
+  tally 0); `⎕json 'null'` is the sharp null value for building JSON.
+  Dictionary indexing `d['key']` returns the stored null when the key
+  exists while missing keys still raise `INDEX ERROR`; `indent ⎕json value`
+  formats JSON (gk `jk`), emitting `null` only for JSON null and `[]` for
+  empty arrays (`0 ⎕json ⍬` is `[]`, `0 ⎕json (⎕json 'null')` is `null`);
+  `⎕csv text` parses CSV text
   into nested rows (a character vector or a list of lines from `⎕fl` is
   accepted); `delimiter ⎕csv rows` formats rows as CSV.
   `(schema;delimiter) ⎕csv data` uses gk's native typed CSV reader:

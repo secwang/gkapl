@@ -30,7 +30,7 @@ write tests for the language, or use APL's array notation for computation.
 - Settings / precision / gk basics: `docs/SETTINGS.md`.
 - Benchmarks: `docs/BENCHMARK.md`.
 - Tests: `./t/run_tests` (loads `t/cases.k`, `t/cases_tacit.k`,
-  `t/cases_new.k`; 466 core cases, plus shell checks for redirect, K-mode
+  `t/cases_new.k`; 500 core cases, plus shell checks for redirect, K-mode
   `x`, workspace save/load, optional lib loading/`GKAPLPATH`, embedding and
   reload, and renamed-directory loading).  Companion gk skill:
   `skills/gk/SKILL.md`.  Optional package tests: `./t/run_lib_tests`
@@ -158,6 +158,30 @@ Important details for agents:
   `r←'a' ⎕ipc h 'select * from s'`; gk IPC serializes K values, so table
   dictionaries cross directly.  See `examples/gkapl/ipcdb_server.gkapl`,
   `examples/gkapl/ipcdb_client.gkapl` and `docs/SPEC.md` §9.1.
+- **JSON null:** in APL, JSON null behaves exactly like an empty array
+  `⍬`: `(⎕json 'null')≡⍬`, shape 0/tally 0, displays as empty (blank slot
+  inside vectors), and all JSON null forms (gk type-6 null in dicts/scalars
+  and numeric `0N`/`0n` inside packed vectors) normalize to this APL null.
+  Internally it carries a sharp empty-array tag so the JSON boundary still
+  distinguishes it: `0 ⎕json (⎕json 'null')` is `null` while
+  `0 ⎕json ⍬` is `[]`; bind `N←⎕json 'null'` to build null in JSON.
+  Dictionary indexing `d['key']` returns the stored null when the key
+  exists and raises `INDEX ERROR` only for missing keys.  See
+  `examples/gkapl/json.gkapl` for parse/build cases.
+- **gk dicts (first-class):** `⎕dict ⍬` is an empty gk dict;
+  `keys ⎕dict values` builds one from parallel keys/values (single key or
+  key list such as `('name' 'count')`/`⊂¨'ab'`; scalar values broadcast,
+  otherwise values must conform in length).  `d['key']` reads,
+  `d['key']←value` adds/replaces, key vectors work for read/write
+  (`d[keys]`, `d[keys]←values`), modified assignment `d['key']+←n` maps to
+  gk `@` amend, deep paths read/assign/amend (`d['a';'b']`,
+  `d['a';'b']←v`, auto-creating nested dicts), `d[]`/`⎕values d` return
+  all values, `⎕keys d` returns key strings, and `d[;i]` indexes every
+  value (elided dimension).  A dict is a gk atom (`≢d` is 1; count keys
+  with `≢⎕keys d`); gk has no native delete/merge (rebuild with
+  `(⎕keys d) ⎕dict (⎕values d)` or overwrite keys).  `0 ⎕json d` builds
+  JSON, including sharp nulls (`N←⎕json 'null'`) vs empty arrays (`⍬` →
+  `[]`).  See `examples/gkapl/json.gkapl`.
 - **Native assert (`std/assert.k`, loaded by default):** J-style `⎕assert`
   (`⎕assert cond`, `'msg' ⎕assert cond`, fails if any element is 0).
 - **Database core (`lib/gkapldb/gkapldb.gkapl` + auto-loaded `gkapldb.k`,
@@ -251,6 +275,9 @@ display 'ABC'                ⍝ Boxed display (after ⎕loadlib 'dfns')
 2 (+-×) 3                    ⍝ dyadic fork: (2+3)-(2×3) = ¯1
 2 (≢,) 3                     ⍝ dyadic 2-train atop: 2
 ⎕loadlib 'sql'               ⍝ optional SQL front end
+N←⎕json 'null'              ⍝ JSON null ≡ ⍬; 0 ⎕json N is null
+d←⎕dict ⍬ ⋄ d['a']←1         ⍝ gk dict; 0 ⎕json d → {"a":1}
+('name' 'count') ⎕dict ('gkapl' 3) ⍝ dict constructor from keys/values
 ⎕sql 'create table s(qty int)'
 ⎕sql 'insert into s values(10),(20)'
 ⎕sql 'select sum(qty) as total from s' ⍝ → {"total":[30]}

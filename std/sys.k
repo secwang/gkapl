@@ -82,8 +82,62 @@ Qkb::{[u]
   ljoin ls}
 
 / ---- JSON / CSV ----
-jsonfmt::{[i;x] . "\\j ",($i); jk x}
-Qjson::({[x] kj cvec x};{[i;x] jsonfmt[i;x]})
+qdmk:{[ky;vl]
+  if[((#ky)=0); :.()];
+  k:dkey ky;
+  out:.();
+  if[((4:k)=4); out[k]:vl; :out];
+  n:#k;
+  if[n=0; :out];
+  if[isat vl; i:0; while[i<n; out[k@i]:vl; i+:1]; :out];
+  if[~((#vl)=n); '"LENGTH ERROR"];
+  i:0; while[i<n; out[k@i]:vl@i; i+:1];
+  out}
+Qdict::({[u] .()};{[ky;vl] qdmk[ky;vl]})
+qkeysA:{[d] if[~((4:d)=5); '"DOMAIN ERROR"]; ks:!d; n:#ks; out:(); i:0; while[i<n; out:out,,($ (ks@i)); i+:1]; out}
+Qkeys::({[d] qkeysA[d]};monoerr)
+Qvalues::({[d] if[~((4:d)=5); '"DOMAIN ERROR"]; d . ()};monoerr)
+/ JSON null is represented in APL as a "sharp" empty array: an empty symbol
+/ vector (type -4), which matches ⍬ and has shape 0/tally 0 like ⍬, but stays
+/ distinguishable from a plain empty array at the JSON boundary.
+jisnull:{[x] t:4:x; if[t=6; :1]; if[t=1; :(x=0N)]; if[t=8; :(x=0Nj)]; if[t=2; :(x=0n)]; 0}
+jnulmask:{[x;t] $[t=(-1); x=0N; $[t=(-8); x=0Nj; x=0n]]}
+jnorm:{[x]
+  t:4:x;
+  if[t=6; :0#`a];
+  if[(t=1)|(t=8)|(t=2); if[jisnull x; :0#`a]; :x];
+  if[(t=(-1))|(t=(-2))|(t=(-8));
+    m:jnulmask[x;t];
+    if[~((|/m)=1); :x];
+    n:#x; out:(); i:0;
+    while[i<n;
+      if[(m@i)=1; out:out,,(0#`a)];
+      if[(m@i)=0; out:out,,x@i];
+      i+:1];
+    :out];
+  if[t=0;
+    n:#x; out:(); i:0;
+    while[i<n; out:out,,jnorm[x@i]; i+:1];
+    :out];
+  if[t=5;
+    ks:!x; n:#ks; out:.(); i:0;
+    while[i<n; k:ks@i; out[k]:jnorm[x[k]]; i+:1];
+    :out];
+  :x}
+jdenorm:{[x]
+  t:4:x;
+  if[(t=(-4))&((#x)=0); :nul];
+  if[t=0;
+    n:#x; out:(); i:0;
+    while[i<n; out:out,,jdenorm[x@i]; i+:1];
+    :out];
+  if[t=5;
+    ks:!x; n:#ks; out:.(); i:0;
+    while[i<n; k:ks@i; out[k]:jdenorm[x[k]]; i+:1];
+    :out];
+  :x}
+jsonfmt::{[i;x] . "\\j ",($i); jk jdenorm x}
+Qjson::({[x] jnorm[kj[cvec x]]};{[i;x] jsonfmt[i;x]})
 
 csvp::{[s;d] bs:ic cvec s; n:#bs; dc:(ic cvec d)@0; rows:kv 0#0; row:kv 0#0; fld:""; inq:0; pend:0; i:0; while[i<n; b:bs@i; wq:inq; if[wq=1; qq:0; if[b=34; if[((i+1)<n)&((bs@(i+1))=34); qq:1];]; if[qq=1; fld:fld,ci 34; i+:1]; if[qq=0; if[b=34; inq:0]; if[~(b=34); fld:fld,ci b];];]; if[wq=0; if[b=34; inq:1; pend:1]; if[~(b=34); if[b=dc; row:row,,fld; fld:""; pend:1]; if[~(b=dc); if[(b=10)|(b=13); if[(b=13)&(((i+1)<n)&((bs@(i+1))=10)); i+:1]; if[(pend=1)|((#row)>0); row:row,,fld; rows:rows,,row; row:kv 0#0; fld:""; pend:0];]; if[~((b=10)|(b=13)); fld:fld,ci b; pend:1];];];]; i+:1]; if[pend=1; row:row,,fld; rows:rows,,row]; rows}
 csvf::{[d;rows] ds:cvec d; if[(#ds)=0; ds:","]; dc:(ic ds)@0; n:#rows; out:""; i:0; while[i<n; row:rows@i; nr:#row; line:""; j:0; while[j<nr; f:cvec row@j; fs:ic f; fn:#fs; need:0; k:0; while[k<fn; b:fs@k; if[(b=dc)|(b=34)|(b=10)|(b=13); need:1]; k+:1]; if[need=1; f:ssr[f;"\"";"\"\""]; f:"\"",f,"\""]; if[j>0; line:line,ds]; line:line,f; j+:1]; if[i>0; out:out,"\n"]; out:out,line; i+:1]; out}

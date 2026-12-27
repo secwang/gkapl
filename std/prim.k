@@ -266,7 +266,7 @@ take1:{[a;x] n:a; f:fillof x; m:#x; $[(~(n<0)); tkp[x;n;m;f]; tkm[x;-n;m;f]]}
 tkp:{[x;n;m;f] $[(n<m); (n#x); (n=m); x; x,((n-m)#f)]}
 tkm:{[x;n;m;f] $[(n<m); (m-n)_x; (n=m); x; ((n-m)#f),x]}
 drop1:{[a;x] n:#x; $[~(a<0); $[a>n; 0#0j; a_x]; $[(-a)>n; 0#0j; (n+a)#x]]}
-first1:{[x] $[isat x; x; x@0]}
+first1:{[x] if[isat x; :x]; if[(tally x)=0; :fillof x]; :x@0}
 take2:{[a;x] $[(1=#^x); take1[a;x]; nyi2[a;x]]}
 drop2:{[a;x] $[(1=#^x); drop1[a;x]; nyi2[a;x]]}
 
@@ -492,6 +492,7 @@ intnst:{[x;y]
   while[i<ny; r[i]:ipred[x;nx;ys@i]; i+:1];
   prv r}
 interval2:{[x;y]
+  if[((#^y)=1)&((#y)=0); :0#0j];
   if[(isnst x)|(isnst y)|(isbxx x)|(isbxx y)|(isbvx x)|(isbvx y); :intnst[x;y]];
   if[kindsame[x;y]; if[((4:x)<0)&numty[4:x]; ok:1; if[((#x)>1); ok:&/((1_x)>(-1_x))]; if[ok; r:x binl y; :r+((x at r)=y)]]]; ny:#y; r:kv(ny#0); i:0; while[i<ny; vi:y@i; c:0; j:0; while[j<#x; if[~(vi<(x@j)); c+:1]; j+:1]; r[i]:c; i+:1]; prv r}
 invok:{[m] $[(det m)=0; '"DOMAIN ERROR"; inv m]}
@@ -534,20 +535,21 @@ execstr:{[s] ts:lex s; c:mctx[1;.()]; r:pe[ts;c]; $[(#(r@1))=0; . (r@0); '"SYNTA
 index2:{[a;x]
   if[((4:a)=0)&((tally a)=1)&(~isfn a);
     idx:first1[a];
-    if[(rnk x)=1; :ix1[x;idx]];
-    if[(rnk x)=2; :ixrow[x;idx]];
-    :nyi2[a;x]];
+    :ixfirst[x;idx]];
   pick2[a;x]}
 isbxx:{[x] ((4:x)=0)&((#x)=1)}
 isbvx:{[x] if[~((4:x)=0); :0]; sh:^x;
   if[((#sh)=1); :1];
+  if[((#sh)>1)&((sh@1)=1)&((#x)>1); :1];
   if[((#sh)=2)&((sh@1)=1); if[((#x)>0); :((4:x@0)=0)]];
   0}
 isnst:{[x] if[~((4:x)=0); :0]; if[((#^x)=1); :1];
   if[((#x)=0); :0];
-  :((4:x@0)=0)}
+  :isnst[x@0]}
 lam2:{[x;y]
   bx:isbxx x; by:isbxx y; vx:isbvx x; vy:isbvx y;
+  if[((4:x)<0)&((#x)=0)&(by|vy); :y];
+  if[((4:y)<0)&((#y)=0)&(bx|vx); :x];
   if[vx&vy; :x,y];
   if[bx&by; :(x;y)];
   if[bx&vy; :(,x),y];
@@ -571,7 +573,7 @@ lam2:{[x;y]
 rotfirst2:{[a;x]
   r:rnk x;
   if[r=0; :x];
-  if[isnst x; if[isat a; :rot1[x;a]]; nyi2[a;x]];
+  if[(isnst x)|(isbvx x); if[isat a; :rot1[x;a]]; nyi2[a;x]];
   if[r=1; if[isat a; :rot1[x;a]]; nyi2[a;x]];
   sh:^x; m:sh@0; tail:1_sh; tsz:prodv tail;
   if[tsz=0; :x];

@@ -23,6 +23,32 @@ gkapl internals.
   `at`, `exp`, `di`, ...
 - **Symbol literals** take a leading backtick only: `` `ask ``.  A trailing
   tick adds an empty symbol element.
+- **Dict lookup** `d[k]` returns `nul` both for a missing key and for a key
+  whose stored value is null; check key membership with `k in !d` (scalar
+  key) when the distinction matters.
+- **Null forms from JSON**: `kj` returns type-6 `nul` for null in dicts,
+  scalars and general lists, but numeric nulls (`0N`/`0n`) inside packed
+  numeric vectors; `jk` formats all of them as JSON `null`.  gkapl's
+  `⎕json` wrapper normalizes all null forms to one sharp empty-array value
+  (matching `⍬` in APL, serialized back as `null` while `[]` stays `[]`).
+
+## Dictionaries
+
+- Keys are symbol names (letters/digits, no underscores); invalid keys are
+  `domain` errors.  Create with `.()` (empty), `.+(keys;vals)` (parallel
+  columns; scalar values broadcast), or monadic `.` on a pair list such as
+  `.((`a;1);(`b;2))` / `.,(`a;1)`.
+- Access: `d[k]`, `d@k`, `d . k`; multiple keys `d[`a`b]`; nested path
+  `d[`a;`b]`; all values via `d[]`, `d[nul]`, `d . ()`, `d[*()]`; elided
+  dimension `d[;i]` applies `i` to every value; `!d` gives keys.
+- Update/amend: `d[k]:v`, `@[d;k;:;v]`, `@[d;k;f;y]`, deep
+  `.[d;path;...]` (creates nested dicts); vector keys update in parallel or
+  broadcast.  Missing lookup returns `nul`; there is no native delete or
+  merge (merge idiom `@[d1;!d2;:;d2[]]`, rebuild via `.+(keys;vals)`).
+- A dict is an atom (`#d` is 1, `@d` is 1; entry count is `#!d`), `d~e`
+  matches structurally, `+d`/`*d` are identity.  JSON (`kj`/`jk`), header
+  CSV `0:` (read `(s;d)0:f`, write `f 0:dict`), `1:`/`bd`/`db` and IPC
+  handle dicts directly; `json.c`/`dict.c` enforce the key-name rule.
 - **Function definitions are single-line** in K files.  Multi-line K bodies
   do not work, while multi-line double-quoted strings and bracket
   continuation do.

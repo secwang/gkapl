@@ -12,9 +12,17 @@ fmtvec:{[x] r:""; if[((#x)>0); t4:4:x; fst:0; if[((t4=(-8))|(t4=8)|(t4=(-1))|(t4
 dfnfmtsrc:{[x] t:4:x; fn:0; if[isfn x; fn:1]; if[(t=0)&((#x)=3); if[((x@0)~`dop); fn:1]]; if[fn=0; :nul]; id:fnidof x; if[id<0; :nul]; if[~(id<#dfninner); :nul]; dfntxt[id]}
 fmtrow:{[r] s:dfnfmtsrc r; $[~(nul~s); s; $[((4:r)=-3); r; $[((#^r)=0); fmtsc r; fmtvec r]]]}
 fmtr:{[x] joins["\n"; fmtrow' x]}
-fmtall:{[x] sh:^x; r:#sh; w:sh@(r-1); f:fl x; n:#f; nr:n div w; l:kv(nr#0); i:0; while[i<nr; l[i]:fmtvec[f@((i*w)+!w)]; i+:1]; joins["\n"; l]}
+fmtall:{[x] sh:^x; r:#sh; w:sh@(r-1); f:fl x; n:#f; if[n=0; :""]; nr:n div w; l:kv(nr#0); i:0; while[i<nr; l[i]:fmtvec[f@((i*w)+!w)]; i+:1]; joins["\n"; l]}
 fmtitems:{[x] joins["\n"; fmtval' x]}
-fmtval0:{[x] t:4:x; $[(t=6); ""; (t=7); 5:x; (t=5); jk dstrip x; (t=3); ,x; (t=-3); x; (t=-4); 5:x; (((4:x)<0)|(t=1)|(t=2)|(t=8)|(t=9)); $[((#^x)=0); fmtatom x; fmtvec x]; ((t=0)&(~((#fl x)=(*/^x)))); fmtitems x; (((4:x)=0)&((#^x)=2)); fmtr x; fmtall x]}
+fmtinlineok:{[x]
+  n:#x; ok:1; i:0;
+  while[(i<n)&ok;
+    v:x@i; t:4:v;
+    if[~((t>0)|(t=3)|(t=(-3))); if[~((#v)=0); ok:0]];
+    i+:1];
+  ok}
+fmtinline:{[x] n:#x; out:""; i:0; while[i<n; if[i>0; out:out," "]; out:out,fmtval x@i; i+:1]; out}
+fmtval0:{[x] t:4:x; $[(t=6); ""; (t=7); 5:x; (t=5); jk jdenorm dstrip x; (t=3); ,x; (t=-3); x; (t=-4); $[((#x)=0); ""; 5:x]; (((4:x)<0)|(t=1)|(t=2)|(t=8)|(t=9)); $[((#^x)=0); fmtatom x; fmtvec x]; ((t=0)&((#^x)=1)&(fmtinlineok x)); fmtinline x; ((t=0)&(~((#fl x)=(*/^x)))); fmtitems x; (((4:x)=0)&((#^x)=2)); fmtr x; fmtall x]}
 fmtval:{[x] s:dfnfmtsrc x; $[nul~s; fmtval0 x; s]}
 run:{[s] send runstr s}
 runbad:0
