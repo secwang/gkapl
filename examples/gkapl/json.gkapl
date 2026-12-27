@@ -24,7 +24,7 @@ o←⎕dict ⍬ ⋄ o['name']←'gkapl' ⋄ o['count']←3 ⋄ o['items']←1 2 
 ⎕← 'build dict:         ',(0 ⎕json o) ⋄ ⎕← '  o[items]:         ',(0 ⎕json o['items'])
 
 ⍝ ---- gk dict API: constructor, keys/values, amend, paths, elided index ----
-kv←('name' 'count') ⎕dict ('gkapl' 3) ⋄ dq←(⊂¨'ab') ⎕dict (1 2 3)(4 5 6)
+kv←('name' 'count') ⎕dict ('gkapl' 3) ⋄ dq←(,¨'ab') ⎕dict (1 2 3)(4 5 6)
 ⎕← 'dict ctor:          ',(0 ⎕json kv) ⋄ ⎕← '  keys:              ',(0 ⎕json ⎕keys kv) ⋄ ⎕← '  values:            ',(0 ⎕json ⎕values kv) ⋄ ⎕← '  d[]:               ',(0 ⎕json kv[])
 ⎕← 'dict elided col:    ',(0 ⎕json dq[;1])
 o['count']+←2 ⋄ o['meta';'region']←'hk' ⋄ o['deep';'x']←1

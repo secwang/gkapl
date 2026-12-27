@@ -464,9 +464,7 @@ arrays, `⎕getenv` returns `''` when unset, and `⎕exit n` exits with status
   as a script the script path is first), `⎕shq text` (single-quote shell
   quoting), `⎕base64url text` (URL-safe base64 encoding without padding),
   `⎕urlencode text` (RFC 3986 percent-encoding of UTF-8 bytes; unreserved
-  `A-Z a-z 0-9 - _ . ~`, space as `%20`), `⎕list x` (explicit singleton
-  list constructor; unlike `⊂`, a one-character string is kept as an item
-  rather than flattened — see §12.1),
+  `A-Z a-z 0-9 - _ . ~`, space as `%20`),
   `⎕w` (niladic 6-long process-wide memory report in bytes:
   `(used; virtual; peak; 0; 0; physical)`, where `used` is process
   resident memory, `virtual` is address-space size, `peak` is peak
@@ -723,11 +721,12 @@ only the innermost lambda; gkapl maintains the dfn call-frame stack.
    arrays; APL's nested/boxed distinction and shape of nested vectors differ
    (`(1 2)(3 4)` is a gk matrix-like value; `⊂`/`⊃` approximate boxes, and a
    vector of boxed values may report a trailing unit dimension such as
-   `2 1`).  gk also normalizes a list of one-character strings into a single
-   character vector: `'a' 'b'` becomes `'ab'` and `⍬,⊂'n'` becomes `'n'`.
-   Use `⎕list x` to build an explicit singleton list (and `acc,⎕list item`
-   to append items); the stored one-character item is a length-1 character
-   vector (`⍴⊃⎕list 'n'` is `1`).  Laminate/scan-laminate, reverse/rotate,
+   `2 1`).  gk also normalizes a list of raw one-character strings into a
+   single character vector (`'a' 'b'` becomes `'ab'`); monadic `⊂` boxes a
+   one-character scalar into a general list, so `⍬,⊂'n'` and
+   `(⍬,⊂'a'),⊂'b'` build proper lists and `⊃⍬,⊂'n'` yields a length-1
+   character vector matching JSON/string values.  Use `,¨'ab'` for a list
+   of one-character strings.  Laminate/scan-laminate, reverse/rotate,
    dyadic Each, grade and interval index handle nested and boxed
    approximations using gk nested lists; nested indexed assignment replaces
    whole elements instead of treating strings as element lists, and nested

@@ -330,7 +330,7 @@ vectors.  The database module is split into its own namespace and APL layer:
 
 ```apl
 ⍝ build a typed table: (columns types values)
-g1←gdb_mkty (('s' 'city' 'qty' 'day') 'ssid' ((⊂¨'abcd') ('london' 'paris' 'london' 'paris') (10 20 30 40) ('2026-12-26' '2025-01-15' '2026-12-26' '2025-06-01')))
+g1←gdb_mkty (('s' 'city' 'qty' 'day') 'ssid' ((,¨'abcd') ('london' 'paris' 'london' 'paris') (10 20 30 40) ('2026-12-26' '2025-01-15' '2026-12-26' '2025-06-01')))
 z←'g1' gdb_set g1
 t←gdb_get 'g1'
 u←{⍵['qty']>15} gdb_where t
@@ -592,10 +592,12 @@ and evaluates it in gk's `gkapl` namespace via dot-eval.  This gives:
 - Arrays: gk's native arrays are used (vectors, nested lists, shape via `^`).
   gk automatically treats equal-length nested lists as rectangular arrays;
   APL's weaker nesting/boxing distinction is only approximated (`⊂`/`⊃`,
-  nested display).  gk also flattens a list of one-character strings into a
-  character vector (`'a' 'b'` → `'ab'`, `⍬,⊂'n'` → `'n'`); use `⎕list x`
-  for an explicit singleton list and `acc,⎕list item` to append items.
-  This is the main known array-model divergence.
+  nested display).  gk flattens a list of raw one-character strings into a
+  character vector (`'a' 'b'` → `'ab'`); monadic `⊂` boxes a one-character
+  scalar, so `⍬,⊂'n'` and `(⍬,⊂'a'),⊂'b'` build proper lists (`⊃⍬,⊂'n'` is
+  a length-1 character vector matching JSON values).  Use `,¨'ab'` for a
+  list of one-character strings.  This is the main known array-model
+  divergence.
 - Dfns commit on the first unguarded expression, including bare side-effect
   calls (`⎕sleep`, `⎕fdel`, `mkdir`, ...): assign them to a temporary
   (`z←⎕sleep 100`) to continue; unreachable clauses after a committing
@@ -658,9 +660,8 @@ Implemented and covered by the core K test suite (532 core cases):
   `cmpx`, and boxed display `display`, `displays`, `displayr`);
 - default `std/` exposures: core gk bridge `std/gk.k` (`⎕0`–`⎕6`/`⎕8`,
   `⎕gk`); `std/sys.k` (`⎕TS`, `⎕AI`, file/shell/HTTP/WebSocket/JSON/
-  CSV/timer/IPC/`⎕w`/`⎕kb`, plus `⎕arg`, `⎕shq`, `⎕base64url`,
-  `⎕urlencode` and the singleton-list constructor `⎕list`);
-  `std/builtins.k` (all gk builtins as `⎕<name>`);
+  CSV/timer/IPC/`⎕w`/`⎕kb`, plus `⎕arg`, `⎕shq`, `⎕base64url`, and
+  `⎕urlencode`); `std/builtins.k` (all gk builtins as `⎕<name>`);
   `std/crypto.k` (pure-K Keccak-256 + secp256k1 + Hyperliquid signing in
   `.k.crypto`); `std/re.k` (`⎕re`/`⎕regex` NFA regex);
 - REPL mode toggle between APL and K (gk), blank-line tolerant, file/pipe

@@ -318,7 +318,7 @@ gradeup2:{[a;x] grade2[0;a;x]}
 gradedown2:{[a;x] grade2[1;a;x]}
 
 / enclose / disclose / pick
-box:{[x] ,x}
+box:{[x] $[((4:x)=3); ,,x; ,x]}
 part2:{[a;x]
   if[(rnk x)=0; '"RANK ERROR"];
   if[(rnk x)>1; '"NYI"];

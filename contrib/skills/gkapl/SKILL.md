@@ -194,8 +194,7 @@ Important details for agents:
   `⎕sh`/`⎕curl`/`⎕http`/`⎕ws`/`⎕sleep`, `⎕arg` (command-line arguments as a
   list; script path first), `⎕shq` (single-quote shell quoting),
   `⎕base64url` (URL-safe base64, no padding), `⎕urlencode` (RFC 3986
-  percent-encoding), `⎕list` (explicit singleton list; preserves one-char
-  strings), `⎕json`/`⎕csv` (text or
+  percent-encoding), `⎕json`/`⎕csv` (text or
   line list), `⎕timer`/`⎕timeroff`, `⎕ipc`, `⎕keccak`/`⎕md5`/`⎕sha1`/`⎕sha2`,
   `⎕enc`/`⎕dec`, `⎕w`, `⎕kb` (APL keyboard glyph chart), and `⎕sign`
   (pure-K Hyperliquid EIP-712/secp256k1
@@ -228,7 +227,7 @@ Important details for agents:
   `examples/gkapl/json.gkapl` for parse/build cases.
 - **gk dicts (first-class):** `⎕dict ⍬` is an empty gk dict;
   `keys ⎕dict values` builds one from parallel keys/values (single key or
-  key list such as `('name' 'count')`/`⊂¨'ab'`; scalar values broadcast,
+  key list such as `('name' 'count')`/`,¨'ab'`; scalar values broadcast,
   otherwise values must conform in length).  `d['key']` reads,
   `d['key']←value` adds/replaces, key vectors work for read/write
   (`d[keys]`, `d[keys]←values`), modified assignment `d['key']+←n` maps to
@@ -292,10 +291,11 @@ Important details for agents:
   `DOMAIN ERROR`; `≡` compares ints/reals by numeric value while keeping
   shape/rank.  `⊂`/`⊃` and
   nested arrays are approximations of gk lists; box drawing is not
-  implemented.  gk flattens lists of one-character strings into a character
-  vector (`'a' 'b'` → `'ab'`, `⍬,⊂'n'` → `'n'`); use `⎕list x` for an
-  explicit singleton list and `acc,⎕list item` to append items (the stored
-  one-char item is a length-1 character vector).  **Index origin is always
+  implemented.  gk flattens a list of raw one-character strings into a
+  character vector (`'a' 'b'` → `'ab'`); monadic `⊂` boxes a one-character
+  scalar, so `⍬,⊂'n'` and `(⍬,⊂'a'),⊂'b'` build proper lists (`⊃⍬,⊂'n'` is
+  a length-1 character vector matching JSON values).  Use `,¨'ab'` for a
+  list of one-character strings.  **Index origin is always
   0 following gk; `⎕IO` is not supported** (`⎕IO←0` and any `⎕IO`
   assignment are syntax errors; a bare read returns 0).  `⎕←`, `⎕`/`⍎`,
   `⎕TS`, `⎕AI`,
@@ -345,7 +345,7 @@ display 'ABC'                ⍝ Boxed display (after ⎕loadlib 'dfns')
 N←⎕json 'null'              ⍝ JSON null ≡ ⍬; 0 ⎕json N is null
 d←⎕dict ⍬ ⋄ d['a']←1         ⍝ gk dict; 0 ⎕json d → {"a":1}
 ('name' 'count') ⎕dict ('gkapl' 3) ⍝ dict constructor from keys/values
-⎕list 'n'                    ⍝ explicit singleton list (keeps 1-char item)
+⍬,⊂'n'                       ⍝ one-item list; ⊂ boxes a one-character scalar
 ⎕base64url 'hello'           ⍝ aGVsbG8 (URL-safe, unpadded)
 ⎕urlencode 'a b'             ⍝ a%20b
 ⎕shq 'it''s'                 ⍝ single-quote shell quoting

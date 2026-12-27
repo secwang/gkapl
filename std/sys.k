@@ -46,7 +46,7 @@ Qsleep::({[x] sleep x; nul};monoerr)
 Qsh::({[x] jl("" 4:cvec x)};monoerr)
 Qcurl::({[x] httpdo[(curlbin," ",cvec x)]};monoerr)
 Qhttp::({[x] httpdo[(curlbin," -sS -L --fail --max-time 30 ",shq[cvec x])]}; {[x;y] httpdo[(curlbin," -sS -L --fail --max-time 30 -H ",shq["Content-Type: application/json"]," --data-binary ",shq[cvec y]," ",shq[cvec x])]})
-/ ---- small utilities: args, shell quote, base64url, URL encode, singleton list ----
+/ ---- small utilities: args, shell quote, base64url, URL encode ----
 Qarg::{[u] .z.i}
 Qshq::({[x] shq cvec x};monoerr)
 b64c::ic "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_"
@@ -75,7 +75,6 @@ urlenc::{[s]
     i:i+1];
   out}
 Qurlencode::({[x] urlenc x};monoerr)
-Qlist::({[x] y:,x; $[((4:y)=0); y; ,y]};monoerr)
 
 / ---- WebSocket via curl (8.11+ for ws://) ----
 Qws::(monoerr;{[x;y] cmd:("printf '%s' ",(shq[cvec y])," | ",curlbin," -sS -N --no-progress-meter --max-time 5 -T . ",(shq[cvec x])); wsdo[cmd]})
