@@ -629,7 +629,11 @@ with `file:line: ` so the failing APL source location is visible.
 
 1. **Array model**: gk auto-promotes equal-length nested lists to rectangular
    arrays; APL's nested/boxed distinction and shape of nested vectors differ
-   (`(1 2)(3 4)` is a gk matrix-like value; `⊂`/`⊃` approximate boxes).
+   (`(1 2)(3 4)` is a gk matrix-like value; `⊂`/`⊃` approximate boxes, and a
+   vector of boxed values may report a trailing unit dimension such as
+   `2 1`).  Laminate/scan-laminate, reverse/rotate, dyadic Each, grade and
+   interval index handle nested and boxed approximations using gk nested
+   lists.
 2. **Numbers**: no complex, bignum or rational arithmetic (i64/f64 only;
    factorial overflow raises `DOMAIN ERROR` instead of producing a bignum).
 3. **Primitives**: a few dyadic forms remain NYI (see table); `,` on matrices
@@ -662,11 +666,13 @@ with `file:line: ` so the failing APL source location is visible.
    backends) expose database/SQL quad functions after `⎕loadlib` (§9.1–§9.2).
 8. **Display**: no APL box-drawing/column alignment; `⎕PP` ignored; division
    by zero yields gk infinities.
-9. **Side-effect order**: parsing is right-to-left, but emitted gk calls evaluate
-   their arguments left-to-right; an inline assignment used by another operand
-   of the same expression should be hoisted to its own `⋄`/newline statement
-   (the modified/multiple assignment implementation preserves evaluation once
-   and left-to-right update order).
+9. **Side-effect order**: parsing and evaluation are right-to-left, including
+   inline assignments, modified/multiple assignment and derived-function
+   operands (`m+(m←5)` is `10`; `d k c m⌿⍨←⊂1+m←...` works as written).
+   Expressions whose operands contain assignments are evaluated through
+   temporaries in right-to-left order; pure expressions keep their direct gk
+   call lowering.  Each operand is evaluated once, and multiple/modified
+   assignment updates its targets left-to-right.
 
 ## 13. Quick examples
 

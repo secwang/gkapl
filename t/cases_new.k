@@ -249,88 +249,25 @@ cs5:cs5,,("ucs_nonint";"⎕UCS 65.5";"DOMAIN ERROR")
 cs5:cs5,,("binomial_large";"2!1000000000000000000";"DOMAIN ERROR")
 cs5:cs5,,("binomial_vec_small";"2!5 6";"10 15")
 / ---- evaluation order (inline side effects) and nested boxed array ops ----
-cs5:cs5,,("eval_order_add_rhs_assign";"m←0
-m+(m←5)";"10")
-cs5:cs5,,("eval_order_left_assign";"m←0
-(m←2)+m
-m";"2
-2")
-cs5:cs5,,("eval_order_ref_after_rhs";"a←1 2 3
-(a←10 20 30)+a";"11 22 33")
-cs5:cs5,,("eval_order_leftmost_last";"m←0
-(m←5)+(m←6)
-m";"11
-5")
-cs5:cs5,,("eval_order_mod_rhs";"x←10
-x+←(x←5)
-x";"10
-10")
-cs5:cs5,,("eval_order_index_rhs";"v←1 2 3
-v[1]←⊃(v←10 20 30)
-v";"10 10 30")
-cs5:cs5,,("eval_order_bind_left";"m←1
-f←{⍺,⍵}
-(m←2)∘f m
-m";"2 1
-2")
-cs5:cs5,,("eval_order_outer";"m←0
-(m←1 2)∘.×(m←3 4)";"3 4
-6 8")
-cs5:cs5,,("eval_order_compress";"m←0
-(m←1 0 1)⌿(m←10 20 30)
-m";"10 30
-1 0 1")
-cs5:cs5,,("eval_order_multi_mod_inline";"d←10 20 30 40
-k←1 2 3 4
-c←'abcd'
-m←0 0 0 0
-d k c m⌿⍨←⊂1+m←1 0 1 0
-d
-k
-c
-m";"10 10 20 30 30 40
-1 1 2 3 3 4
-aabccd
-1 1 0 1 1 0")
-cs5:cs5,,("eval_order_dfn_local";"f←{m←1 ⋄ m+(m←5)}
-f 0";"10")
-cs5:cs5,,("nested_lam_boxes";"e←(⊂1 2)⍪(⊂3 4 5)
-e";"1 2
-3 4 5")
-cs5:cs5,,("nested_scan_laminate";"g←(⊂1 2)(⊂3 4 5)
-⍪⍀g";"1 2
-1 2
-3 4 5")
-cs5:cs5,,("nested_scan_laminate_last";"g←(⊂1 2)(⊂3 4 5)
-(⍪\\g)≡⍪⍀g";"1")
-cs5:cs5,,("nested_scan_laminate_rotate";"g←(⊂1 2)(⊂3 4 5)
-¯1⊖⍪⍀g";"1 2
-3 4 5
-1 2")
-cs5:cs5,,("nested_rotate_box_first";"g←(⊂1 2)(⊂3 4 5)
-1⊖g";"3 4 5
-1 2")
-cs5:cs5,,("nested_rotate_box_last";"g←(⊂1 2)(⊂3 4 5)
-1⌽g";"3 4 5
-1 2")
-cs5:cs5,,("nested_dyadic_each_boxes";"g←(⊂1 2)(⊂3 4 5)
-(g){⊃⍵}¨g";"1 2
-3 4 5")
-cs5:cs5,,("nested_scan_key_boxes";"_ M S K Q←⍳5
-x←2 3
-rhs←2 3 3 3 3 2 3 3 3 3 3
-g←{⊂1↓⍵-≢x}⌸rhs
-⍪⍀g";"3
-3
-0 1 2 4 5 6 7 8")
-cs5:cs5,,("nested_scan_key_rotate";"_ M S K Q←⍳5
-x←2 3
-rhs←2 3 3 3 3 2 3 3 3 3 3
-g←{⊂1↓⍵-≢x}⌸rhs
-¯1⊖⍪⍀g";"3
-0 1 2 4 5 6 7 8
-3")
-cs5:cs5,,("nested_interval_boxes";"a←(⊂1 2)(⊂3 4 5)(⊂6 7)
-a⍸⊂3 4 5";"1")
-cs5:cs5,,("nested_interval_boxes_vec";"a←(⊂1 2)(⊂3 4 5)(⊂6 7)
-a⍸(⊂0 1)(⊂6 7)";"¯1 2")
+cs5:cs5,,("eval_order_add_rhs_assign";"m←0\nm+(m←5)";"10")
+cs5:cs5,,("eval_order_left_assign";"m←0\n(m←2)+m\nm";"2\n2")
+cs5:cs5,,("eval_order_ref_after_rhs";"a←1 2 3\n(a←10 20 30)+a";"11 22 33")
+cs5:cs5,,("eval_order_leftmost_last";"m←0\n(m←5)+(m←6)\nm";"11\n5")
+cs5:cs5,,("eval_order_mod_rhs";"x←10\nx+←(x←5)\nx";"10")
+cs5:cs5,,("eval_order_index_rhs";"v←1 2 3\nv[1]←⊃(v←10 20 30)\nv";"10 10 30")
+cs5:cs5,,("eval_order_bind_left";"m←1\nf←{⍺,⍵}\n(m←2)∘f m\nm";"2 1\n2")
+cs5:cs5,,("eval_order_outer";"m←0\n(m←1 2)∘.×(m←3 4)";"3 4\n6 8")
+cs5:cs5,,("eval_order_compress";"m←0\n(m←1 0 1)⌿(m←10 20 30)\nm";"10 30\n1 0 1")
+cs5:cs5,,("eval_order_multi_mod_inline";"d←10 20 30 40\nk←1 2 3 4\nc←'abcd'\nm←0 0 0 0\nd k c m⌿⍨←⊂1+m←1 0 1 0\nd\nk\nc\nm";"10 10 20 30 30 40\n1 1 2 3 3 4\naabccd\n1 1 0 1 1 0")
+cs5:cs5,,("eval_order_dfn_local";"f←{m←1 ⋄ m+(m←5)}\nf 0";"10")
+cs5:cs5,,("nested_lam_boxes";"e←(⊂1 2)⍪(⊂3 4 5)\ne";"1 2\n3 4 5")
+cs5:cs5,,("nested_scan_laminate";"g←(⊂1 2)(⊂3 4 5)\n⍪⍀g";"1 2\n1 2\n3 4 5")
+cs5:cs5,,("nested_scan_laminate_last";"g←(⊂1 2)(⊂3 4 5)\n(⍪\\g)≡⍪⍀g";"1")
+cs5:cs5,,("nested_scan_laminate_rotate";"g←(⊂1 2)(⊂3 4 5)\n¯1⊖⍪⍀g";"1 2\n3 4 5\n1 2")
+cs5:cs5,,("nested_rotate_box_first";"g←(⊂1 2)(⊂3 4 5)\n1⊖g";"3 4 5\n1 2")
+cs5:cs5,,("nested_rotate_box_last";"g←(⊂1 2)(⊂3 4 5)\n1⌽g";"3 4 5\n1 2")
+cs5:cs5,,("nested_dyadic_each_boxes";"g←(⊂1 2)(⊂3 4 5)\n(g){⊃⍵}¨g";"1 2\n3 4 5")
+cs5:cs5,,("nested_scan_key_boxes";"_ M S K Q←⍳5\nx←2 3\nrhs←2 3 3 3 3 2 3 3 3 3 3\ng←{⊂1↓⍵-≢x}⌸rhs\n⍪⍀g";"3\n3\n0 1 2 4 5 6 7 8")
+cs5:cs5,,("nested_scan_key_rotate";"_ M S K Q←⍳5\nx←2 3\nrhs←2 3 3 3 3 2 3 3 3 3 3\ng←{⊂1↓⍵-≢x}⌸rhs\n¯1⊖⍪⍀g";"3\n0 1 2 4 5 6 7 8\n3")
+cs5:cs5,,("nested_interval_boxes";"a←(⊂1 2)(⊂3 4 5)(⊂6 7)\na⍸⊂3 4 5";"1")
+cs5:cs5,,("nested_interval_boxes_vec";"a←(⊂1 2)(⊂3 4 5)(⊂6 7)\na⍸(⊂0 1)(⊂6 7)";"¯1 2")
