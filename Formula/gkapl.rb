@@ -1,0 +1,35 @@
+class Gkapl < Formula
+  desc "APL interpreter built on top of the gk K interpreter"
+  homepage "https://github.com/secwang/gkapl"
+  url "https://github.com/secwang/gkapl.git", branch: "main"
+  version "0.1.0"
+  license "MIT"
+
+  head "https://github.com/secwang/gkapl.git", branch: "main"
+
+  uses_from_macos "curl"
+
+  resource "gk" do
+    url "https://github.com/cmh25/gk/archive/v5.5.3.tar.gz"
+    sha256 "289deab39971d27a6fab70012324d3008dc91ec6094c0c83d1b0fa04199a0459"
+  end
+
+  def install
+    runtime = libexec/"gkapl"
+
+    resource("gk").stage do
+      system "make"
+      runtime.install "gk"
+    end
+
+    runtime.install "gkapl.k", "load.k", "VERSION", "GK_VERSION", "GK_SHA256"
+    runtime.install "std"
+    runtime.install "lib"
+    bin.install "bin/gkapl"
+  end
+
+  test do
+    assert_match version.to_s, shell_output("#{bin}/gkapl --version")
+    assert_equal "2", pipe_output("#{bin}/gkapl", "1+1\n").strip
+  end
+end
