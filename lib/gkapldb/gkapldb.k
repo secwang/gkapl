@@ -122,10 +122,10 @@ fby::{[t;by;e] bn:normby[by]; bks:bykeys[t;bn]; gs:grp[bks@0]; gr:gs@1; n:nrows[
 
 / ---- persistence / partitions ----
 mkdir::{[p] r:"" 8:("mkdir -p ",shq[cvec p]); if[~((r@0)=0); '"GDB MKDIR ERROR"]; nul}
-shlines::{[cmd] r:"" 8:cmd; $[((r@0)=0); r@1; '"GDB SHELL ERROR"]}
 sbase::{[p] bs:0j+ic cvec p; n:#bs; i:n-1; while[(i>0)&(~((bs@i)=47)); i-:1]; st:$[(bs@i)=47; i+1; 0]; o:""; j:st; while[j<n; o:o,bmap[bs@j]; j+:1]; o}
 sstripk::{[s] n:#s; r:s; if[n>2; if[((0j+ic cvec s)@(n-2))=46; if[((0j+ic cvec s)@(n-1))=107; r:(-2)_s]]]; r}
-findk::{[p] ls:shlines["find ",shq[cvec p]," -type f -name '*.k' -print"]; if[((4:ls)=(-3)); ls:,ls]; o:kv 0#0; i:0; while[i<#ls; ln:ls@i; if[(#ln)>0; o:o,,ln]; i+:1]; o}
+dfindk::{[p] p:cvec p; r:@[{[q] !q};p;:]; if[(r@0)=1; '"GDB FIND ERROR"]; ns:r@1; o:kv 0#0; i:0; while[i<#ns; fq:(p,"/"),ns@i; rr:@[{[q] !q};fq;:]; if[(rr@0)=0; o:o,dfindk[fq]]; if[(rr@0)=1; if[(((-2)#fq)~".k"); o:o,,fq]]; i+:1]; o}
+findk::{[p] dfindk[cvec p]}
 vstr::{[v] t:4:v; $[((t=4)|(t=(-4))); $v; $[((t=3)|(t=(-3))); cvec v; $v]]}
 uniqv::{[col] uv:0#col; i:0; while[i<#col; v:col@i; fd:0; j:0; while[j<#uv; if[(uv@j)=v; fd:1]; j+:1]; if[fd=0; uv:uv,v]; i+:1]; uv}
 concat::{[t1;t2] k1:ckeys[t1]; k2:ckeys[t2]; if[~((#k1)=#k2); '"GDB SCHEMA MISMATCH"]; sc:.(); o:.(); i:0; while[i<#k1; cn:k1@i; if[~(inlist[cn;k2]); '"GDB SCHEMA MISMATCH"]; o:putraw[o;cn;(t1[cn]),t2[cn]]; sc:putraw[sc;cn;tycol[t1;cn]]; i+:1]; if[(hasty[t1])|(hasty[t2]); o:withsch[o;sc]]; o}

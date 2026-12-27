@@ -26,6 +26,11 @@ Qfren::(monoerr;{[x;y] (cvec x) rename cvec y})
 / ⎕ls directory entry names, ⎕isdir directory predicate (gk ! enumeration)
 Qls::({[x] r:@[{[p] !cvec p};x;:]; if[(r@0)=1; '"DOMAIN ERROR"]; r@1};monoerr)
 Qisdir::({[x] r:@[{[p] !cvec p};x;:]; $[((r@0)=1); 0; 1]};monoerr)
+/ ⎕fexists path exists (file or directory), ⎕frm path remove file or tree
+psplit::{[p] p:cvec p; n:#p; l:-1; i:0; while[i<n; if[(p@i)="/"; l:i]; i+:1]; if[l<0; :(".";p)]; d:$[(l=0); "/"; l#p]; b:$[(l+1)<n; (l+1)_p; ""]; (d;b)}
+Qfexists::({[x] p:cvec x; r:@[{[q] !q};p;:]; if[(r@0)=0; :1]; q:psplit p; d:q@0; b:q@1; rr:@[{[q] !q};d;:]; if[(rr@0)=1; :0]; ns:rr@1; h:0; i:0; while[i<#ns; if[(ns@i)~b; h:1]; i+:1]; h};monoerr)
+rmrf::{[p] p:cvec p; r:@[{[q] !q};p;:]; if[(r@0)=1; @[{[q] del q};p;:]]; if[(r@0)=1; :0]; ns:r@1; i:0; while[i<#ns; rmrf[(p,"/"),ns@i]; i+:1]; @[{[q] del q};p;:]; 0}
+Qfrm::({[x] rmrf x; nul};monoerr)
 
 / ---- shell ----
 Qsleep::({[x] sleep x; nul};monoerr)

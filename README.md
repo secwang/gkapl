@@ -37,9 +37,9 @@ The goal is a pragmatic, **MIT-licensed** compatibility layer:
   to install on Unix-like systems (macOS, Linux, FreeBSD and OpenBSD).
   The only external utility used by the default runtime is `curl`, for
   `⎕http`/`⎕curl`/`⎕ws`; time and memory functions use gk builtins.
-  Optional persistence packages and examples use standard POSIX shell
-  tools (`mkdir`/`find`/`rm`); build/test scripts use make and standard
-  POSIX utilities.
+  Optional persistence packages still use POSIX `mkdir` to create
+  directories; file traversal and cleanup use gk directory enumeration and
+  `⎕frm`; build/test scripts use make and standard POSIX utilities.
 - Classic APL interaction beyond workspace `)save`/`)load` (tradfns, the
   full `)`-command zoo, `⎕`-family bloat, line-edited REPL) is deliberately
   out of scope.

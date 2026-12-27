@@ -31,7 +31,7 @@ res←setbuf lines ⋄ res←2 k 'tag' ⋄ res←⎕assert (res=0)∧((0 ⎕json
 res←setbuf mk('one' 'two') ⋄ ∆inq←⊂'1 k ''x''' ⋄ res←(1 2)G 'one' ⋄ res←⎕assert (res=0)∧((0 ⎕json ∆m['lines'])≡'[1]')
 res←setbuf mk('one' 'two') ⋄ ∆inq←⊂'1 k ''y''' ⋄ res←(1 2)V 'one' ⋄ res←⎕assert (res=0)∧((0 ⎕json ∆m['lines'])≡'[1]')
 ⍝ file commands
-pfn←'/tmp/gkapl_ale_test.txt' ⋄ zz0←⎕sh 'rm -f /tmp/gkapl_ale_test.txt' ⋄ res←setbuf lines ⋄ res←w pfn ⋄ res←⎕assert (res=0)∧(∆f=0)∧((0 ⎕json ⎕fl pfn)≡(0 ⎕json lines))
+pfn←'/tmp/gkapl_ale_test.txt' ⋄ zz0←⎕frm '/tmp/gkapl_ale_test.txt' ⋄ res←setbuf lines ⋄ res←w pfn ⋄ res←⎕assert (res=0)∧(∆f=0)∧((0 ⎕json ⎕fl pfn)≡(0 ⎕json lines))
 ∆f←1 ⋄ res←q 0 ⋄ res←⎕assert (res=12)∧(∆quit=0)∧(∆name≡pfn)
 ∆f←0 ⋄ res←E '/tmp/gkapl_ale_missing.txt' ⋄ res←⎕assert (res=22)
 res←setbuf mk1 'x' ⋄ res←e pfn ⋄ res←⎕assert (res=0)∧(∆≡lines)∧(∆name≡pfn)∧(_=3)
@@ -39,5 +39,5 @@ res←setbuf (0⍴⊂'') ⋄ res←0 r (mk('head' 'tail')) ⋄ res←⎕assert (
 res←setbuf (0⍴⊂'') ⋄ res←0 r pfn ⋄ res←⎕assert (res=0)∧(_=3)∧(∆≡lines)
 res←(1 1)W pfn ⋄ res←⎕assert (res=0)∧((0 ⎕json ⎕fl pfn)≡'["alpha","beta","gamma","alpha"]')
 res←setbuf lines ⋄ res←wq pfn ⋄ res←⎕assert (res=0)∧(∆quit=1)
-zz0←⎕sh 'rm -f /tmp/gkapl_ale_test.txt' ⋄ zz0←RESET 0
+zz0←⎕frm '/tmp/gkapl_ale_test.txt' ⋄ zz0←RESET 0
 ⎕← 'PASS ale line editor'

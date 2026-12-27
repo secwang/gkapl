@@ -345,6 +345,21 @@ if ! printf '%s\n' "$OUT" | grep -q 'gkapl APL keyboard' || ! printf '%s\n' "$OU
   exit 1
 fi
 
+# pure-gkapl recursive delete via ⎕frm
+mkdir -p "$TMP/rmtree/sub"
+printf 'x\n' > "$TMP/rmtree/sub/a.k"
+printf "z←⎕loadlib 'sys'\n⎕←⎕fexists '%s/rmtree/sub/a.k'\nz←⎕frm '%s/rmtree'\n⎕←⎕fexists '%s/rmtree'\n" "$TMP" "$TMP" "$TMP" > "$TMP/frmtest.gkapl"
+OUT=$("$ROOT/bin/gkapl" "$TMP/frmtest.gkapl" 2>&1)
+if [ "$OUT" != "1
+0" ]; then
+  echo "FAIL quad frm tree delete: got [$OUT]" >&2
+  exit 1
+fi
+if [ -e "$TMP/rmtree" ]; then
+  echo "FAIL quad frm left path behind" >&2
+  exit 1
+fi
+
 # schema form of ⎕csv (gk native typed CSV reader)
 printf '1,"Smith, John",1.5\n2,Jane,2.5\n' > "$TMP/schema.csv"
 printf '1\n2\n' > "$TMP/onecol.csv"

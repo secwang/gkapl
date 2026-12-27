@@ -9,7 +9,7 @@ loadcmd←{r←⎕sqlload dbdir ⋄ 'loaded'}
 tabscmd←{'tables: ',(0 ⎕json (⎕sqltabs ⍬))}
 partcmd←{r←⎕sqlpart ('sp' 's' dbpart) ⋄ 'partitioned sp by s'}
 init←{
-  ok←0<≢⎕sh 'if [ -d "',dbdir,'" ]; then printf yes; fi'
+  ok←⎕isdir dbdir
   ok: loadcmd ⍬
   r←⎕sql 'create table s(s varchar(5),name varchar(20),status int,city varchar(15))' ⋄ r←⎕sql 'insert into s values(''s1'',''smith'',20,''london''),(''s2'',''jones'',10,''paris''),(''s3'',''adam'',30,''london'')'
   r←⎕sql 'create table sp(s varchar(5),p varchar(6),qty int)' ⋄ r←⎕sql 'insert into sp values(''s1'',''p1'',300),(''s2'',''p1'',100),(''s3'',''p2'',200)'

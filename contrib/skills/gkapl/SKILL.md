@@ -166,7 +166,8 @@ Important details for agents:
   `f ⍬`, 1, or 2); APL numbers reach C as i64/f64 atoms and strings as char
   vectors.  Default `std/sys.k` adds lowercase system
   functions: `⎕fr`/`path ⎕fw`/`path ⎕fa`/`⎕fl`/`path ⎕fwl`/`⎕fdel`/`⎕fren`
-  (files), `⎕ls`/`⎕isdir` (directory listing and directory test),
+  (files), `⎕ls`/`⎕isdir`/`⎕fexists`/`⎕frm` (directory listing/test, exists,
+  recursive delete),
   `⎕sh`/`⎕curl`/`⎕http`/`⎕ws`/`⎕sleep`, `⎕json`/`⎕csv` (text or
   line list), `⎕timer`/`⎕timeroff`, `⎕ipc`, `⎕keccak`/`⎕md5`/`⎕sha1`/`⎕sha2`,
   `⎕enc`/`⎕dec`, `⎕w`, `⎕kb` (APL keyboard glyph chart), and `⎕sign`

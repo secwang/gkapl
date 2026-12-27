@@ -160,10 +160,10 @@ sqlrun::{[s] sqt::sqtok[cvec s]; sqp::0; r:nul; go:1; while[go; if[sqkw[`semi]; 
 
 / ---- persistence / partition primitives ----
 sqlmkdir::{[p] r:"" 8:("mkdir -p ",shq[cvec p]); if[~((r@0)=0); '"DB MKDIR ERROR"]; nul}
-sqlshlines::{[cmd] r:"" 8:cmd; $[((r@0)=0); r@1; '"DB SHELL ERROR"]}
 sqlbase::{[p] bs:0j+ic cvec p; n:#bs; i:n-1; while[(i>0)&(~((bs@i)=47)); i-:1]; st:$[(bs@i)=47; i+1; 0]; o:""; j:st; while[j<n; o:o,bmap[bs@j]; j+:1]; o}
 sqlstripk::{[s] n:#s; if[n>2; if[((ic cvec s)@(n-2))=46; if[((ic cvec s)@(n-1))=107; s:(-2)_s]]]; s}
-sqlfindk::{[p] ls:sqlshlines["find ",shq[cvec p]," -type f -name '*.k' -print"]; if[((4:ls)=(-3)); ls:,ls]; o:kv 0#0; i:0; while[i<#ls; ln:ls@i; if[(#ln)>0; o:o,,ln]; i+:1]; o}
+sqldfindk::{[p] p:cvec p; r:@[{[q] !q};p;:]; if[(r@0)=1; '"DB FIND ERROR"]; ns:r@1; o:kv 0#0; i:0; while[i<#ns; fq:(p,"/"),ns@i; rr:@[{[q] !q};fq;:]; if[(rr@0)=0; o:o,sqldfindk[fq]]; if[(rr@0)=1; if[(((-2)#fq)~".k"); o:o,,fq]]; i+:1]; o}
+sqlfindk::{[p] sqldfindk[cvec p]}
 sqlvstr::{[v] t:4:v; $[((t=4)|(t=(-4))); $v; $[((t=3)|(t=(-3))); cvec v; $v]]}
 sqluniqvals::{[col] uv:0#col; i:0; while[i<#col; v:col@i; fd:0; j:0; while[j<#uv; if[(uv@j)=v; fd:1]; j+:1]; if[fd=0; uv:uv,v]; i+:1]; uv}
 sqlconcattbl::{[t1;t2] k1:!t1; k2:!t2; if[~((#k1)=#k2); '"DB SCHEMA MISMATCH"]; o:.(); i:0; while[i<#k1; cn:k1@i; if[~(sqinlist[cn;k2]); '"DB SCHEMA MISMATCH"]; o:sqlput[o;cn;(t1[cn]),t2[cn]]; i+:1]; o}

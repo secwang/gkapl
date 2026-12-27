@@ -1,6 +1,6 @@
 ⍝ gkapl SQL example — loads the optional sql package (lib/sql/sql.gkapl + sql.k)
 ⍝ Run: bin/gkapl examples/gkapl/sql.gkapl
-z←⎕loadlib 'sql' ⋄ z←⎕sh 'rm -rf /tmp/gkapl_db_demo'
+z←⎕loadlib 'sql' ⋄ z←⎕frm '/tmp/gkapl_db_demo'
 
 ⍝ --- DDL / DML -------------------------------------------------
 r←⎕sql 'create table s(s varchar(5) primary key,name varchar(20),status int,city varchar(15))' ⋄ r←⎕sql 'insert into s values(''s1'',''smith'',20,''london''),(''s2'',''jones'',10,''paris''),(''s3'',''adam'',20,''london'')'
@@ -22,4 +22,4 @@ r←⎕sql 'drop table s' ⋄ r←⎕sql 'drop table p' ⋄ r←⎕sql 'drop tab
 ⎕← ⎕sqlload '/tmp/gkapl_db_demo/flat' ⋄ ⎕← ⍕(⍴(⎕sqltabs ⍬))
 r←⎕sql 'drop table s' ⋄ r←⎕sql 'drop table p' ⋄ r←⎕sql 'drop table sp' ⋄ ⎕← ⎕sqlload '/tmp/gkapl_db_demo/part'
 ⎕← ⎕sql 'select s,sum(qty) as qty from sp group by s order by s'
-z←⎕sh 'rm -rf /tmp/gkapl_db_demo'
+z←⎕frm '/tmp/gkapl_db_demo'

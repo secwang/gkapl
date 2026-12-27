@@ -5,10 +5,9 @@ rxhas←{pat←,⍺ ⋄ pat≡'':0 ⋄ ('.*(',pat,')','.*')⎕re ,⍵}
 rxsrch←{pat←,⍺ ⋄ str←,⍵ ⋄ len←≢str ⋄ pat≡'':¯1 0 ⋄ su←{⍵↓str}¨⍳len ⋄ msk←{(('(',pat,')','.*')⎕re ⍵)}¨su ⋄ st←msk⍳1 ⋄ st=len:¯1 0 ⋄ lens←⌽1+⍳len-st ⋄ ok←{(pat ⎕re (⍵↑st↓str))}¨lens ⋄ st,⊃((ok/lens),0)}
 rxrep←{pat repl lim←⍺ ⋄ str←,⍵ ⋄ len←≢str ⋄ out←'' ⋄ pos←0 ⋄ mn←0 ⋄ L: pos≥len:out,pos↓str ⋄ qq←pat rxsrch pos↓str ⋄ st←qq[0] ⋄ st<0:out,pos↓str ⋄ ln←qq[1] ⋄ ln=0:out,pos↓str ⋄ ab←pos+st ⋄ mn←mn+1 ⋄ rp←(lim=0)∨((lim>0)∧(mn≤lim))∨((lim<0)∧(mn=(-lim))) ⋄ out←out,(st↑pos↓str) ⋄ rp=1:→R ⋄ out←out,(ln↑ab↓str) ⋄ →A ⋄ R: out←out,repl ⋄ A: pos←ab+ln ⋄ ((lim>0)∧(mn≥lim)):out,pos↓str ⋄ ((lim<0)∧(mn≥(-lim))):out,pos↓str ⋄ →L}
 esc←{((⎕ucs 9) '\t' 0) rxrep ⍵,'$'}
-fileexists←{0<≢⎕sh ('if test -r "',⍵,'"; then printf 1; fi')}
 aslines←{0=≢⍵:0⍴⊂'' ⋄ ((≡⍵)≤1)∧((≢⍴⍵)≤1):(0⍴⊂''),⊂,⍵ ⋄ ⍵}
 wlines←{ls←aslines ⍵ ⋄ 0=≢ls:⍺ ⎕fw '' ⋄ ⍺ ⎕fwl ls}
-readif←{fileexists ⍵:⎕fl ⍵ ⋄ 0⍴⊂''}
+readif←{⎕fexists ⍵:⎕fl ⍵ ⋄ 0⍴⊂''}
 alines←{ls←(readif ⍺),aslines ⍵ ⋄ 0=≢ls:⍺ ⎕fw '' ⋄ ⍺ ⎕fwl ls}
 fname←{nm←∆name ⋄ nm≡'':→S ⋄ →D ⋄ S:∆name∘←⍵ ⋄ D:0}
 
@@ -46,10 +45,10 @@ v←{⍺←1,≢∆ ⋄ rc←chkrange ⍺ ⋄ rc≠0:rc ⋄ pat←regpat ⍵ ⋄
 gprompt←{zz←p ⍵ ⋄ l0←nextline ⍬ ⋄ zz←eval l0 ⋄ 0}
 G←{⍺←1,≢∆ ⋄ ⍺ (gprompt g) ⍵}
 V←{⍺←1,≢∆ ⋄ ⍺ (gprompt v) ⍵}
-e←{(∆f≠0):2 perr 24 ⋄ fileexists ⍵:→GO ⋄ 1 perr 22 ⋄ GO: ls←⎕fl ⍵ ⋄ ∆∆∘←∆ ⋄ ∆∘←ls ⋄ ∆e∘←'UTF-8' ⋄ ∆nl∘←13 10 ⋄ ∆name∘←⍵ ⋄ __∘←_ ⋄ _∘←≢∆ ⋄ 0}
+e←{(∆f≠0):2 perr 24 ⋄ ⎕fexists ⍵:→GO ⋄ 1 perr 22 ⋄ GO: ls←⎕fl ⍵ ⋄ ∆∆∘←∆ ⋄ ∆∘←ls ⋄ ∆e∘←'UTF-8' ⋄ ∆nl∘←13 10 ⋄ ∆name∘←⍵ ⋄ __∘←_ ⋄ _∘←≢∆ ⋄ 0}
 E←{of←∆f ⋄ ∆f∘←0 ⋄ st←e ⍵ ⋄ st=0:0 ⋄ ∆f∘←of ⋄ st}
 efn←{(∆f≠0):2 perr 24 ⋄ (≡⍵)=2:→SH ⋄ (≢⍵)=0:→GD ⋄ 3 perr 11 ⋄ SH: (≢⍴⍵)>2:3 perr 4 ⋄ GD: zz←RESET ⍬ ⋄ ∆∘←⍵ ⋄ __∘←_ ⋄ _∘←≢⍵ ⋄ 0}
-r←{rc←chkline ⍺ ⋄ rc≠0:rc ⋄ isf←((≢⍴⍵)=1)∧((≡⍵)=1) ⋄ (isf):→F ⋄ d0←⍵ ⋄ →RD ⋄ F: fileexists ⍵:→RF ⋄ 1 perr 22 ⋄ RF: d0←⎕fl ⍵ ⋄ RD: ∆∆∘←∆ ⋄ ∆∘←(⍺↑∆),d0,⍺↓∆ ⋄ ∆f∘←1 ⋄ __∘←_ ⋄ _∘←⍺+≢d0 ⋄ (isf=0):→D ⋄ zz←fname ⍵ ⋄ D: 0}
+r←{rc←chkline ⍺ ⋄ rc≠0:rc ⋄ isf←((≢⍴⍵)=1)∧((≡⍵)=1) ⋄ (isf):→F ⋄ d0←⍵ ⋄ →RD ⋄ F: ⎕fexists ⍵:→RF ⋄ 1 perr 22 ⋄ RF: d0←⎕fl ⍵ ⋄ RD: ∆∆∘←∆ ⋄ ∆∘←(⍺↑∆),d0,⍺↓∆ ⋄ ∆f∘←1 ⋄ __∘←_ ⋄ _∘←⍺+≢d0 ⋄ (isf=0):→D ⋄ zz←fname ⍵ ⋄ D: 0}
 w←{⍺←1,≢∆ ⋄ rc←chkrange ⍺ ⋄ rc≠0:rc ⋄ zz←⍵ wlines ∆[rngidx ⍺] ⋄ ∆f∘←0 ⋄ zz←fname ⍵ ⋄ 0}
 W←{⍺←1,≢∆ ⋄ rc←chkrange ⍺ ⋄ rc≠0:rc ⋄ zz←⍵ alines ∆[rngidx ⍺] ⋄ ∆f∘←0 ⋄ zz←fname ⍵ ⋄ 0}
 q←{(∆f≠0):12⊣⎕←'DIRTY' ⋄ ∆quit∘←1 ⋄ 0}
