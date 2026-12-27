@@ -377,7 +377,8 @@ Quad names resolve case-insensitively and are written in lowercase APL style.
   values (APL numeric literals arrive as i64/f64 atoms, strings as char
   vectors), and `gk_err` messages surface as APL errors.  `⎕2` remains the raw
   gk `2:` verb: it expects an i32 valence and returns a linked function value
-  rather than an APL function pair.
+  rather than an APL function pair.  A complete buildable example lives in
+  `examples/ffi/` (`Makefile`, `ffi.c`, `ffi.gkapl`).
 - Shell / HTTP / WebSocket via shell + curl: `⎕sh cmd`,
   `⎕curl args`, `⎕http url` (GET), `url ⎕http body` (POST JSON),
   `url ⎕ws message` (WebSocket one-shot; curl 8.11+ for `ws://`),

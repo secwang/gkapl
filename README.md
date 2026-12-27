@@ -322,11 +322,12 @@ r←t gdb_sel (⍬ ⍬ ('s' 'qty'))
 The standard SQL front end is the `sql` package: `lib/sql/sql.gkapl` is the
 entry and `lib/sql/sql.k` is the auto-loaded K backend (`⎕loadlib 'sql'`;
 `sys` is already loaded; `⎕sql`, `⎕sqlsave`, `⎕sqlload`, `⎕sqlpart`,
-`⎕sqltabs` become available); `examples/` is split into `data/`, `gkapl/` and `k/`:
+`⎕sqltabs` become available); `examples/` is split into `data/`, `gkapl/`, `ffi/` and `k/`:
 
 ```sh
 ./bin/gkapl examples/gkapl/sql.gkapl      # create/query/save/load/partition demo
 ./bin/gkapl examples/gkapl/gkapldb.gkapl # gkapldb core API + time types demo
+make -C examples/ffi && ./bin/gkapl examples/ffi/ffi.gkapl  # C extension via ⎕ffi
 ../gk/gk -q examples/k/gkapldb_bench.k   # gkapldb 100k-row benchmark
 ./examples/k/bench_compare.sh             # gkapldb vs DuckDB (needs duckdb)
 ```
@@ -482,6 +483,10 @@ examples/gkapl/    APL demos and executable APL tests:
   serialization.gkapl    gk ⎕1 binary serialization round-trip tests
   cloc.gkapl             cloc-style summary of project .k and .gkapl files
   yaml.gkapl             block-YAML tokenizer in dense APL (dayaml Y.apln port)
+examples/ffi/      C extension example (⎕ffi):
+  Makefile               build ffi.so against ../../../gk/gk.h
+  ffi.c                  C extension: GK_FN entry points, gk values, gk_err
+  ffi.gkapl              APL calls: lib ⎕ffi ('c_add' 2), strings, vectors
 examples/k/        K-only benchmarks and test harnesses:
   exampletests           shell runner for all example tests
   exampletests.k         K runner for SQL/gkapldb example cases

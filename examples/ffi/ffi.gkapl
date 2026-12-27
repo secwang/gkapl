@@ -1,0 +1,25 @@
+⍝ ffi.gkapl — call C functions from APL through ⎕ffi.
+⍝ Build:  make -C examples/ffi
+⍝ Run:    ./bin/gkapl examples/ffi/ffi.gkapl  (from the project root)
+
+lib←'examples/ffi/ffi.so'
+
+add←lib ⎕ffi ('c_add' 2)       ⍝ dyadic: two arguments
+upper←lib ⎕ffi ('c_upper' 1)   ⍝ monadic: one argument
+sum←lib ⎕ffi ('c_sum' 1)
+range←lib ⎕ffi ('c_range' 1)
+greet←lib ⎕ffi ('c_greet' 1)
+version←lib ⎕ffi ('c_version' 0)  ⍝ valence 0: call with a dummy argument
+fail←lib ⎕ffi ('c_fail' 1)
+
+⎕← 'add:     ',⍕ 2 add 3
+⎕← 'add f64: ',⍕ 1.5 add 2.25
+⎕← 'upper:   ',upper 'hello, gkapl'
+⎕← 'sum:     ',⍕ sum 1 2 3 4 5
+⎕← 'sum f64: ',⍕ sum 1.5 2.5 3.25
+⎕← 'range:   ',⍕ range 5
+⎕← 'greet:   ',greet 'gkapl'
+⎕← 'version: ',version ⍬
+
+⍝ Uncomment to see a C gk_err surface as an APL error:
+⍝ fail 'x'
