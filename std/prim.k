@@ -66,7 +66,12 @@ rs:{[sh;x] s:normsh sh; n:*/s; r:0#0j; if[n>0; v:fl x; if[(#v)=0; v:,fillof x]; 
 
 / ---- atom operations ----
 gcond:{[c] t:4:c; $[(t>0); $[(c=1);1; $[(c=0);0; '"DOMAIN ERROR"]]; $[((t<0)&((#c)=1)); gcond[c@0]; '"DOMAIN ERROR"]]}
-apfloor:{[x] t:4:x; $[((t=2)|(t=9)); (_x)*1j; $[((t=(-2))|(t=(-9))); (_x)*1j; $[(t=0); (mo[apfloor])' x; x]]]}
+arr1:{[f;x] $[((4:x)=0)&((#^x)>1)&(isnumarr x); (^x)#f[fl x]; nul]}
+arr2a:{[f;x;y] $[((4:x)=0)&((4:y)=0)&((#^x)>1)&((^x)~^y)&(isnumarr x)&(isnumarr y); (^x)#f[fl x;fl y]; nul]}
+arr2b:{[f;x;y] $[((4:x)=0)&((4:y)>0)&(numty[4:y])&((#^x)>1)&(isnumarr x); (^x)#f[fl x;y]; nul]}
+arr2c:{[f;x;y] $[((4:x)>0)&(numty[4:x])&((4:y)=0)&((#^y)>1)&(isnumarr y); (^y)#f[x;fl y]; nul]}
+arr2:{[f;x;y] $[((4:x)=0); $[((4:y)=0); arr2a[f;x;y]; arr2b[f;x;y]]; arr2c[f;x;y]]}
+apfloor:{[x] r:arr1[apfloor;x]; if[~nul~r; :r]; t:4:x; $[((t=2)|(t=9)); (_x)*1j; $[((t=(-2))|(t=(-9))); (_x)*1j; $[(t=0); (mo[apfloor])' x; x]]]}
 apceil:{[x] -apfloor[-x]}
 sgn:{[x] $[x>0;1; $[x<0;-1;0]]}
 fact:{[x] $[x<2;1j; $[x>20; '"DOMAIN ERROR"; x*fact[x-1]]]}
@@ -194,15 +199,15 @@ encl:{[a;x] v:x; n:#a; r:kv(n#0); i:n-1; q:v; while[~(i<0); r[i]:q!a@i; q:q div 
 
 / ---- primitive pairs ----
 fasn:{[x] x}
-sgnv:{[x] if[~(numty[4:x]); :mo[sgn;x]]; (x>0)-(x<0)}
+sgnv:{[x] r:arr1[sgnv;x]; if[~nul~r; :r]; if[~(numty[4:x]); :mo[sgn;x]]; (x>0)-(x<0)}
 numty:{[t] ((t=1)|(t=2)|(t=8)|(t=9))|((t=(-1))|(t=(-2))|(t=(-8))|(t=(-9)))}
 factv:{[x] mo[fact;x]}
 resv:{[x;y] if[~(fast2[x;y]); :ew[resat;x;y]]; y-x*_ (y%x)}
 fast2:{[x;y] tx:4:x; ty:4:y; if[~((numty tx)&(numty ty)); :0]; if[(tx>0)|(ty>0); :1]; (#x)=#y}
 safe2:{[x;y] &/(((x<4000000000000000000j)&(x>(-4000000000000000000j)))&((y<4000000000000000000j)&(y>(-4000000000000000000j))))}
 safem:{[x;y] &/(((x<3037000499j)&(x>(-3037000499j)))&((y<3037000499j)&(y>(-3037000499j))))}
-mx:{[x;y] tx:4:x; ty:4:y; if[(tx>0)&(ty>0); :x|y]; if[~(fast2[x;y]); :ew[{x|y};x;y]]; x|y}
-mn:{[x;y] tx:4:x; ty:4:y; if[(tx>0)&(ty>0); :x&y]; if[~(fast2[x;y]); :ew[{x&y};x;y]]; x&y}
+mx:{[x;y] tx:4:x; ty:4:y; if[(tx>0)&(ty>0); :x|y]; if[(tx=0)|(ty=0); r:arr2[mx;x;y]; if[~nul~r; :r]]; if[~(fast2[x;y]); :ew[{x|y};x;y]]; x|y}
+mn:{[x;y] tx:4:x; ty:4:y; if[(tx>0)&(ty>0); :x&y]; if[(tx=0)|(ty=0); r:arr2[mn;x;y]; if[~nul~r; :r]]; if[~(fast2[x;y]); :ew[{x&y};x;y]]; x&y}
 isint:{[t] (t=1)|(t=8)}
 isivec:{[x] t:4:x; (t=1)|(t=8)|(t=(-1))|(t=(-8))}
 jmax:9223372036854775807j
@@ -213,19 +218,19 @@ sabs:{[x] tx:4:x; if[~isint tx; :abs x]; if[~(tx=8); x:x+0j]; if[x=jmin; '"DOMAI
 sadd:{[x;y] tx:4:x; ty:4:y; if[~((isint tx)&(isint ty)); :x+y]; if[~(tx=8); x:x+0j]; if[~(ty=8); y:y+0j]; if[y>0; if[x>(jmax-y); '"DOMAIN ERROR"]]; if[y<0; if[x<(jmin-y); '"DOMAIN ERROR"]]; x+y}
 ssub:{[x;y] tx:4:x; ty:4:y; if[~((isint tx)&(isint ty)); :x-y]; if[~(tx=8); x:x+0j]; if[~(ty=8); y:y+0j]; if[y<0; if[x>(jmax+y); '"DOMAIN ERROR"]]; if[y>0; if[x<(jmin+y); '"DOMAIN ERROR"]]; x-y}
 smul:{[x;y] tx:4:x; ty:4:y; if[~((isint tx)&(isint ty)); :x*y]; if[~(tx=8); x:x+0j]; if[~(ty=8); y:y+0j]; if[(x=0)|(y=0); :0j]; if[(x=1); :y]; if[(y=1); :x]; if[(x=jmin)|(y=jmin); '"DOMAIN ERROR"]; if[(x=(-1)); :0j-y]; if[(y=(-1)); :0j-x]; ax:abs x; ay:abs y; if[ax>(jmax div ay); '"DOMAIN ERROR"]; x*y}
-add2:{[x;y] tx:4:x; ty:4:y; if[(tx=8)&(ty=8); if[((x<4000000000000000000j)&(x>(-4000000000000000000j)))&((y<4000000000000000000j)&(y>(-4000000000000000000j))); :x+y]]; if[(tx>0)&(ty>0); if[~(((tx=1)|(tx=8))&((ty=1)|(ty=8))); :x+y]]; if[~(fast2[x;y]); :ew[sadd;x;y]]; if[safe2[x;y]; :x+y]; ew[sadd;x;y]}
-sub2:{[x;y] tx:4:x; ty:4:y; if[(tx=8)&(ty=8); if[((x<4000000000000000000j)&(x>(-4000000000000000000j)))&((y<4000000000000000000j)&(y>(-4000000000000000000j))); :x-y]]; if[(tx>0)&(ty>0); if[~(((tx=1)|(tx=8))&((ty=1)|(ty=8))); :x-y]]; if[~(fast2[x;y]); :ew[ssub;x;y]]; if[safe2[x;y]; :x-y]; ew[ssub;x;y]}
-mul2:{[x;y] tx:4:x; ty:4:y; if[(tx=8)&(ty=8); if[((x<3037000499j)&(x>(-3037000499j)))&((y<3037000499j)&(y>(-3037000499j))); :x*y]]; if[(tx>0)&(ty>0); if[~(((tx=1)|(tx=8))&((ty=1)|(ty=8))); :x*y]]; if[~(fast2[x;y]); :ew[smul;x;y]]; if[safem[x;y]; :x*y]; ew[smul;x;y]}
-div2:{[x;y] tx:4:x; ty:4:y; if[(tx>0)&(ty>0); :x%y]; if[~(fast2[x;y]); :ew[{x%y};x;y]]; x%y}
-le:{[x;y] tx:4:x; ty:4:y; if[(tx>0)&(ty>0); :(x<y)|(x=y)]; if[~(fast2[x;y]); :ew[{(x<y)|(x=y)};x;y]]; (x<y)|(x=y)}
-ge:{[x;y] tx:4:x; ty:4:y; if[(tx>0)&(ty>0); :(x>y)|(x=y)]; if[~(fast2[x;y]); :ew[{(x>y)|(x=y)};x;y]]; (x>y)|(x=y)}
-neq:{[x;y] tx:4:x; ty:4:y; if[(tx>0)&(ty>0); :(x>y)|(x<y)]; if[~(fast2[x;y]); :ew[{(x>y)|(x<y)};x;y]]; (x>y)|(x<y)}
-lt2:{[x;y] tx:4:x; ty:4:y; if[(tx>0)&(ty>0); :x<y]; if[~(fast2[x;y]); :ew[{x<y};x;y]]; x<y}
-gt2:{[x;y] tx:4:x; ty:4:y; if[(tx>0)&(ty>0); :x>y]; if[~(fast2[x;y]); :ew[{x>y};x;y]]; x>y}
-eq2:{[x;y] tx:4:x; ty:4:y; if[(tx>0)&(ty>0); :x=y]; if[~(fast2[x;y]); :ew[{x=y};x;y]]; x=y}
-nand2:{[x;y] tx:4:x; ty:4:y; if[(tx>0)&(ty>0); :1-(x&y)]; if[~(fast2[x;y]); :ew[{1-(x&y)};x;y]]; 1-(x&y)}
-nor2:{[x;y] tx:4:x; ty:4:y; if[(tx>0)&(ty>0); :1-(x|y)]; if[~(fast2[x;y]); :ew[{1-(x|y)};x;y]]; 1-(x|y)}
-pow2:{[x;y] tx:4:x; ty:4:y; if[(tx>0)&(ty>0); :x^y]; if[~(fast2[x;y]); :ew[{x^y};x;y]]; x^y}
+add2:{[x;y] tx:4:x; ty:4:y; if[(tx=8)&(ty=8); if[((x<4000000000000000000j)&(x>(-4000000000000000000j)))&((y<4000000000000000000j)&(y>(-4000000000000000000j))); :x+y]]; if[(tx>0)&(ty>0); if[~(((tx=1)|(tx=8))&((ty=1)|(ty=8))); :x+y]]; if[(tx=0)|(ty=0); r:arr2[add2;x;y]; if[~nul~r; :r]]; if[~(fast2[x;y]); :ew[sadd;x;y]]; if[safe2[x;y]; :x+y]; ew[sadd;x;y]}
+sub2:{[x;y] tx:4:x; ty:4:y; if[(tx=8)&(ty=8); if[((x<4000000000000000000j)&(x>(-4000000000000000000j)))&((y<4000000000000000000j)&(y>(-4000000000000000000j))); :x-y]]; if[(tx>0)&(ty>0); if[~(((tx=1)|(tx=8))&((ty=1)|(ty=8))); :x-y]]; if[(tx=0)|(ty=0); r:arr2[sub2;x;y]; if[~nul~r; :r]]; if[~(fast2[x;y]); :ew[ssub;x;y]]; if[safe2[x;y]; :x-y]; ew[ssub;x;y]}
+mul2:{[x;y] tx:4:x; ty:4:y; if[(tx=8)&(ty=8); if[((x<3037000499j)&(x>(-3037000499j)))&((y<3037000499j)&(y>(-3037000499j))); :x*y]]; if[(tx>0)&(ty>0); if[~(((tx=1)|(tx=8))&((ty=1)|(ty=8))); :x*y]]; if[(tx=0)|(ty=0); r:arr2[mul2;x;y]; if[~nul~r; :r]]; if[~(fast2[x;y]); :ew[smul;x;y]]; if[safem[x;y]; :x*y]; ew[smul;x;y]}
+div2:{[x;y] tx:4:x; ty:4:y; if[(tx>0)&(ty>0); :x%y]; if[(tx=0)|(ty=0); r:arr2[div2;x;y]; if[~nul~r; :r]]; if[~(fast2[x;y]); :ew[{x%y};x;y]]; x%y}
+le:{[x;y] tx:4:x; ty:4:y; if[(tx>0)&(ty>0); :(x<y)|(x=y)]; if[(tx=0)|(ty=0); r:arr2[le;x;y]; if[~nul~r; :r]]; if[~(fast2[x;y]); :ew[{(x<y)|(x=y)};x;y]]; (x<y)|(x=y)}
+ge:{[x;y] tx:4:x; ty:4:y; if[(tx>0)&(ty>0); :(x>y)|(x=y)]; if[(tx=0)|(ty=0); r:arr2[ge;x;y]; if[~nul~r; :r]]; if[~(fast2[x;y]); :ew[{(x>y)|(x=y)};x;y]]; (x>y)|(x=y)}
+neq:{[x;y] tx:4:x; ty:4:y; if[(tx>0)&(ty>0); :(x>y)|(x<y)]; if[(tx=0)|(ty=0); r:arr2[neq;x;y]; if[~nul~r; :r]]; if[~(fast2[x;y]); :ew[{(x>y)|(x<y)};x;y]]; (x>y)|(x<y)}
+lt2:{[x;y] tx:4:x; ty:4:y; if[(tx>0)&(ty>0); :x<y]; if[(tx=0)|(ty=0); r:arr2[lt2;x;y]; if[~nul~r; :r]]; if[~(fast2[x;y]); :ew[{x<y};x;y]]; x<y}
+gt2:{[x;y] tx:4:x; ty:4:y; if[(tx>0)&(ty>0); :x>y]; if[(tx=0)|(ty=0); r:arr2[gt2;x;y]; if[~nul~r; :r]]; if[~(fast2[x;y]); :ew[{x>y};x;y]]; x>y}
+eq2:{[x;y] tx:4:x; ty:4:y; if[(tx>0)&(ty>0); :x=y]; if[(tx=0)|(ty=0); r:arr2[eq2;x;y]; if[~nul~r; :r]]; if[~(fast2[x;y]); :ew[{x=y};x;y]]; x=y}
+nand2:{[x;y] tx:4:x; ty:4:y; if[(tx>0)&(ty>0); :1-(x&y)]; if[(tx=0)|(ty=0); r:arr2[nand2;x;y]; if[~nul~r; :r]]; if[~(fast2[x;y]); :ew[{1-(x&y)};x;y]]; 1-(x&y)}
+nor2:{[x;y] tx:4:x; ty:4:y; if[(tx>0)&(ty>0); :1-(x|y)]; if[(tx=0)|(ty=0); r:arr2[nor2;x;y]; if[~nul~r; :r]]; if[~(fast2[x;y]); :ew[{1-(x|y)};x;y]]; 1-(x|y)}
+pow2:{[x;y] tx:4:x; ty:4:y; if[(tx>0)&(ty>0); :x^y]; if[(tx=0)|(ty=0); r:arr2[pow2;x;y]; if[~nul~r; :r]]; if[~(fast2[x;y]); :ew[{x^y};x;y]]; x^y}
 
 
 / match / tally

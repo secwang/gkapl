@@ -4,7 +4,7 @@
 invreg:()
 vopt:()
 / gk compares closures by source and ignores captures; key invreg by bd serialization.
-invadd:{[f;i] invreg::invreg,,((bd f);i)}
+invadd:{[f;i] k:bd f; n:#invreg; hit:0; j:0; while[(j<n)&(hit=0); if[((invreg@j)@0)~k; hit:1]; j+:1]; if[hit=0; invreg::invreg,,(k;i)]; 1}
 propget:{[tab;f] n:#tab; r:nul; i:0; while[i<n; p:tab@i; if[(p@0)~f; r:p@1; i:n]; i+:1]; r}
 invfind:{[f] k:bd f; n:#invreg; r:nul; i:0; while[i<n; p:invreg@i; if[k~p@0; r:p@1; i:n]; i+:1]; r}
 invtry:{[f] r:@[{invof x};f;:]; $[(r@0)=0; r@1; nul]}
@@ -48,31 +48,41 @@ axn:{[x] $[((#^x)=0); 1; (^x)@0]}
 prv:{[l] r:@[{vk x};l;:]; $[((r@0)=0); r@1; l]}
 
 / ---- reduce ----
-redid:{[f] v:propget[redidreg;f]; $[nul~v; '"DOMAIN ERROR"; v]}
+rgd:nopair
+rgfp:nopair
+rgsetd:{[f] rgd::f@1; 1}
+rgsetf:{[f] rgfp::f; 1}
+redid:{[f] $[nul~propget[redidreg;f]; '"DOMAIN ERROR"; propget[redidreg;f]]}
 safesum:{[x;n] lim:jmax div n; &/[(~(x<(-lim)))&(~(x>lim))]}
 redplus:{[x] n:#x; if[n=0; :0j]; if[n=1; :x@0]; if[safesum[x;n]; :+/x]; acc:x@0; i:1; while[i<n; acc:sadd[acc;x@i]; i+:1]; acc}
 redtimes:{[x] n:#x; if[n=0; :1j]; if[n=1; :x@0]; if[0j in x; :0j]; acc:x@0; i:1; while[i<n; acc:smul[acc;x@i]; i+:1]; acc}
-redfast:{[f;x] g:redfastget[f]; $[nul~g; nul; call1[g;x]]}
-rgo:{[f;x;n] i:n-2; acc:x@(n-1); while[~(i<0); acc:ap2[f;x@i;acc]; i-:1]; acc}
-redgen:{[f;x] n:axn x; $[(n=0); redid f; rgo[f;x;n]]}
-red1:{[f;x] out:nul; if[isat x; out:x]; if[~isat x; if[(axn x)=0; out:redid f]; if[(axn x)>0; rf:redfast[f;x]; if[nul~rf; out:redgen[f;x]]; if[~(nul~rf); out:rf]]]; out}
+rfget:{[g;x] $[nul~g; nul; call1[g;x]]}
+redfast:{[f;x] rfget[redfastget[f];x]}
+rgo1:{[x;n] fl:rgd; i:n-2; acc:x@(n-1); while[~(i<0); acc:call2[fl;x@i;acc]; i-:1]; acc}
+rgo:{[f;x;n] rgsetd f; rgo1[x;n]}
+redgen:{[f;x] $[(axn x)=0; redid f; rgo[f;x;axn x]]}
+red1r:{[f;x;r] $[nul~r; redgen[f;x]; r]}
+red1:{[f;x] $[isat x; x; $[((axn x)=0); redid f; red1r[f;x;redfast[f;x]]]]}
 redlast:{[f;x] if[isbvx x; :red1[f;x]]; $[((#^x)<2); red1[f;x]; (redlast[f;])' x]}
 redfirst:{[f;x] red1[f;x]}
 
-axred:{[f;a;x] r:rnk x; ai:axck[a;x]; out:nul; if[r=1; out:redlast[f;x]]; if[r=2; out:$[(ai=0); redfirst[f;x]; redlast[f;x]]]; if[r>2; if[ai=(r-1); out:redlast[f;x]]; if[~(ai=(r-1)); y:trperm[x;axperm[r;ai]]; out:redlast[f;y]]]; out}
-axscan:{[f;a;x] r:rnk x; ai:axck[a;x]; out:nul; if[r=1; out:scanlast[f;x]]; if[r=2; out:$[(ai=0); scanfirst[f;x]; scanlast[f;x]]]; if[r>2; if[ai=(r-1); out:scanlast[f;x]]; if[~(ai=(r-1)); p:axperm[r;ai]; out:trperm[scanlast[f;trperm[x;p]];invperm[p]]]]; out}
+keep:{[a;v] v}
+axred:{[f;a;x] $[(rnk x)=0; axck[a;x]; $[(rnk x)=1; keep[axck[a;x];redlast[f;x]]; $[(rnk x)=2; keep[axck[a;x];$[(axck[a;x])=0; redfirst[f;x]; redlast[f;x]]]; $[(axck[a;x])=((rnk x)-1); redlast[f;x]; redlast[f;trperm[x;axperm[(rnk x);axck[a;x]]]]]]]]}
+axscan:{[f;a;x] $[(rnk x)=0; axck[a;x]; $[(rnk x)=1; keep[axck[a;x];scanlast[f;x]]; $[(rnk x)=2; keep[axck[a;x];$[(axck[a;x])=0; scanfirst[f;x]; scanlast[f;x]]]; $[(axck[a;x])=((rnk x)-1); scanlast[f;x]; trperm[scanlast[f;trperm[x;axperm[(rnk x);axck[a;x]]]];invperm[axperm[(rnk x);axck[a;x]]]]]]]]}
 opred:{[f] mf:{[x] redlast[f;x]}; df:{[x;y] nyi2[x;y]}; am:{[ax;x] axred[f;ax;x]}; ad:{[ax;x;y] nyi2[x;y]}; (mf;df;am;ad)}
 opred1:{[f] mf:{[x] redfirst[f;x]}; df:{[x;y] nyi2[x;y]}; am:{[ax;x] axred[f;ax;x]}; ad:{[ax;x;y] nyi2[x;y]}; (mf;df;am;ad)}
 
 / ---- scan ----
 scanplus:{[x] n:#x; if[n=0; :x]; if[n=1; :x]; if[safesum[x;n]; :+\x]; out:n#x@0; acc:x@0; out[0]:acc; i:1; while[i<n; acc:sadd[acc;x@i]; out[i]:acc; i+:1]; out}
 scantimes:{[x] n:#x; if[n=0; :x]; if[n=1; :x]; out:n#x@0; acc:x@0; out[0]:acc; i:1; while[i<n; acc:smul[acc;x@i]; out[i]:acc; i+:1]; out}
-scanf:{[f;x] g:scanfget[f]; $[nul~g; nul; call1[g;x]]}
-scanv:{[f;x] n:#x; out:nul; if[n=0; out:x]; if[n>0; sf:scanf[f;x]; if[nul~sf; out:scanvb[f;x;n]]; if[~(nul~sf); out:sf]]; out}
-scanvb:{[f;x;n] l:kv(n#0); i:0; while[i<n; l[i]:red1[f;(i+1)#x]; i+:1]; prv l}
+scanf:{[f;x] rfget[scanfget[f];x]}
+scanv:{[f;x] $[(#x)=0; x; $[~(nul~scanf[f;x]); scanf[f;x]; scanvb[f;x;#x]]]}
+scanvb1:{[x;n] fl:rgfp; l:kv(n#0); i:0; while[i<n; l[i]:red1[fl;(i+1)#x]; i+:1]; prv l}
+scanvb:{[f;x;n] rgsetf f; scanvb1[x;n]}
 scanlast:{[f;x] if[isbvx x; :scanfb[f;x;axn x]]; $[isat x; x; $[((#^x)<2); scanv[f;x]; (scanlast[f;]) ' x]]}
-scanfirst:{[f;x] out:nul; if[isat x; out:x]; if[~isat x; sf:scanf[f;x]; if[~(nul~sf); out:sf]; if[nul~sf; n:axn x; if[n=0; out:x]; if[n>0; out:scanfb[f;x;n]]]]; out}
-scanfb:{[f;x;n] l:kv(n#0); i:0; while[i<n; l[i]:redfirst[f;(i+1)#x]; i+:1]; prv l}
+scanfirst:{[f;x] $[isat x; x; $[~(nul~scanf[f;x]); scanf[f;x]; $[(axn x)=0; x; scanfb[f;x;axn x]]]]}
+scanfb1:{[x;n] fl:rgfp; l:kv(n#0); i:0; while[i<n; l[i]:redfirst[fl;(i+1)#x]; i+:1]; prv l}
+scanfb:{[f;x;n] rgsetf f; scanfb1[x;n]}
 
 / named registry handlers (keep std/registry.k entries short)
 rfplus:{[x] $[isivec[x]; redplus x; +/x]}
@@ -93,10 +103,21 @@ opscan1:{[f] mf:{[x] scanfirst[f;x]}; df:{[x;y] nyi2[x;y]}; am:{[ax;x] axscan[f;
 
 / ---- each ----
 edok:{[x;y] if[isat x; :1]; if[isat y; :1]; (^x)~^y}
-evecdf:{[f;x;y] if[edok[x;y]; :call2[f@1;x;y]]; fv:f@1; x fv' y}
+edev:{[g;x;y] x g' y}
+evecdf:{[f;x;y] $[edok[x;y]; call2[f@1;x;y]; edev[f@1;x;y]]}
 eachdfnm:{[id;x] zzv:dfnbuild[id]; b:zzv@0; $[isat x; call1[b;x]; b' x]}
 eachdfnd:{[id;x;y] zzv:dfnbuild[id]; b:zzv@1; x b' y}
+dfnappmV:{[id;x] zzv:dfnbuild[id]; call1[zzv@0;x]}
+dfnappmd:{[id;l;r] $[(isat l); dfnappmV[id;r]; $[((^l)~^r); dfnappmV[id;r]; eachdfnd[id;l;r]]]}
 dfeachpair:{[id] ({[x] eachdfnm[id;x]};{[x;y] eachdfnd[id;x;y]})}
+eachm0:{[f;x] call1[f@0;x]}
+eachgenm1:{[g;x] g' x}
+eachgenm:{[g;x] $[isat x; call1[g;x]; eachgenm1[g;x]]}
+eachmrt2:{[f;x] $[isfn f; $[(fnidof f)<0; eachgenm[f@0;x]; $[(#ss[5:f@0;"dfnsrcon["])>0; eachgenm[f@0;x]; eachdfnm[fnidof f;x]]]; eachgenm[f@0;x]]}
+eachmrt:{[f;x] $[~(nul~evecget[f]); eachm0[f;x]; eachmrt2[f;x]]}
+eachgen2:{[g;x;y] x g' y}
+eachdrt2:{[f;x;y] $[isfn f; $[(fnidof f)<0; eachgen2[f@1;x;y]; $[(#ss[5:f@0;"dfnsrcon["])>0; eachgen2[f@1;x;y]; eachdfnd[fnidof f;x;y]]]; eachgen2[f@1;x;y]]}
+eachdrt:{[f;x;y] $[~(nul~evecget[f]); evecdf[f;x;y]; eachdrt2[f;x;y]]}
 opeachraw:{[f] if[~(nul~evecget[f]); :(f@0;{[x;y] evecdf[f;x;y]})]; if[isfn f; id:fnidof f; if[~(id<0); src:5:f@0; if[~((#ss[src;"dfnsrcon["])>0); :dfeachpair[id]]]]; ({[x] fv:f@0; $[isat x; fv[x]; fv' x]};{[x;y] fv:f@1; x fv' y})}
 opeach:{[f] r:opeachraw[f]; iff:invtry f; if[~nul~iff; invadd[r;opeachraw[iff]]]; r}
 
@@ -129,7 +150,8 @@ diadd:{[x;y] y-x}
 disub:{[x;y] x-y}
 dimul:{[x;y] y%x}
 didiv:{[x;y] x%y}
-invdy:{[f;x;y] g:propget[dyinvreg;f]; $[nul~g; '"DOMAIN ERROR"; g[x;y]]}
+invdyc:{[g;x;y] $[nul~g; '"DOMAIN ERROR"; g[x;y]]}
+invdy:{[f;x;y] invdyc[propget[dyinvreg;f];x;y]}
 powmp:{[f;n;x] y:x; i:0; while[i<n; y:ap1[f;y]; i+:1]; y}
 powmn:{[f;n;x] invf:invof f; y:x; i:0; while[i<n; y:ap1[invf;y]; i+:1]; y}
 powdp:{[f;n;x;y] v:y; i:0; while[i<n; v:ap2[f;x;v]; i+:1]; v}

@@ -99,10 +99,23 @@ more layers around it.
 | gk native schema CSV | `⎕csv` 10k rows ~1.15 s | ~3–6 ms | gk builtin wrapper, keep |
 | gk set/member/interval/decode wrappers | `x∊y` 2000×1000 ~304 ms | ~2.8 ms | replaces K loops with gk verbs, keep |
 | `¨` direct apply for elementwise primitives | `-¨` 10M ~7.2 s | ~13–16 ms | registry `e` flag, keep |
+| static derived-form lowering (`+/`, `+\`, `-¨`, `x+¨y`, `+/[1]`) | per-call `opred`/`opscan`/`opeach` + closure creation ~60–250 µs | direct `redlast`/`scanlast`/`sneg`/`evecdf`/`axred` calls ~2–10 µs | compiler lowering, keep |
+| static train lowering (`f g x`, `(f g h) x`) | runtime `tralist` pair ~200 µs | inline direct calls | compiler lowering, keep |
+| thin reduce/scan/each dispatch | `g:...; call1[g;x]` 20–40 µs/call (function arg + locals in gk) | ~2–5 µs via direct call/helper | remove gk closure-copy pattern, keep |
+| flat primitive lifts for numeric rank>1 arrays | `A×A` 1000×1000 ~2–3.8 s, `A+A` ~1.2–1.9 s | ~12–20 ms via flatten + gk verb + reshape | thin gk-verb wrapper, keep |
+| simple scalar dfn each lowering (`{⍵+1}¨⍳1M`) | ~1.4–2.0 s per-element dfn/`add2` | ~4 ms direct vectorized primitive call | compiler lowering, keep |
+| compound scalar dfn each lowering (`{(⍵+1)×2}¨⍳1M`) | ~1.9 s per-element scalar calls | ~6–9 ms via elementwise body check + `dfnappmV` | compile-time token check, keep |
+| dynamic derived operands (`f/`, `f\`, `f¨` with function variables) | runtime `opred`/`opscan`/`opeach` closure creation ~40–250 µs/call | direct `redlast`/`scanlast`/`eachmrt`/`eachdrt` helpers ~2–8 µs/call | thin runtime helpers, keep |
+| generic user reduce/scan fallback (`rgo`/`scanvb`) | gk function-arg + locals fixed ~30 µs/call | global slot + local-free wrappers ~4 µs fixed | remove gk closure-copy pattern, keep |
+| reduce/scan primitive dispatch after helper fix | `+/`/`+\` small inputs ~50–140 µs/call | ~5–10 µs/call | measured hot-path gain, keep |
 
 Nested dfns that capture outer locals keep the generic each path because
 their body is compiled inside the wrapper's scope; their fast path would
-need extra closure machinery, so it stays simple.
+need extra closure machinery, so it stays simple.  Elementwise scalar dfn
+bodies are detected from their tokens and applied to the whole argument;
+dynamic variables that hold arbitrary dfn bodies still take the per-element
+each path.  `invadd` deduplicates keys so dynamic derived forms no longer
+grow `invreg` on every evaluation.
 
 ## Module boundaries
 
