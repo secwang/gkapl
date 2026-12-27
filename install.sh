@@ -6,13 +6,17 @@ PREFIX="${PREFIX:-${HOME}/.local}"
 DESTDIR="${DESTDIR:-}"
 BUNDLE_GK="${BUNDLE_GK:-1}"
 GK_BIN="${GK_BIN:-}"
+BREW=0
 
 usage() {
   cat <<'EOF'
 Usage: ./install.sh [--prefix DIR] [--destdir DIR] [--no-gk] [--gk PATH]
+       ./install.sh --brew
 
 Default --prefix is $HOME/.local, so the command is installed at
 $HOME/.local/bin/gkapl and the runtime at $HOME/.local/libexec/gkapl.
+--brew taps secwang/gkapl from this repository and installs gkapl with
+Homebrew instead (macOS).
 EOF
 }
 
@@ -49,6 +53,10 @@ while [ "$#" -gt 0 ]; do
       GK_BIN=${1#--gk=}
       shift
       ;;
+    --brew)
+      BREW=1
+      shift
+      ;;
     --help|-h)
       usage
       exit 0
@@ -60,6 +68,12 @@ while [ "$#" -gt 0 ]; do
       ;;
   esac
 done
+
+if [ "$BREW" = 1 ]; then
+  command -v brew >/dev/null 2>&1 || { echo "install.sh: brew not found" >&2; exit 1; }
+  brew tap secwang/gkapl https://github.com/secwang/gkapl
+  exec brew install secwang/gkapl/gkapl
+fi
 
 DIR=$(CDPATH= cd -P "$(dirname "$0")" && pwd)
 cd "$DIR"

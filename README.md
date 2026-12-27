@@ -122,7 +122,19 @@ and optional `lib/` K modules are unaffected (reload needed modules with
 ## Installation
 
 `gkapl` installs as a single command on `PATH` plus an internal runtime
-directory (BSD/GNU `make` compatible; macOS and OpenBSD supported):
+directory (BSD/GNU `make` compatible; macOS and OpenBSD supported).
+
+On macOS, Homebrew can install it from this repository's formula (gk is
+built from the pinned source as a resource, and everything stays inside
+Homebrew's Cellar):
+
+```sh
+brew tap secwang/gkapl https://github.com/secwang/gkapl
+brew install gkapl                    # or ./install.sh --brew
+brew uninstall gkapl                  # remove; brew untap secwang/gkapl to drop the tap
+```
+
+Plain `make` installation:
 
 ```sh
 make install                          # default PREFIX=$HOME/.local
