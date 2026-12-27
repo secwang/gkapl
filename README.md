@@ -247,10 +247,11 @@ are compatibility no-ops for `⎕loadlib`.  In K mode the same loader is
   first (when inside a script), then the working directory.  For saving
   with a relative path, the current script directory is used when inside a
   script, otherwise the working directory.
-- Custom packages load with `⎕loadlib 'name'` / `gkapl.loadlib["name"]`.
-  Resolution looks in the current script directory (skipping the currently
-  running script itself), working directory, `lib/`, then colon-separated
-  `GKAPLPATH` directories, trying `<dir>/<name>/<name>.gkapl` first and then
+- Packages load with `⎕loadlib 'name'` / `gkapl.loadlib["name"]`.
+  Resolution checks the standard `lib/` package directory first, then custom
+  search directories: current script directory (skipping the currently
+  running script itself), working directory, and colon-separated
+  `GKAPLPATH`, trying `<dir>/<name>/<name>.gkapl` first and then
   `<dir>/<name>.gkapl`.  A `<name>` ending in `.gkapl` is treated as an
   explicit absolute or script/CWD-relative file path.  The sibling
   `<base>.k` backend, when present, loads automatically after the `.gkapl`

@@ -783,8 +783,8 @@ Classic APL session workspaces are saved/loaded with `)save` and `)load`
   only APL globals (`V*` in `.k.gkapl`) plus workspace metadata; runtime
   helpers and K-mode variables are not saved.
 - **Loading paths**: `load.k` derives the root from its own path;
-  `std/` is loaded by default and `lib/` on demand.  Custom library names
-  search the current script directory, CWD, `lib/`, and `GKAPLPATH`
+  `std/` is loaded by default and `lib/` on demand.  Library names check
+  `lib/` first, then the current script directory, CWD, and `GKAPLPATH`
   (colon-separated); absolute paths may name a `.gkapl` file, a package
   folder, or a suffixless package basename.  Script runs (`runfile`/`⎕runfile`,
   `bin/gkapl script`) push the script's directory as the current script

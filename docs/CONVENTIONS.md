@@ -103,11 +103,12 @@ Rules for `.gkapl`:
    `utils` is already loaded and acts as a no-op.
 3. Package resolution tries each search directory for
    `<dir>/<name>/<name>.gkapl` (package folder) first, then
-   `<dir>/<name>.gkapl` (single-file package).  Search order: current script
-   directory (skipping the currently running script itself), working
-   directory, package `lib/`, then colon-separated `GKAPLPATH`.  A name
-   ending in `.gkapl` is treated as an explicit absolute or script/CWD
-   relative file path and used directly.
+   `<dir>/<name>.gkapl` (single-file package).  Search order: package `lib/`
+   first (standard packages take precedence over same-named loose files),
+   current script directory (skipping the currently running script itself),
+   working directory, then colon-separated `GKAPLPATH`.  A name ending in
+   `.gkapl` is treated as an explicit absolute or script/CWD relative file
+   path and used directly.
 4. After loading `<base>.gkapl`, the loader auto-loads the sibling
    `<base>.k` when it exists.  APL+K packages rely on this: the APL wrapper
    entry runs first, then the K backend defines its namespace and glue

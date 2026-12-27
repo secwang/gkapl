@@ -12,14 +12,15 @@
 
 z←⎕loadlib 'sql'
 dbdir←'/tmp/gkapl_ipcdb'
+dbpart←dbdir,'_part'
 
 savecmd←{
-  r←⎕sqlsave '/tmp/gkapl_ipcdb'
+  r←⎕sqlsave dbdir
   'saved'
 }
 
 loadcmd←{
-  r←⎕sqlload '/tmp/gkapl_ipcdb'
+  r←⎕sqlload dbdir
   'loaded'
 }
 
@@ -28,12 +29,12 @@ tabscmd←{
 }
 
 partcmd←{
-  r←⎕sqlpart ('sp' 's' '/tmp/gkapl_ipcdb_part')
+  r←⎕sqlpart ('sp' 's' dbpart)
   'partitioned sp by s'
 }
 
 init←{
-  ok←0<≢⎕sh 'if [ -d /tmp/gkapl_ipcdb ]; then printf yes; fi'
+  ok←0<≢⎕sh 'if [ -d "',dbdir,'" ]; then printf yes; fi'
   ok: loadcmd ⍬
   r←⎕sql 'create table s(s varchar(5),name varchar(20),status int,city varchar(15))'
   r←⎕sql 'insert into s values(''s1'',''smith'',20,''london''),(''s2'',''jones'',10,''paris''),(''s3'',''adam'',30,''london'')'

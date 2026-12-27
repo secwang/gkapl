@@ -56,10 +56,11 @@ write tests for the language, or use APL's array notation for computation.
   time from another K process (repeated loads are no-ops and preserve APL
   state); run other scripts with `gkapl.runfile[path]` or
   `⎕runfile 'path'`.  Loader roots and lib search paths derive from
-  `load.k`'s own path (independent of directory name/CWD); custom libs are
-  searched in current script dir (skipping the running script itself), CWD,
-  `lib/`, then `GKAPLPATH` (colon separated), trying
-  `<dir>/<name>/<name>.gkapl` then `<dir>/<name>.gkapl`; script/workspace
+  `load.k`'s own path (independent of directory name/CWD); standard `lib/`
+  packages are checked first, then custom libs in current script dir
+  (skipping the running script itself), CWD, and `GKAPLPATH` (colon
+  separated), trying `<dir>/<name>/<name>.gkapl` then `<dir>/<name>.gkapl`;
+  script/workspace
   relative paths resolve against the current script directory first, then
   CWD.  Absolute package paths may name the `.gkapl` file, its package
   folder, or a suffixless basename.  Startup is ~15-20 ms; `'all'` adds the

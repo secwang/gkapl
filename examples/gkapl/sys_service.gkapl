@@ -9,7 +9,7 @@
 z←⎕loadlib 'sys'
 tick←{⎕←'tick'}
 0.2 ⎕timer tick
-⎕timer ⍬
+⎕← 'timer interval: ',⍕⎕timer ⍬
 
 answer←{⍵+1}
 5611 ⎕ipc answer

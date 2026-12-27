@@ -144,6 +144,16 @@ if [ "$OUT" != "from GKAPLPATH" ]; then
   exit 1
 fi
 
+# standard lib/ packages take precedence over same-named files in script dir
+mkdir "$TMP/shadow"
+printf "'DECOY'\n" > "$TMP/shadow/gkapldb.gkapl"
+printf "z←⎕loadlib 'gkapldb'\n'ok'\n" > "$TMP/shadow/use_pkg.gkapl"
+OUT=$("$ROOT/bin/gkapl" "$TMP/shadow/use_pkg.gkapl" 2>&1)
+if [ "$OUT" != "ok" ]; then
+  echo "FAIL standard package precedence: got [$OUT]" >&2
+  exit 1
+fi
+
 # package folder: <dir>/<name>/<name>.gkapl, sibling <name>.k auto-loads
 mkdir "$TMP/extlib/mixpkg"
 printf 'mixap←{⍵*2}\n' > "$TMP/extlib/mixpkg/mixpkg.gkapl"

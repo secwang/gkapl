@@ -2,7 +2,7 @@
 ⍝ Run: bin/gkapl examples/gkapl/sql.gkapl
 
 z←⎕loadlib 'sql'
-⎕← ⎕sh 'rm -rf /tmp/gkapl_db_demo'
+z←⎕sh 'rm -rf /tmp/gkapl_db_demo'
 
 ⍝ --- DDL / DML -------------------------------------------------
 r←⎕sql 'create table s(s varchar(5) primary key,name varchar(20),status int,city varchar(15))'
@@ -39,3 +39,4 @@ r←⎕sql 'drop table p'
 r←⎕sql 'drop table sp'
 ⎕← ⎕sqlload '/tmp/gkapl_db_demo/part'
 ⎕← ⎕sql 'select s,sum(qty) as qty from sp group by s order by s'
+z←⎕sh 'rm -rf /tmp/gkapl_db_demo'
