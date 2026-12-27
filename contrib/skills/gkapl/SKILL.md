@@ -112,6 +112,18 @@ Important details for agents:
 - **Global assignment in dfns:** `x∘←expr` assigns the APL global `x`
   (ordinary `x←expr` is local to the dfn).  Scalar global targets are
   supported; this is the Dyalog `∘←` form used by the ALE port.
+- **UTF-8 strings:** strings are UTF-8 byte vectors.  `⎕UCS` converts
+  between UTF-8 byte strings and Unicode codepoints (`⎕UCS '中'` → `20013`,
+  `⎕UCS 20013` → `'中'`; `≢⎕UCS s` counts codepoints).  `⎕wcwidth s` returns
+  per-codepoint terminal column widths (CJK/emoji 2, combining/control 0,
+  others 1) and `⎕width s` returns their sum.
+- **Vectorize hot loops:** element-by-element indexed assignment
+  (`r[i]←...`) and `r←r,item` inside a dfn loop are O(n²) (thousands of
+  boxed slot updates can take seconds; 100k numeric slots tens of seconds).
+  Preallocate and scatter in one indexed assignment (`r[idx]←vals`), or build
+  with `f¨v` / array primitives; `¨` over primitive or simple scalar dfns
+  has a vectorized fast path.  Vectorized code is often ~20–100× faster on
+  large files/lines.
 - **Numeric types and power:** `⎕ic`/`⎕UCS` return i64 arrays and membership/
   set operations (`∊`, `∩`, `∼`, `⍳`) accept mixed integer/float widths.
   `x⋆y` preserves i64 when both inputs are integers, `y≥0`, and the result is
@@ -167,7 +179,7 @@ Important details for agents:
   vectors.  Default `std/sys.k` adds lowercase system
   functions: `⎕fr`/`path ⎕fw`/`path ⎕fa`/`⎕fl`/`path ⎕fwl`/`⎕fdel`/`⎕fren`
   (files), `⎕ls`/`⎕isdir`/`⎕fexists`/`⎕frm` (directory listing/test, exists,
-  recursive delete),
+  recursive delete), `⎕wcwidth`/`⎕width` (Unicode display width),
   `⎕sh`/`⎕curl`/`⎕http`/`⎕ws`/`⎕sleep`, `⎕json`/`⎕csv` (text or
   line list), `⎕timer`/`⎕timeroff`, `⎕ipc`, `⎕keccak`/`⎕md5`/`⎕sha1`/`⎕sha2`,
   `⎕enc`/`⎕dec`, `⎕w`, `⎕kb` (APL keyboard glyph chart), and `⎕sign`

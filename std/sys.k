@@ -31,6 +31,15 @@ psplit::{[p] p:cvec p; n:#p; l:-1; i:0; while[i<n; if[(p@i)="/"; l:i]; i+:1]; if
 Qfexists::({[x] p:cvec x; r:@[{[q] !q};p;:]; if[(r@0)=0; :1]; q:psplit p; d:q@0; b:q@1; rr:@[{[q] !q};d;:]; if[(rr@0)=1; :0]; ns:rr@1; h:0; i:0; while[i<#ns; if[(ns@i)~b; h:1]; i+:1]; h};monoerr)
 rmrf::{[p] p:cvec p; r:@[{[q] !q};p;:]; if[(r@0)=1; @[{[q] del q};p;:]]; if[(r@0)=1; :0]; ns:r@1; i:0; while[i<#ns; rmrf[(p,"/"),ns@i]; i+:1]; @[{[q] del q};p;:]; 0}
 Qfrm::({[x] rmrf x; nul};monoerr)
+/ Unicode display width: combining/control 0, East Asian wide/emoji 2, else 1
+cwcp::{[cp]
+  if[(cp<32)|((cp>126)&(cp<160)); :0];
+  if[((cp>767)&(cp<880))|((cp>6831)&(cp<6912))|((cp>7615)&(cp<7680))|((cp>8202)&(cp<8208))|((cp>8399)&(cp<8448))|((cp>65023)&(cp<65040))|((cp>65055)&(cp<65072))|(cp=65279); :0];
+  if[((cp>4351)&(cp<4448))|(cp=9001)|(cp=9002)|((cp>11903)&(cp<12351))|((cp>12351)&(cp<42192))|((cp>44031)&(cp<55204))|((cp>63743)&(cp<64256))|((cp>65039)&(cp<65050))|((cp>65071)&(cp<65136))|((cp>65279)&(cp<65377))|((cp>65503)&(cp<65511))|((cp>127743)&(cp<129792))|((cp>131071)&(cp<262142)); :2];
+  1}
+cwidths::{[x] t:4:x; cps:$[(t=3)|(t=(-3)); u8dec x; $[t>0; ,x; x]]; n:#cps; out:0#0j; i:0; while[i<n; out:out,0j+cwcp[cps@i]; i:i+1]; out}
+Qwcwidth::({[x] cwidths x};monoerr)
+Qwidth::({[x] +/cwidths x};monoerr)
 
 / ---- shell ----
 Qsleep::({[x] sleep x; nul};monoerr)

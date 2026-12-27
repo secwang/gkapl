@@ -374,11 +374,17 @@ Operators bind tighter than trains; operators may be chained (`+/¨`,
 
 ## 9. System variables and system functions
 
-- `⎕UCS` (default `std/gk.k`) converts integer codepoint scalars/vectors to
-  characters and character arrays back to codepoints (gk `ci`/`ic`, ASCII
-  oriented: codepoints must be integers in 0..255; non-integers and
-  out-of-range values raise `DOMAIN ERROR`, empty numeric input returns an
-  empty character vector).
+- `⎕UCS` (default `std/gk.k`) converts between Unicode codepoint scalars/
+  vectors and UTF-8 byte strings: numeric input encodes to UTF-8 characters
+  (codepoints must be integers in 0..0x10FFFF excluding surrogates; invalid
+  values raise `DOMAIN ERROR`), character input decodes UTF-8 bytes to
+  codepoints (invalid UTF-8 raises `DOMAIN ERROR`).  Empty numeric input
+  returns an empty character vector and empty string input returns an empty
+  numeric vector; `≢⎕UCS s` counts codepoints.
+- `⎕wcwidth` and `⎕width` (default `std/sys.k`) measure terminal display
+  width of a UTF-8 string (or numeric codepoint vector): `⎕wcwidth s` returns
+  one width per codepoint (combining/control 0, East Asian wide/emoji 2,
+  others 1) and `⎕width s` returns their sum.
 - **`⎕IO` is not supported.**  Index origin is always **0**, following
   gk, everywhere: indexing, iota, grade, where, interval, encode/decode,
   axis numbering, rotate and transpose permutations.  There is no 1-based
