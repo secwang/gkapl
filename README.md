@@ -707,8 +707,9 @@ Not implemented (some return `NYI` or `DOMAIN ERROR`):
   embedding, reload and recursion rejection, `⎕w`, and
   loading after renaming the project directory.
 - `examples/gkapl/yaml.gkapl` is a dense APL block-YAML tokenizer adapted
-  from xelxebar/dayaml's Dyalog `Y.apln`; it runs its own Y.apln-derived
-  regression suite and prints `PASS yaml tokenizer`.
+  from xelxebar/dayaml's Dyalog `Y.apln` using a whole-character mask
+  pipeline; it runs its own Y.apln-derived regression suite and prints
+  `PASS yaml tokenizer`.
 - Example tests are kept in `examples/` and run with `./examples/k/exampletests`,
   which also runs `t/run_lib_tests` (SQL cases 14, gkapldb cases 22, HKEX
   matching cases, public web cases (`httpbin.org` + `wss://` echo services),

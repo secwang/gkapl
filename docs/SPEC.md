@@ -602,7 +602,10 @@ demonstrates HTTP/HTTPS/POST/WebSocket via `⎕http`/`⎕ws` against public
 `httpbin.org` and `wss://` echo services; `examples/gkapl/web_cases.gkapl` covers
 it (the web tests require network access).
 `examples/gkapl/yaml.gkapl` is a dense-APL block-YAML tokenizer adapted from
-xelxebar/dayaml's Dyalog `Y.apln`, with the Y.apln test cases ported to `⎕assert`.
+xelxebar/dayaml's Dyalog `Y.apln` using a whole-character mask pipeline
+(`c`/`k`/`d` masks compressed into tokens), with the Y.apln test cases ported
+to `⎕assert`; token starts and indentation widths are adapted for gkapl's
+shallow box model.
 `examples/gkapl/hkex_matching.gkapl` ports the HKEX matching engine in APL style on
 top of gkapldb tables, reads the attached `examples/data/dummydata.csv` through `⎕csv`, and
 `examples/gkapl/hkex_matching_cases.gkapl` contains its regression cases.  All
@@ -662,7 +665,9 @@ with `file:line: ` so the failing APL source location is visible.
    vector of boxed values may report a trailing unit dimension such as
    `2 1`).  Laminate/scan-laminate, reverse/rotate, dyadic Each, grade and
    interval index handle nested and boxed approximations using gk nested
-   lists.
+   lists; nested indexed assignment replaces whole elements instead of
+   treating strings as element lists, and nested dyadic `⍳` matches items
+   across box-shape unit dimensions.
 2. **Numbers**: no complex, bignum or rational arithmetic (i64/f64 only;
    factorial overflow raises `DOMAIN ERROR` instead of producing a bignum).
 3. **Primitives**: a few dyadic forms remain NYI (see table); `,` on matrices
@@ -679,7 +684,10 @@ with `file:line: ` so the failing APL source location is visible.
    compound primitives with known inverses; `\`/`⍀` expand accepts a boolean
    vector mask; rank frames must agree; `⍠` passes named options to
    option-aware functions; `@` (At) and `⍥` (Over) follow Dyalog semantics
-   for vector arrays and vectors of indices/masks (rank > 1 At is NYI).
+   for vector arrays with indices/masks and for rank > 1 arrays using
+   matching-shape masks, predicate masks, or major-cell indices (monadic and
+   dyadic constant/function operands, including nested arrays); `⍣≡⍨` and
+   function-mask At compose for fixed-point propagation.
 5. **Trains**: isolated 2/3+ trains, Agh-forks, and leading inline trains
    are supported; after a value, parsing remains right-to-left.  Leading
    function sequences form trains, so parentheses are required for nested

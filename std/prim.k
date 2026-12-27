@@ -246,7 +246,24 @@ rho2:{[a;x] rs[a;x]}
 
 / iota / index of
 iota1:{[x] $[isat x; $[(x<0); nyi x; $[(x=_ x); sIO+!_ x; '"DOMAIN ERROR"]]; $[((4:x)<0); $[((#x)=1); iota1[x@0]; nyi x]; nyi x]]}
-iota2:{[x;y] p:numpair[x;y]; sIO+(((p@0)?/)(p@1))}
+unboxshape:{[a]
+  sh:^a; n:#sh;
+  while[(n>1)&((sh@0)=1); sh:1_sh; n-:1];
+  if[n=(#^a); :a];
+  rs[sh;fl a]}
+iota2:{[x;y]
+  if[((4:x)~0)|((4:y)~0);
+    nx:#x; ny:#y; out:kv(ny#0); i:0;
+    while[i<ny;
+      yi:unboxshape[y@i];
+      hit:nx; j:0;
+      while[(j<nx)&(hit=nx);
+        if[matcheq[unboxshape[x@j];yi]; hit:j];
+        j+:1];
+      out[i]:hit+sIO;
+      i+:1];
+    :prv out];
+  p:numpair[x;y]; sIO+(((p@0)?/)(p@1))}
 
 / comma / catenate
 ravel:{[x] fl x}

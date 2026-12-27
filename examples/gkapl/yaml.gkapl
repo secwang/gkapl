@@ -1,114 +1,96 @@
-⍝ yaml.gkapl — block-YAML tokenizer in dense APL style.
+⍝ yaml.gkapl — block-YAML tokenizer via whole-character mask pipeline.
 ⍝ Adapted from xelxebar/dayaml's Y.apln (Dyalog APL) to gkapl's 0-based
-⍝ dfn dialect, using multiple/destructuring assignment and parallel node
-⍝ vectors.  Dyadic ⊂ follows GNU APL/APL2 partition semantics, so Y.apln's
-⍝ `c⊂⍨←m` becomes `c⊂⍨←+\m`.  Output matches every valid case in
-⍝ Y.apln's TEST function; the original's :Namespace/tradfn TEST harness and
-⍝ ⎕DR/⎕SIGNAL/⎕CR/⎕LC/⎕EN validation are represented by ⎕assert tests here.
+⍝ dfn dialect.  Instead of line-by-line helpers, the parser keeps parallel
+⍝ per-character masks (c, k, d) and extracts tokens with dense APL masking.
+⍝ Differences forced by gkapl's shallow box model: token starts are marked
+⍝ from line-leading non-space characters plus unquoted colons (rather than
+⍝ Y's p fixed-point pass), indentation widths are normalised to nesting
+⍝ levels, and leading `-?:` placeholders are stripped with a mask.  Dyadic
+⍝ ⊂ follows GNU APL/APL2 partition semantics, so Y's `c⊂⍨←m` becomes
+⍝ `c⊂⍨←+\m`.  Output matches every valid case in Y.apln's TEST function;
+⍝ the original TEST harness is represented by ⎕assert tests below.
 
 ⍝ ---- constants -------------------------------------------------
-_←0 ⋄ M←1 ⋄ S←2 ⋄ K←3 ⋄ Q←4
-E←''
-∆K←' MSKQ'
+_ M S K Q←⍳5
 TM←1 ⋄ TS←2 ⋄ TK←3
-Q1←'''' ⋄ Q2←'"'
+LF←⎕UCS 10 ⋄ HT←⎕UCS 9 ⋄ WS←HT,' '
+I←{(⊂⍵)⌷⍺}
 tt←'tag:yaml.org,2002:map' 'tag:yaml.org,2002:seq' 'tag:yaml.org,2002:str'
 ver←1 2
 hnd←'!' '!!'
 pfx←'!' 'tag:yaml.org,2002:'
+E←''
 q0←⊂E
 emptyout←(⍬ ⍬ ⍬ ⍬ ⍬ ⍬ tt q0 ver hnd pfx)
 
-⍝ ---- small utilities -------------------------------------------
-tov←{,⍵}
-trim←{
- s←tov ⍵ ⋄ n←≢s ⋄ a←(s≠' ')⍳1 ⋄ b←n-((⌽s≠' ')⍳1) ⋄ b←b⌈a
- (b-a)↑a↓s
-}
-clean←{
- s←tov ⍵ ⋄ n←≢s
- n=0 : ''
- q←2|+⍀((s=Q1)∨(s=Q2))
- mk←((s='#')∧(q=0))∧(((⍳n)=0)∨((' ',¯1↓s)=' '))
- i←mk⍳1
- i≥n : trim s
- trim i↑s
-}
-indent←{ ((tov ⍵)≠' ')⍳1 }
-unq←{
- s←tov ⍵ ⋄ n←≢s
- n<2 : s
- (s[0]=Q1)∧(s[n-1]=Q1) : 1↓¯1↓s
- (s[0]=Q2)∧(s[n-1]=Q2) : 1↓¯1↓s
- s
-}
-isseq←{
- s←tov ⍵
- s≡tov '-' : 1
- (1<≢s) : ((s[0]='-')∧(s[1]=' '))
- 0
-}
-typof←{
- s←tov ⍵
- (isseq s) : 1
- (s⍳':')<≢s : 2
- 3
-}
-keyof←{
- s←tov ⍵
- (isseq s) : ''
- i←s⍳':'
- i<≢s : trim i↑s
- ''
-}
-valof←{
- s←tov ⍵ ⋄ i←s⍳':'
- (s≡tov '-') : ''
- (isseq s) : trim 1↓s
- i<≢s : unq trim (i+1)↓s
- unq s
-}
+tov←{,⍵}                       ⍝ test helper: disclose a token vector
+pre0←{⍵=0: ⍺ ⋄ (⊂E),⍺}         ⍝ prepend an empty-string token (Y35 root row)
 
-⍝ ---- tokenizer ------------------------------------------------
-tget←{⍵≥≢⍺:2 ⋄ ⍺[⍵]}
-ywalk←{ ⍝ index ; state
- (si sd d k c ky inds typs keys vals n)←⍵
- i←⍺
- i=n : ⍵
- ((≢d)=1)∧(typs[i]=2) : i ∇ (si sd (d,0) (k,M) (c,⊂E) (ky,⊂E) inds typs keys vals n)
- ((≢d)=1)∧(typs[i]=1) : i ∇ (si sd (d,0) (k,S) (c,⊂E) (ky,⊂E) inds typs keys vals n)
- (≢d)=1 : (i+1) ∇ (si sd (d,0) (k,K) (c,⊂tov vals[i]) (ky,⊂E) inds typs keys vals n)
- T←typs[i] ⋄ V←tov vals[i]
- K0←tov keys[i] ⋄ I←inds[i]
- m←+/si<I ⋄ psi←m↑si ⋄ psd←m↑sd
- pd←psd[(≢psd)-1] ⋄ dp←pd+1
- (T=2)∧(V≡'') : (i+1) ∇ ((psi,I) (psd,dp) (d,dp) (k,M+(typs tget i+1)=1) (c,⊂E) (ky,⊂K0) inds typs keys vals n)
- (T=2) : (i+1) ∇ (psi psd (d,dp) (k,K) (c,⊂V) (ky,⊂K0) inds typs keys vals n)
- (T=1)∧(V≡'') : (i+1) ∇ ((psi,I) (psd,dp) (d,dp) (k,S) (c,⊂E) (ky,⊂E) inds typs keys vals n)
- (i+1) ∇ (psi psd (d,dp) (k,K) (c,⊂V) (ky,⊂E) inds typs keys vals n)
-}
-
+⍝ ---- parser ----------------------------------------------------
 PS←{
+ (≢⍵)=0:emptyout
  raw←{1=≡⍵: ⊂⍵ ⋄ ⍵} ⍵
- cleaned←clean¨raw
- keep←0<≢¨cleaned
- ls←cleaned[⍸keep]
- inds←(indent¨raw)[⍸keep]
- typs←typof¨ls
- keys←keyof¨ls
- vals←valof¨ls
- n←≢ls
- n=0 : emptyout
+ c←∊LF,¨raw ⋄ k←0⍴⍨≢c
 
- st←((,¯1) (,0) ¯999 0 ⍬ ⍬ inds typs keys vals n)
- fin←ywalk[0;st]
- (_ _ d k c ky _ _ _ _ _)←fin
- d←1↓d
- k←1↓k
- t←k
+ ⍝ comment/quote masks: drop comments and mark quoted ranges Q
+ k c⌿⍨←⊂n≤(⊂¯1++⍀m)⌷(m←c=LF)⌿n←+⍀(≠⍀c∊'"''')<(c='#')∧¯1⊖c∊LF⍪WS
+ k[⍸({⍵∨¯1⊖⍵}≠⍀(k=¯1)<c∊'"''')]←Q
+
+ ⍝ structural characters and indentation spaces
+ k[⍸(k∊¯1 Q)<(c∊'-?:')∧1⊖c∊LF,' ']←S
+ k[⍸sm∧im←m<(n-i⌷m⌿n←⍳≢n)=n-(i←⊂¯1++⍀m)⌷(m←c=LF)⌿n←+⍀(k=S)∨sm←c=' ']←¯2
+ k[⍸im<k=S]←0
+
+ ⍝ per-character depth d; duplicate indentation after LF/colon and insert '?'
+ d←n-(⊂¯1++⍀m)⌷(m←c=LF)⌿n←+⍀0⍪¯1↓k∊¯2 S
+ k[i←⍸(k∊S Q)<(c=':')∧1⊖c∊LF⍪WS]←S
+ d k c m⌿⍨←⊂1+m←(⍳≢k)∊(i-1)(⊣I⍸)⍨⍸¯1⊖(k=S)∨c=LF ⋄ k c(⊣@(⍸m←m∧1⊖m))⍨←S'?'
+ d+←(c=':')<n>(⊂¯1++⍀m)⌷0⍪¯1↓(1⊖m←c=LF)⌿n←+⍀¯1⊖m
+ d k c⌿⍨←⊂k≠¯1 ⋄ i←⍸(c=LF)⍱k<0
+ (≢i)=0:emptyout
+
+ ⍝ token starts: first non-space char of each content line, plus unquoted ':'
+ u←⍸~c∊LF⍪WS
+ id←+⍀c=LF
+ m←((⍳≢c)∊u[⍸≠id[u]])∨(k=S)∧c=':'
+ k←0⍴⍨≢k ⋄ k[⍸m]←S
+
+ ⍝ propagate token depth across characters; drop indentation-only lines
+ ld←d ⋄ d←(⊂+⍀m)⌷0⍪d⌿⍨m←(¯1⊖m)∨m←k=S
+ d k c⌿⍨←⊂(m∧k=¯2)⍱(d>ld)∧~m←(i⌷m⌿n)<(i←⊂¯1++⍀m)⌷(1⊖m←c=LF)⌿n←+⍀k=S
+
+ ⍝ compress characters to tokens and classify by first character (- : other)
+ d⌿⍨←m←(1↑⍨≢)⍣(~∨⌿m)⊢m←k=S
+ k←S M Q I'-:'⍳m⌿c
+ k[⍸k≡,Q]←0
+ c⊂⍨←+\m
+
+ ⍝ strip leading -?: prefix, trim whitespace, drop empty scalar tokens
+ c[i]←({w←~⍵∊'-?:' ⋄ (w⍳1)↓⍵}¨c[i←⍸('-?:'∊⍨⊃¨c)∧k∊S M Q])
+ c←({w←~⍵∊LF⍪WS ⋄ ((∨⍀w)∧⊖(∨⍀(⊖w)))⌿⍵}¨c)
+ mf←(k=0)⍲0=≢¨c
+ d k c⌿⍨←⊂mf
+ c←({1↓¯1↓⍵}¨@(⍸'"'''∊⍨∊1↑¨c)⊢c)
+
+ ⍝ collect map keys (tokens classified Q) into qq/q and drop them from c
+ q←(k=M)⍀x⍳⍨qq←∪(⊂'')⍪x←c⌿⍨k=Q
+ d k q c⌿⍨←⊂k≠Q
+
+ ⍝ normalise indentation widths to nesting levels
+ u←(⊢I⍋)∪d ⋄ d←u⍳d
+ oldd←d ⋄ oldk←k
+ n32←d+←S M∊⍨⊃k
+
+ ⍝ prepend root row when the document starts with a map/sequence
+ d←(n32↑oldd),d
+ k←(n32↑oldk),k
+ q←(n32↑0),q
+ c←c pre0 n32
+
+ ⍝ rotate kinds and mark leaves K; derive type tags
+ k⊖⍨←1 ⋄ k[⍸d≥1⊖d]←K
+ t←TM TS TK 0I M S K⍳k
  a←(≢d)⍴0
- qq←∪ky
- q←qq⍳ky
  (d k t a q c tt qq ver hnd pfx)
 }
 
