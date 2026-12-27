@@ -65,6 +65,7 @@ CMH25 for a superb implementation.
 | [`skills/gk/SKILL.md`](skills/gk/SKILL.md) | **gk agent skill**: cmh25/gk (K interpreter) build, REPL, language syntax, primitives, I/O/IPC/timers |
 | [`docs/BENCHMARK.md`](docs/BENCHMARK.md) | benchmark method and results vs gk, GNU APL and DuckDB |
 | [`docs/SETTINGS.md`](docs/SETTINGS.md) | display precision (`\p`), gk print settings, environment/paths, gk command line, namespaces and system dictionaries |
+| [`docs/KEYBOARD.md`](docs/KEYBOARD.md) | `⎕kb` keyboard chart, espanso snippet configuration (`contrib/espanso/gkapl.yaml`), installation |
 | [`docs/GK.md`](docs/GK.md) | gk K runtime notes, quirks and system facilities used by gkapl |
 | [`docs/CONVENTIONS.md`](docs/CONVENTIONS.md) | `.k` vs `.gkapl` language boundary, module layout, loading and test conventions |
 | [`README.md`](README.md) | this file: overview, install, usage, status, license |
@@ -462,7 +463,9 @@ std/               K kernel (always loaded by default):
   crypto.k         pure-K Keccak-256 + secp256k1 + Hyperliquid signer (.k.crypto)
   re.k             pure-K regex NFA matcher exposed as ⎕re / ⎕regex
   sys.k            APL-callable system exposure (files, shell, curl HTTP/WS,
-                   timer, IPC, JSON, CSV, time/⎕TS/⎕AI, crypto, ⎕w)
+                   timer, IPC, JSON, CSV, time/⎕TS/⎕AI, crypto, ⎕w, ⎕kb)
+contrib/espanso/gkapl.yaml   espanso input configuration (see docs/KEYBOARD.md)
+                   ` prefix snippets for all non-ASCII APL glyphs
 lib/               optional APL packages (manual ⎕loadlib, not loaded by default):
   dfns/dfns.gkapl        classic Dyalog dfns: birthday, days, date, easter,
                          timestamp, cal, cmpx, display/displays/displayr
@@ -633,7 +636,7 @@ Implemented and covered by the core K test suite (466 core cases):
   `cmpx`, and boxed display `display`, `displays`, `displayr`);
 - default `std/` exposures: core gk bridge `std/gk.k` (`⎕0`–`⎕6`/`⎕8`,
   `⎕gk`); `std/sys.k` (`⎕TS`, `⎕AI`, file/shell/HTTP/WebSocket/JSON/
-  CSV/timer/IPC/`⎕w`); `std/builtins.k` (all gk builtins as `⎕<name>`);
+  CSV/timer/IPC/`⎕w`/`⎕kb`); `std/builtins.k` (all gk builtins as `⎕<name>`);
   `std/crypto.k` (pure-K Keccak-256 + secp256k1 + Hyperliquid signing in
   `.k.crypto`); `std/re.k` (`⎕re`/`⎕regex` NFA regex);
 - REPL mode toggle between APL and K (gk), blank-line tolerant, file/pipe

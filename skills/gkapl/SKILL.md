@@ -24,6 +24,8 @@ write tests for the language, or use APL's array notation for computation.
   `GKPATH` are not required; set `GKAPL_QUIET=1` when piping stdin directly
   to `gk -q gkapl.k` to suppress APL prompts).
 - Language reference: `docs/SPEC.md`.
+- Keyboard chart and espanso input setup: `docs/KEYBOARD.md` (`⎕kb` prints
+  the chart; `contrib/espanso/gkapl.yaml` maps `` ` `` + key to APL glyphs).
 - Project layout / `.k` vs `.gkapl` conventions: `docs/CONVENTIONS.md`.
 - Settings / precision / gk basics: `docs/SETTINGS.md`.
 - Benchmarks: `docs/BENCHMARK.md`.
@@ -146,7 +148,8 @@ Important details for agents:
   functions: `⎕fr`/`path ⎕fw`/`path ⎕fa`/`⎕fl`/`path ⎕fwl`/`⎕fdel`/`⎕fren`
   (files), `⎕sh`/`⎕curl`/`⎕http`/`⎕ws`/`⎕sleep`, `⎕json`/`⎕csv` (text or
   line list), `⎕timer`/`⎕timeroff`, `⎕ipc`, `⎕keccak`/`⎕md5`/`⎕sha1`/`⎕sha2`,
-  `⎕enc`/`⎕dec`, `⎕w`, and `⎕sign` (pure-K Hyperliquid EIP-712/secp256k1
+  `⎕enc`/`⎕dec`, `⎕w`, `⎕kb` (APL keyboard glyph chart), and `⎕sign`
+  (pure-K Hyperliquid EIP-712/secp256k1
   signing).  Default `std/builtins.k` exposes every gk reserved builtin as
   `⎕<name>`; `std/re.k` adds `⎕re`/`⎕regex`.
   `⎕service ⍬` returns a script to gk's REPL poll loop so timer and IPC

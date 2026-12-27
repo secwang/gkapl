@@ -52,6 +52,35 @@ Qwm::{[u]
   pf:4096j; virt:ns@0*pf; used:ns@1*pf;
   (used;virt;used;0j;0j;0j)}
 Qw::({[x] Qwm[x]};monoerr)
+
+/ ---- APL keyboard chart (⎕kb) ----
+kbcw:{[s] if[(#s)=0; :0]; bs:tovec ic s; n:#bs; c:0; i:0; while[i<n; if[~((bs@i)>127)&((bs@i)<192); c+:1]; i+:1]; c}
+kbfit:{[s;w] n:w-kbcw s; if[n<0; n:0]; s,(n#" ")}
+kbdash:{[w] out:""; i:0; while[i<w; out:out,"─"; i+:1]; out}
+kbline:{[row;l;m;r;pick] out:l; n:#row; i:0; while[i<n; kk:row@i; c:$[(pick=0);kk@0;kk@1]; out:out,(kbfit[c;kk@2]); if[i<(n-1); out:out,m]; i+:1]; out,r}
+kbled:{[row;l;m;r] out:l; n:#row; i:0; while[i<n; out:out,(kbdash[(row@i)@2]); if[i<(n-1); out:out,m]; i+:1]; out,r}
+kbedges:{[row] out:(); p:0; n:#row; i:0; while[i<n; out:out,,p; p:p+((row@i)@2)+1; i+:1]; out:out,,p; out}
+kbsep:{[above;below] ea:kbedges above; eb:kbedges below; n:ea@((#ea)-1); p:0; out:""; while[~(p>n); ca:0; cb:0; j:0; while[j<#ea; if[(ea@j)=p; ca:1]; j+:1]; j:0; while[j<#eb; if[(eb@j)=p; cb:1]; j+:1]; ch:$[(p=0); "├"; $[(p=n); "┤"; $[(ca=1)&(cb=1); "┼"; $[(ca=1); "┴"; $[(cb=1); "┬"; "─"]]]]]; out:out,ch; p+:1]; out}
+kbrows:();
+kbrows:kbrows,,(("~ ⌺";"` ⋄";5);("!";"1 ¨";5);("@";"2 ¯";5);("# ⍒";"3 <";5);("$ ⍋";"4 ≤";5);("% ⌽";"5 =";5);("^ ⍉";"6 ≥";5);("& ⊖";"7 >";5);("* ⍟";"8 ≠";5);("( ⍱";"9 ∨";5);(") ⍲";"0 ∧";5);("_ !";"- ×";5);("+ ⌹";"= ÷";5);("Backspace";"";11));
+kbrows:kbrows,,((("Tab";"";8);("Q";"q ?";5);("W";"w ⍵";5);("E ⍷";"e ∊";5);("R";"r ⍴";5);("T ⍨";"t ∼";5);("Y";"y ↑";5);("U";"u ↓";5);("I ⍸";"i ⍳";5);("O ⍥";"o ○";5);("P ⍣";"p ⋆";5);("{";"[ ←";6);("} ⍬";"] →";6);("| ⊣";"\\ ⊢";6)));
+kbrows:kbrows,,((("Caps";"Lock";8);("A";"a ⍺";5);("S";"s ⌈";5);("D";"d ⌊";5);("F";"f _";5);("G";"g ∇";5);("H";"h ∆";5);("J ⍤";"j ∘";5);("K ⌸";"k '";5);("L ⌷";"l ⎕";5);(": ≡";"; ⍎";5);("\" ≢";"' ⍕";5);("Enter";"";14)));
+kbrows:kbrows,,((("Shift";"";14);("Z";"z ⊂";5);("X";"x ⊃";5);("C";"c ∩";5);("V";"v ∪";5);("B";"b ⊥";5);("N";"n ⊤";5);("M";"m |";5);("< ⍪";", ⍝";5);(">";". ⍀";5);("? ⍠";"/ ⌿";5);("Shift";"";14)));
+Qkb::{[u]
+  ls:();
+  ls:ls,,"gkapl APL keyboard (Alt/AltGr + key, Shift for upper)";
+  n:#kbrows;
+  i:0;
+  while[i<n;
+    row:kbrows@i;
+    ls:ls,,$[(i=0); kbled[row;"┌";"┬";"┐"]; kbsep[kbrows@(i-1);row]];
+    ls:ls,,kbline[row;"│";"│";"│";0];
+    ls:ls,,kbline[row;"│";"│";"│";1];
+    i+:1];
+  ls:ls,,kbled[kbrows@(n-1);"└";"┴";"┘"];
+  ls:ls,,"aliases: ⍴ ρ  ⍳ ι  ∊ ϵ  ∼ ~  ∣ |  ⋄ ◊  ⋆ *";
+  ljoin ls}
+
 / ---- JSON / CSV ----
 jsonfmt::{[i;x] . "\\j ",($i); jk x}
 Qjson::({[x] kj cvec x};{[i;x] jsonfmt[i;x]})

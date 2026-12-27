@@ -291,6 +291,14 @@ if [ "$OUT" != "6
   exit 1
 fi
 
+# ⎕kb prints the APL keyboard chart to the REPL and returns it as text
+printf "⎕kb\n∨/'gkapl APL keyboard'⍷⎕kb\n" > "$TMP/kbtest.gkapl"
+OUT=$("$ROOT/bin/gkapl" "$TMP/kbtest.gkapl" 2>&1)
+if ! printf '%s\n' "$OUT" | grep -q 'gkapl APL keyboard' || ! printf '%s\n' "$OUT" | grep -qx '1'; then
+  echo "FAIL quad kb keyboard chart: got [$OUT]" >&2
+  exit 1
+fi
+
 # schema form of ⎕csv (gk native typed CSV reader)
 printf '1,"Smith, John",1.5\n2,Jane,2.5\n' > "$TMP/schema.csv"
 printf '1\n2\n' > "$TMP/onecol.csv"

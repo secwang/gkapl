@@ -33,9 +33,9 @@ getspec:{[ctx;k] v:ctx[k]; $[nul~v; $[(k=`alpha);'"VALUE ERROR"; $[(k=`omega);'"
 
 / global variable lookup (eval inside gkapl namespace)
 qlc:{[s] bs:ic s; o:""; i:0; n:#bs; while[i<n; b:bs@i; if[(b>64)&(b<91); b+:32]; o:o,ci b; i+:1]; o}
-qsrc:{[v] q:qlc v; $[q~"io";"sIO"; $[q~"ts";"Qts[0j]"; $[q~"ai";"Qai[0j]"; $[q~"ct";"sCT"; $[q~"pp";"sPP"; $[q~"pw";"sPW"; $[q~"ml";"sML"; $[q~"rl";"sRL"; $[((#q)>2); $[(3#q)~"sql"; ("S",q); ("Q",q)]; ("Q",q)]]]]]]]]]}
+qsrc:{[v] q:qlc v; $[q~"io";"sIO"; $[q~"ts";"Qts[0j]"; $[q~"kb";"Qkb[0j]"; $[q~"ai";"Qai[0j]"; $[q~"ct";"sCT"; $[q~"pp";"sPP"; $[q~"pw";"sPW"; $[q~"ml";"sML"; $[q~"rl";"sRL"; $[((#q)>2); $[(3#q)~"sql"; ("S",q); ("Q",q)]; ("Q",q)]]]]]]]]]]}
 / name used for function-classification lookups (qsrc may be a call expression)
-qlnm:{[v] q:qlc v; $[q~"ts";"Qts"; $[q~"ai";"Qai"; qsrc v]]}
+qlnm:{[v] q:qlc v; $[q~"ts";"Qts"; $[q~"kb";"Qkb"; $[q~"ai";"Qai"; qsrc v]]]}
 qfnstart:{[ts] t:ts@0; v:t@1; r:0; if[~((qlc v)~,"w"); r:lkg[qlnm v]]; if[(qlc v)~,"w"; if[(#ts)>1; r:lkg["Qw"]]]; r}
 qstartsval:{[ts] t:ts@0; v:t@1; r:1; if[~((qlc v)~,"w"); r:1-lkg[qlnm v]]; if[(qlc v)~,"w"; if[(#ts)>1; r:1-lkg["Qw"]]]; r}
 lkg:{[qn] r:@[.;qn;:]; $[((r@0)=1); 0; isfn[r@1]]}

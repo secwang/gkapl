@@ -22,6 +22,7 @@ lib/<pkg>/              optional APL packages (manual ⎕loadlib, not default)
 examples/gkapl/*.gkapl  APL demos and standalone APL tests
 examples/k/*.k          K benchmarks, case runner/fixtures (plus shell runners)
 examples/data/*         data and benchmark assets
+contrib/espanso/gkapl.yaml  espanso input config (see docs/KEYBOARD.md)
 t/                      core K test runner and fixtures
 ```
 

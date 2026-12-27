@@ -442,6 +442,12 @@ Quad names resolve case-insensitively and are written in lowercase APL style.
   `DOMAIN ERROR`.  Variant options work on `⎕csv`, e.g.
   `(⎕csv⍠('Separator' ';')) 'a;b;c'` parses semicolon-separated fields.
 - Time: `⎕TS` (local timestamp), `⎕AI` (session times in ms).
+- Keyboard: niladic `⎕kb` returns (and REPL-displays) a boxed US APL
+  keyboard chart covering every glyph and operator gkapl accepts; keys not
+  defined by GNU APL follow the Dyalog US layout, and a trailing line lists
+  accepted spellings (`ρ`/`ι`/`ϵ`/`∼`/`∣`/`◊`/`*`).  See
+  [`KEYBOARD.md`](KEYBOARD.md) for the chart, espanso snippets and install
+  instructions.
 - Regex: `pattern ⎕re text` (alias `⎕regex`) returns `1` if the whole text
   matches `pattern`, else `0`.  Implemented as a pure-K NFA in default-loaded
   `std/re.k`.
