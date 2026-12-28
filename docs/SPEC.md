@@ -584,7 +584,11 @@ arrays, `⎕getenv` returns `''` when unset, and `⎕exit n` exits with status
   values), so strings, lists and table dictionaries cross the link directly.
   KDB-style example: `examples/gkapl/ipcdb_server.gkapl` (service mode, `5612`,
   SQL plus `:tabs`/`:save`/`:load`/`:part`) and
-  `examples/gkapl/ipcdb_client.gkapl`.
+  `examples/gkapl/ipcdb_client.gkapl`.  `examples/python/kipc.py` is a
+  Python client for the same frames (no embedded gk).
+  `examples/python/ipcbench.py` times it against the gk process
+  `examples/k/ipcbench_server.k`, which loads gkapldb and evals each
+  message as K.
 - Crypto: `⎕md5`, `⎕sha1`, `⎕sha2` (gk builtins), `keyPair ⎕enc text`,
   `keyPair ⎕dec text`; `⎕keccak text` returns the Keccak-256 hex digest;
   `⎕sign json` signs a Hyperliquid L1 action using the pure-K Keccak-256 +

@@ -23,7 +23,7 @@ examples/gkapl/*.gkapl  APL demos and standalone APL tests
 examples/k/*.k          K benchmarks, case runner/fixtures (plus shell runners)
 examples/data/*         data and benchmark assets
 examples/ffi/           C extension loaded from APL (⎕ffi)
-examples/python/        Python do/dor/script/get/set (numpy) over libgkapl.so
+examples/python/        Python embed (libgkapl.so) and raw gk binary IPC (kipc.py)
 contrib/espanso/gkapl.yaml  espanso input config (see docs/KEYBOARD.md)
 t/                      core K test runner and fixtures
 ```

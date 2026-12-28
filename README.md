@@ -419,6 +419,18 @@ The client connects with `'c' ⎕ipc ('127.0.0.1' 5612)`, sends SQL with
 gk `1:` binary serialization (`:save`/`:load`) and partitioning (`:part`)
 over the same IPC channel.  See [`docs/SPEC.md`](docs/SPEC.md) §9.1.
 
+A Python process can use that same wire without embedding gk.
+`examples/python/kipc.py` sends a sync char vector and decodes the bd
+payload (strings, lists, table dicts). `examples/python/ipcbench.py`
+starts a gk process on `examples/k/ipcbench_server.k` (gkapldb loaded,
+100k-row table `t`, port from `GKAPL_IPCBENCH_PORT`). Each message is
+K source, evaluated by the default `.m.g`, and the bench times a
+scalar, a row count, a filter, a group, and the table itself:
+
+```sh
+python3 examples/python/ipcbench.py
+```
+
 ## Agent skill
 
 The repo ships one agent-first skill in standard skill-directory layout:
@@ -542,12 +554,15 @@ examples/python/   Python calls gkapl (stdlib only, no PATH lookup):
   Makefile               build gitignored libgkapl.so from the pinned gk sources
   embed.c                init gk and load load.k inside the library
   call.py                do/dor, script, getr, numpy get/set
+  kipc.py                raw gk binary IPC client (no embed)
+  ipcbench.py            times kipc.py against the gkapldb IPC server
 examples/k/        K-only benchmarks and test harnesses:
   exampletests           shell runner for all example tests
   exampletests.k         K runner for SQL/gkapldb example cases
   sql_cases.k            SQL example cases
   gkapldb_cases.k        gkapldb core/APL API + time/typed-table/wj cases (22)
   gkapldb_bench.k        100k-row gkapldb benchmark (K script, gk \t)
+  ipcbench_server.k      gkapldb process for the Python raw-IPC bench
   hkex_matching_bench.k  HKEX matching engine throughput benchmark (K script, gk \t)
   bench_compare.sh       runs both benchmarks and prints comparison table
 docs/SPEC.md       language specification / reference

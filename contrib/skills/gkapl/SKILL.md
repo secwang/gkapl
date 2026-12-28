@@ -232,7 +232,10 @@ Important details for agents:
   look like `h←'c' ⎕ipc ('127.0.0.1' 5612)` then
   `r←'a' ⎕ipc h 'select * from s'`; gk IPC serializes K values, so table
   dictionaries cross directly.  See `examples/gkapl/ipcdb_server.gkapl`,
-  `examples/gkapl/ipcdb_client.gkapl`, `examples/gkapl/ale.gkapl` (ALE line
+  `examples/gkapl/ipcdb_client.gkapl`.  `examples/python/kipc.py` speaks
+  that wire from Python with no embed; `examples/python/ipcbench.py`
+  times it against the gk process `examples/k/ipcbench_server.k`.  See also
+  `examples/gkapl/ale.gkapl` (ALE line
   editor port; assertions in `ale_cases.gkapl`) and `docs/SPEC.md` §9.1.
 - **Notable examples:** `examples/gkapl/yaml.gkapl` is the block-YAML
   tokenizer rewritten on Y.apln's whole-character mask pipeline (~44 lines of
