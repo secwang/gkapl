@@ -31,15 +31,21 @@ write tests for the language, or use APL's array notation for computation.
 - Settings / precision / gk basics: `docs/SETTINGS.md`.
 - Benchmarks: `docs/BENCHMARK.md`.
 - Tests: `./t/run_tests` (loads `t/cases.k`, `t/cases_tacit.k`,
-  `t/cases_new.k`; 532 core cases, plus shell checks for redirect, K-mode
+  `t/cases_new.k`; 624 core cases, plus shell checks for redirect, K-mode
   `x`, workspace save/load, optional lib loading/`GKAPLPATH`, embedding and
   reload, and renamed-directory loading).  Companion gk skill:
   `contrib/skills/gk/SKILL.md`.  Optional package tests: `./t/run_lib_tests`
   (56 cases; loads `'all'`).  Example tests: `./examples/k/exampletests` runs
   lib + example tests (SQL, gkapldb, ALE, YAML, JSON, serialization, HKEX,
-  and public web endpoints).
+  jthink, aplthink).  The runner does not make outbound requests.
+  `web.gkapl` is a hand-run demo.
+  `examples/python/call.py` follows J's client: `do`/`dor` (one sentence),
+  `script` (a file), `getr` (last display), `get`/`set` (numpy arrays).
+  `make -C examples/python` builds gitignored `libgkapl.so`; that library
+  loads the standard library itself and does not search `PATH`. Skipped
+  when python3 or numpy is absent.
 - **Standard library `std/` loads by default; optional packages live in `lib/`.**
-  `load.k` loads the kernel (`std/prim.k`, `ops.k`, `lex.k`, `registry.k`, `gk.k`,
+  `load.k` loads the kernel (`std/prim.k`, `ops.k`, `ix.k`, `lex.k`, `registry.k`, `gk.k`,
   `comp.k`, `run.k`, `ws.k`), script engine (`std/script.k` with
   `runfile`/`⎕runfile`), native `⎕assert` (`std/assert.k`), and default
   system layers `builtins.k`, `crypto.k`, `re.k`, `sys.k`.
@@ -166,15 +172,26 @@ Important details for agents:
 - **Display precision and gk settings:** in either mode, lines starting
   with `\p`, `\zc`, or `\j` are passed to gk.  `\p n` sets numeric print
   precision (default 7, range 0..17; `\p` prints the current value; `\p 4`
-  makes `○1` print `3.142`, `\p 17` round-trips f64).  `⎕PP` is currently
-  only a placeholder variable, so use `\p`, not `⎕PP`, for output
-  precision.  `\zc n` zero-clamps near-zero floats; `\j n` sets gk JSON
+  makes `○1` print `3.142`, `\p 17` round-trips f64).  `⎕pp` (`⎕PP`) is
+  that setting: `⎕pp←4` sets it, and a bare `⎕pp` reads it, including
+  after a `\p` line.  `⎕pp←0` and values above 17 select 17.  A negative
+  or non-integer assignment is a `DOMAIN ERROR`.  `⎕p` is not `⎕pp`.
+  `\zc n` zero-clamps near-zero floats; `\j n` sets gk JSON
   (`jk`) indentation.  Environment: `GKAPL_GK`/`GK` picks the gk binary,
   `GKAPL_HOME` picks the runtime directory, `GKPATH` is
   no longer needed for the project loader (it resolves its own directory),
   and the loader
   sets `GKAPL_QUIET` for piped stdin; `bin/gkapl` sets these
   automatically.  Full details in `docs/SETTINGS.md`.
+- **`⎕←` returns its value** (Dyalog, GNU APL, APL2).  A statement whose
+  root is `⎕←` prints once (`⎕←1 2 3`).  Nested, it prints and the session
+  prints the result (`10+⎕←5` prints `5`, then `15`).  A dfn clause that
+  starts with `⎕←` commits (`{⎕←⍵ ⋄ ⍵+1} 5` returns `5`).  `{⊢⎕←⍵}` passes
+  the value through.
+- **Print and pass (`⎕p`):** the same print-and-return as a function, so
+  it can be a train tine.  `r←2+⎕p 10 20` prints `10 20` and sets `r` to
+  `12 22`.  A top-level `⎕p x` prints twice.  A dyadic call is a
+  `VALENCE ERROR`.  `⎕p` is not `⎕pp`.
 - **Trains**: leading trains are accepted inline (`+/÷≢ 1 2 3` → `2`,
   `-+÷ 4` → `¯3.75`), and parenthesised or assigned trains are common
   (`mean←+/÷≢`, `(f g h) x`).  A three-train is a fork; remember that
@@ -196,12 +213,14 @@ Important details for agents:
   `⎕base64url` (URL-safe base64, no padding), `⎕urlencode` (RFC 3986
   percent-encoding), `⎕json`/`⎕csv` (text or
   line list), `⎕timer`/`⎕timeroff`, `⎕ipc`, `⎕keccak`/`⎕md5`/`⎕sha1`/`⎕sha2`,
-  `⎕enc`/`⎕dec`, `⎕w`, `⎕kb` (APL keyboard glyph chart), and `⎕sign`
+  `⎕enc`/`⎕dec`, `⎕w` (bytes of gk workspace values, from type and count;
+  not process RSS), `⎕kb` (APL keyboard glyph chart), and `⎕sign`
   (pure-K Hyperliquid EIP-712/secp256k1
   signing).  Default `std/builtins.k` exposes every gk reserved builtin as
   `⎕<name>`; `std/re.k` adds `⎕re`/`⎕regex`.  `⎕getenv` returns `''` when the
   variable is unset; `⎕exit n` exits immediately with status `n`.  Top-level
-  results that are all nulls (e.g. `⎕←¨'ab'`) are not auto-displayed again.
+  results that are all nulls are not auto-displayed again.  `⎕←¨'ab'`
+  prints each item and then the returned character vector.
   `⎕service ⍬` returns a script to gk's REPL poll loop so timer and IPC
   server callbacks fire; keep stdin open for service scripts.  Client calls
   look like `h←'c' ⎕ipc ('127.0.0.1' 5612)` then
@@ -275,10 +294,10 @@ Important details for agents:
   `⎕sqlsave`, `⎕sqlload`, `⎕sqlpart`, `⎕sqltabs`.  Supports
   create/drop/insert/update/delete/select, where/group by/having/order
   by/limit/distinct, comma/inner/left/right joins, aggregates,
-  in/between/like.  `examples/` is split into `data/`, `gkapl/` and `k/`:
+  in/between/like.  `examples/` is split into `data/`, `gkapl/`, `ffi/`, `python/` and `k/`:
   `examples/gkapl/sql.gkapl`, `examples/gkapl/gkapldb.gkapl`,
-  `examples/gkapl/web.gkapl` (HTTP/HTTPS/POST/WS against public `httpbin.org`
-  and `wss://` echo services; requires network),
+  `examples/gkapl/web.gkapl` (hand-run HTTP/HTTPS/POST/WS against public
+  `httpbin.org` and `wss://` echo services; not part of `exampletests`),
   `examples/gkapl/serialization.gkapl` (gk `⎕1` binary serialization round-trip),
   `examples/gkapl/hkex_matching.gkapl` (HKEX matching engine ported in APL style
   over gkapldb, with `examples/data/dummydata.csv`); benchmark:
@@ -289,7 +308,9 @@ Important details for agents:
   factorial overflow and i64 `+`/`-`/`×` overflow (including reduce/scan)
   raise `DOMAIN ERROR`; integer literals outside signed 64-bit range raise
   `DOMAIN ERROR`; `≡` compares ints/reals by numeric value while keeping
-  shape/rank.  `⊂`/`⊃` and
+  shape/rank.  Comparison is exact.  `⎕CT` is not supported: a read is
+  `VALUE ERROR` and an assignment is `SYNTAX ERROR`.  `⌈/⍬` and `⌊/⍬`
+  are both 0.  `⊂`/`⊃` and
   nested arrays are approximations of gk lists; box drawing is not
   implemented.  gk flattens a list of raw one-character strings into a
   character vector (`'a' 'b'` → `'ab'`); monadic `⊂` boxes a one-character
@@ -297,7 +318,7 @@ Important details for agents:
   a length-1 character vector matching JSON values).  Use `,¨'ab'` for a
   list of one-character strings.  **Index origin is always
   0 following gk; `⎕IO` is not supported** (`⎕IO←0` and any `⎕IO`
-  assignment are syntax errors; a bare read returns 0).  `⎕←`, `⎕`/`⍎`,
+  assignment are syntax errors; a bare read returns 0).  `⎕←`, `⎕p`, `⎕pp`, `⎕`/`⍎`,
   `⎕TS`, `⎕AI`,
   `⎕re`/`⎕regex`, and `⎕w` are available by default; `lib/gkapldb/gkapldb.gkapl` and
   the SQL package are available after `⎕loadlib`; most classic `⎕` system
@@ -334,6 +355,9 @@ double 5                     ⍝ 10
 (-∘-) 5                      ⍝ compose/Beside: 5
 {≢⍵}⌸'banana'                ⍝ Key: 1 3 2
 display 'ABC'                ⍝ Boxed display (after ⎕loadlib 'dfns')
+r←2+⎕p 10 20                 ⍝ prints 10 20; r is 12 22
+10+⎕←5                       ⍝ prints 5; result is 15
+⎕pp←4 ⋄ ○1                   ⍝ 3.142; ⎕pp is the \p setting
 '[0-9]+' ⎕re '12345'          ⍝ Regex full-string match: 1
 {+/,⍵}⌺3 3⊢3 3⍴⍳9           ⍝ Stencil 3×3 sums
 (⎕csv⍠('Separator' ';')) 'a;b' ⍝ Variant option on ⎕csv
@@ -370,6 +394,20 @@ destructuring assignment, trains, and the new operators (`@`, `⍥`, `⍣`, `⍸
 `⌿⍨`, `≠`, `⍣≡`, etc.).  Avoid tall vertical code with one short statement
 per line; group related statements into logical horizontal lines and keep
 short `⍝` comments above each block.
+
+Short is sweet. Succinct expression is how the notation thinks: cognition
+compresses particulars into one concept so working memory can hold the next
+idea. A short array expression with its result on the next line is that
+concept. A page of flags, counters and validation is the uncompressed form.
+Terse is not the opposite of legible. Implement the idea in APL.
+`examples/gkapl/jthink.gkapl` is the J-wiki material in APL: the nesting
+scan, the letter diamond, axis permutation, rank-cell sums, the slope sign
+against an up-day count, and the AT&T split break.
+`examples/gkapl/aplthink.gkapl` is the Dyalog material: the suggestivity
+identities, a parent-vector tree whose Key children agree with the
+left-sibling outer product, bracket parents, and one minimum-gap function
+on the weather and football files. Do not add J primitives or J syntax to
+the language.
 
 Prefer **data to logic** — encode facts, cases and ordering in tables, then
 index them instead of writing condition chains, guards or loops:
@@ -425,9 +463,11 @@ elements with scalar control flow.
    runtime name resolution/bug regressions), or `t/cases_lib.k` for
    lib-dependent features; example tests live in `examples/` and run through
    `./examples/k/exampletests` (`examples/k/sql_cases.k`,
-   `examples/k/gkapldb_cases.k`, `examples/gkapl/web_cases.gkapl`,
+   `examples/k/gkapldb_cases.k`,
    `examples/gkapl/hkex_matching_cases.gkapl`, `examples/gkapl/ale_cases.gkapl`,
-   `examples/gkapl/yaml.gkapl`, `examples/gkapl/json.gkapl`).  Cases use the K format:
+   `examples/gkapl/yaml.gkapl`, `examples/gkapl/json.gkapl`,
+   `examples/gkapl/jthink.gkapl`, `examples/gkapl/aplthink.gkapl`).
+   Cases use the K format:
    `cs:cs,,("name";"APL source";"expected output")` (or `cs2`/`cs3`/`cs4`/`cs5`/`cs6`
    in the dedicated files), then run `./t/run_tests` or `./t/run_lib_tests` —
    expected/actual are compared after normalising `¯` to `-` and collapsing

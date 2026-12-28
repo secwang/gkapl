@@ -23,6 +23,7 @@ if[gkskip=0;
   libdir:gkroot,"/lib"
   . "\\l ",(stddir,"/prim.k")
   . "\\l ",(stddir,"/ops.k")
+  . "\\l ",(stddir,"/ix.k")
   . "\\l ",(stddir,"/lex.k")
   . "\\l ",(stddir,"/registry.k")
   . "\\l ",(stddir,"/gk.k")

@@ -46,19 +46,24 @@ Details:
 
 - In K mode (toggled with a line containing just `\`) the same commands
   work, and `."\\p 4"` sets the same precision from K code.
-- `⎕PP` (the classic APL print-precision system variable) currently exists
-  as a variable (`gkapl.sPP`, default 10) but **does not** drive the
-  formatter yet — use `\p n` for display precision.  `⎕PW`, `⎕CT`, `⎕ML`,
-  `⎕RL` are likewise placeholders.  **Index origin is always 0, following
-  gk; `⎕IO` is not supported.**  Do not write `⎕IO←0`: any assignment to
-  `⎕IO` is a syntax error (a bare `⎕IO` read only returns the fixed value
-  `0`).  There is no 1-based mode.
+- `⎕pp` (`⎕PP`) is that setting.  `⎕pp←4` does what `\p 4` does, and a
+  bare `⎕pp` reads the value back, including after a later `\p` line.
+  Startup is 7.  `\p 0` and `⎕pp←0` both select 17 (full precision).
+  Values above 17 clamp to 17.  A negative or non-integer `⎕pp←` is a
+  `DOMAIN ERROR`; indexed `⎕pp[i]←` is a `SYNTAX ERROR`.  The value is
+  process-wide.  `⎕p` is print-and-pass, not precision.
+- `⎕PW`, `⎕ML`, `⎕RL` are placeholders and do not affect behaviour.
+  `⎕CT` is not supported: comparison is exact, a read is a `VALUE ERROR`,
+  and an assignment is a `SYNTAX ERROR`.
+- **Index origin is always 0, following gk; `⎕IO` is not supported.**
+  Do not write `⎕IO←0`: any assignment to `⎕IO` is a syntax error (a bare
+  `⎕IO` read only returns the fixed value `0`).  There is no 1-based mode.
 
 ### Other gk print settings
 
 | command | default | meaning |
 |---|---:|---|
-| `\p n` | 7 | number print precision (0..17) |
+| `\p n` / `⎕pp←n` | 7 | number print precision (`0` and `>17` mean 17) |
 | `\zc n` | 0 | zero-clamp: print near-zero floats as `0.0` (uses `\zc`; query `\zc`) |
 | `\j n` | 0 | indentation for gk JSON (`jk`/`kj`) text: n spaces per level |
 
@@ -107,7 +112,7 @@ gk -q gkapl.k -- script.gkapl  # script
 - `gkapl.k` dynamically loads `load.k` from its own directory; the directory
   name does not have to be `gkapl`.  The package form `\l gkapl/load.k`
   still works when the parent directory is on `GKPATH`.
-- **Standard library `std/` loads by default** (`prim.k`, `ops.k`, `lex.k`,
+- **Standard library `std/` loads by default** (`prim.k`, `ops.k`, `ix.k`, `lex.k`,
   `registry.k`, `gk.k`, `assert.k`, `comp.k`, `run.k`, `ws.k`, `script.k`,
   `builtins.k`, `crypto.k`, `re.k`, `sys.k`) into the `.k.gkapl` namespace.
   Optional packages live in `lib/<name>/<name>.gkapl` (with optional
@@ -200,6 +205,7 @@ gk [-q] [-i PORT] [-f PORT] [script] [-- args...]
 ```sh
 # precision in an interactive or piped APL session
 printf '\\p 4\n○1\n' | gkapl          # -> 3.142 (plus prompt-free output)
+printf '⎕pp←4\n○1\n⎕pp\n' | gkapl     # -> 3.142 / 4
 # settings inside a script
 cat > s.gkapl <<'APL'
 \p 5

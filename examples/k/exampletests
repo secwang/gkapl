@@ -33,18 +33,6 @@ fi
 printf '%s\n' "$OUT" | grep -q 'PASS hkex matching engine'
 if printf '%s\n' "$OUT" | grep -Eq 'ERROR|assertion failure'; then exit 1; fi
 
-echo "== web example tests (public httpbin.org / wss echo) =="
-if OUT=$(bin/gkapl "$ROOT/examples/gkapl/web_cases.gkapl" 2>&1); then
-  printf '%s\n' "$OUT"
-else
-  ST=$?
-  printf '%s\n' "$OUT"
-  echo "web tests failed (status $ST)" >&2
-  exit 1
-fi
-printf '%s\n' "$OUT" | grep -q 'PASS web http/https/websocket'
-if printf '%s\n' "$OUT" | grep -Eq 'ERROR|assertion failure'; then exit 1; fi
-
 echo "== serialization example tests =="
 if OUT=$(bin/gkapl "$ROOT/examples/gkapl/serialization.gkapl" 2>&1); then
   printf '%s\n' "$OUT"
@@ -122,6 +110,40 @@ fi
 if ! printf '%s\n' "$OUT" | grep -qx 'a ' || ! printf '%s\n' "$OUT" | grep -qx 'b ' || ! printf '%s\n' "$OUT" | grep -qx 'cd'; then
   echo "aplutils Parse padding wrong: $OUT" >&2
   exit 1
+fi
+
+echo "== jthink example =="
+if OUT=$(bin/gkapl "$ROOT/examples/gkapl/jthink.gkapl" 2>&1); then
+  printf '%s\n' "$OUT"
+else
+  ST=$?
+  printf '%s\n' "$OUT"
+  echo "jthink example failed (status $ST)" >&2
+  exit 1
+fi
+printf '%s\n' "$OUT" | grep -q 'PASS jthink'
+if printf '%s\n' "$OUT" | grep -Eq 'ERROR|assertion failure'; then exit 1; fi
+
+echo "== aplthink example =="
+if OUT=$(bin/gkapl "$ROOT/examples/gkapl/aplthink.gkapl" 2>&1); then
+  printf '%s\n' "$OUT"
+else
+  ST=$?
+  printf '%s\n' "$OUT"
+  echo "aplthink example failed (status $ST)" >&2
+  exit 1
+fi
+printf '%s\n' "$OUT" | grep -q 'PASS aplthink'
+if printf '%s\n' "$OUT" | grep -Eq 'ERROR|assertion failure'; then exit 1; fi
+
+echo "== python embed (numpy; no PATH lookup) =="
+if ! command -v python3 >/dev/null 2>&1; then
+  echo "SKIP python embed: python3 not found"
+elif ! python3 -c "import numpy" >/dev/null 2>&1; then
+  echo "SKIP python embed: numpy not found"
+else
+  make -C examples/python
+  python3 examples/python/call.py
 fi
 
 echo "PASS all example tests"

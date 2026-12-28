@@ -34,8 +34,23 @@ fi
 printf "⎕←¨'ab'\n" > "$TMP/dispeach.gkapl"
 OUT=$("$ROOT/bin/gkapl" "$TMP/dispeach.gkapl" 2>&1)
 if [ "$OUT" != "a
-b" ]; then
-  echo "FAIL display each extra line: [$OUT]" >&2
+b
+ab" ]; then
+  echo "FAIL display each result: [$OUT]" >&2
+  exit 1
+fi
+printf 'r←2+⎕p 10 20\nr\n' > "$TMP/ppass.gkapl"
+OUT=$("$ROOT/bin/gkapl" "$TMP/ppass.gkapl" 2>&1)
+if [ "$OUT" != "10 20
+12 22" ]; then
+  echo "FAIL quad p pass: [$OUT]" >&2
+  exit 1
+fi
+printf 'dist←{(⎕p +⌿ ⍵∘.=⍳⍺)÷≢⍵}\n3 dist 0 1 2 2 1 2\n' > "$TMP/pdist.gkapl"
+OUT=$("$ROOT/bin/gkapl" "$TMP/pdist.gkapl" 2>&1)
+if [ "$OUT" != "1 2 3
+0.1666667 0.3333333 0.5" ]; then
+  echo "FAIL quad p dist: [$OUT]" >&2
   exit 1
 fi
 
@@ -342,13 +357,11 @@ if grep -q 'after badk' "$TMP/usebadk.out"; then
   exit 1
 fi
 
-# ⎕w is default-loaded; niladic 6-long process report, ⎕w 0 is reserved 0 0
-printf "⎕←⍴⎕w\n⎕←⎕w 0\nx←⎕w\n⎕←x[3 4]\n" > "$TMP/wtest.gkapl"
+# ⎕w sums gk value bytes. A new i64 vector of 10000 adds its payload.
+printf "a←⎕w\nv←10000⍴0\nb←⎕w\n⎕←(b>a+80000)∧(b<a+90000)\n" > "$TMP/wtest.gkapl"
 OUT=$("$ROOT/bin/gkapl" "$TMP/wtest.gkapl" 2>&1)
-if [ "$OUT" != "6
-0 0
-0 0" ]; then
-  echo "FAIL quad W report: got [$OUT]" >&2
+if [ "$OUT" != "1" ]; then
+  echo "FAIL quad W workspace bytes: got [$OUT]" >&2
   exit 1
 fi
 
@@ -392,10 +405,14 @@ ok" ]; then
   exit 1
 fi
 printf "f←{⍵=0:1 ⋄ ⎕←'x' ⋄ 7}\nf 1\n" > "$TMP/dfndspres.gkapl"
-OUT=$("$ROOT/bin/gkapl" "$TMP/dfndspres.gkapl" 2>&1)
-if [ "$OUT" != "x
-7" ]; then
-  echo "FAIL dfn display before result: got [$OUT]" >&2
+"$ROOT/bin/gkapl" "$TMP/dfndspres.gkapl" > "$TMP/dfndspres.out" 2> "$TMP/dfndspres.err"
+if [ "$(cat "$TMP/dfndspres.out")" != "x
+x" ]; then
+  echo "FAIL dfn display commits: got [$(cat "$TMP/dfndspres.out")]" >&2
+  exit 1
+fi
+if ! grep -q 'unreachable dfn clause' "$TMP/dfndspres.err"; then
+  echo "FAIL dfn display commit warning: $(cat "$TMP/dfndspres.err")" >&2
   exit 1
 fi
 
@@ -558,6 +575,50 @@ hi from C
   fi
 fi
 
+# ⎕← returns its argument, like Dyalog / GNU APL / APL2.
+# A statement whose root is ⎕← prints once. Nested ⎕← prints, then the
+# session prints the statement result. A dfn clause ⎕← commits.
+cat > "$TMP/quadout.gkapl" <<'EOF'
+⎕←1 2 3
+10+⎕←5
+r←⎕←7
+r
+{⊢⎕←⍵} 4
+(⎕←2)+3
+⎕←¨1 2
+EOF
+"$ROOT/bin/gkapl" "$TMP/quadout.gkapl" > "$TMP/quadout.out" 2> "$TMP/quadout.err"
+if [ "$(cat "$TMP/quadout.out")" != "1 2 3
+5
+15
+7
+7
+4
+4
+2
+5
+1
+2
+1 2" ]; then
+  echo "FAIL quad output alignment: [$(cat "$TMP/quadout.out")]" >&2
+  exit 1
+fi
+if [ -s "$TMP/quadout.err" ]; then
+  echo "FAIL quad output alignment stderr: $(cat "$TMP/quadout.err")" >&2
+  exit 1
+fi
+printf '{⎕←⍵ ⋄ ⍵+1} 5\n' > "$TMP/quadcommit.gkapl"
+"$ROOT/bin/gkapl" "$TMP/quadcommit.gkapl" > "$TMP/quadcommit.out" 2> "$TMP/quadcommit.err"
+if [ "$(cat "$TMP/quadcommit.out")" != "5
+5" ]; then
+  echo "FAIL quad output dfn commit: [$(cat "$TMP/quadcommit.out")]" >&2
+  exit 1
+fi
+if ! grep -q 'unreachable dfn clause' "$TMP/quadcommit.err"; then
+  echo "FAIL quad output dfn commit warning: $(cat "$TMP/quadcommit.err")" >&2
+  exit 1
+fi
+
 # ⎕← applies to the whole expression and must not join a following train
 printf '⎕← - +/ 1 2 3\n⎕← ÷⍣¯1⊢4\n' > "$TMP/display.gkapl"
 OUT=$("$ROOT/bin/gkapl" "$TMP/display.gkapl" 2>&1)
@@ -605,4 +666,58 @@ if ! grep -Fq "in dfn {f⍵}" "$TMP/errstack.err" || ! grep -Fq "in dfn {x←1 �
   exit 1
 fi
 
-echo "PASS shell checks (redirect, K mode x, workspace, directives, )off, runfile, recursion, lib loading, package folders, GKAPLPATH, quad W, quad ffi, display trains, embedding, renamed loader, error location)"
+# ⎕pp is the same setting as \p. Assignment changes real display; a later
+# \p line is visible to the next ⎕pp read. 0 and values above 17 mean 17.
+cat > "$TMP/quadpp.gkapl" <<'EOF'
+⎕pp
+⎕pp←4
+○1
+⍕○1
+⎕←○1
+⎕pp
+100
+\p 5
+⎕pp
+○1
+⎕PP←3
+○1
+⎕pp
+EOF
+"$ROOT/bin/gkapl" "$TMP/quadpp.gkapl" > "$TMP/quadpp.out" 2> "$TMP/quadpp.err"
+if [ "$(cat "$TMP/quadpp.out")" != "7
+3.142
+3.142
+3.142
+4
+100
+5
+3.1416
+3.14
+3" ]; then
+  echo "FAIL quad pp: [$(cat "$TMP/quadpp.out")]" >&2
+  exit 1
+fi
+if [ -s "$TMP/quadpp.err" ]; then
+  echo "FAIL quad pp stderr: $(cat "$TMP/quadpp.err")" >&2
+  exit 1
+fi
+printf '⎕pp←¯1\n' > "$TMP/quadppneg.gkapl"
+if "$ROOT/bin/gkapl" "$TMP/quadppneg.gkapl" > "$TMP/quadppneg.out" 2> "$TMP/quadppneg.err"; then
+  echo "FAIL quad pp negative accepted" >&2
+  exit 1
+fi
+if ! grep -q 'DOMAIN ERROR' "$TMP/quadppneg.err"; then
+  echo "FAIL quad pp negative: $(cat "$TMP/quadppneg.err")" >&2
+  exit 1
+fi
+printf '⎕pp[0]←1\n' > "$TMP/quadppix.gkapl"
+if "$ROOT/bin/gkapl" "$TMP/quadppix.gkapl" > "$TMP/quadppix.out" 2> "$TMP/quadppix.err"; then
+  echo "FAIL quad pp indexed accepted" >&2
+  exit 1
+fi
+if ! grep -q 'SYNTAX ERROR' "$TMP/quadppix.err"; then
+  echo "FAIL quad pp indexed: $(cat "$TMP/quadppix.err")" >&2
+  exit 1
+fi
+
+echo "PASS shell checks (redirect, K mode x, workspace, directives, )off, runfile, recursion, lib loading, package folders, GKAPLPATH, quad W, quad ffi, display trains, embedding, renamed loader, error location, quad p, quad output, quad pp)"

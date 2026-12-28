@@ -1,0 +1,99 @@
+⍝ APL ideas from the Dyalog talks. Suggestivity, a tree, brackets, one gap.
+⍝ +/ of m⍴n is n×m, and ×/ of m⍴n is n⋆m.
+z←⎕assert (+/5⍴7)≡7×5
+z←⎕assert (×/5⍴7)≡7⋆5
+
+⍝ Dyalog '18 tree from a parent vector. Root is its own parent. Origin 0.
+⍝ Depth counts parent steps. d+← inside ⍣ does not update the outer name,
+⍝ so the walk is catenated until a row fixes.
+p←0 0 1 0 3 4 3 0 7 8 8 7 11 11 7
+n←≢p
+walk←{i←(-n)↑⍵ ⋄ z←p[i] ⋄ i≡z:⍵ ⋄ ⍵,z}
+chain←walk⍣n ⍳n
+gens←⌊(≢chain)÷n
+d←+⌿((gens-1),n)⍴((-n)↓chain)≠n↓chain
+z←⎕assert d≡0 1 2 1 2 3 2 1 2 3 3 2 3 3 2
+z←⎕assert (n↑chain)≡⍳n
+z←⎕assert (n↑n↓chain)≡p
+
+⍝ Left sibling: greatest earlier child of the same parent, else self.
+⍝ A self-parent is not a sibling of its children.
+ix←⍳n
+ch←ix≠p
+ok←(ix∘.<ix)∧(p∘.=p)∧ch∘.×(n⍴1)
+pen←(ok×(ix∘.+(n⍴0)))+¯1×~ok
+ls←⌈⌿pen
+ls←((ls=¯1)×ix)+(ls≠¯1)×ls
+z←⎕assert ls≡0 1 2 1 4 5 4 3 8 9 9 8 12 12 11
+
+⍝ Key on the children. The root is its own parent, so it is not in a group.
+⍝ Each group's left sibling is its first item, then the item before.
+k←(⍳n)/⍨(⍳n)≠p
+g←{k[⍵]}⌸p[k]
+z←⎕assert g≡(1 3 7)(,2)(4 6)(,5)(8 11 14)(9 10)(12 13)
+z←⎕assert (≢¨g)≡3 1 2 1 3 2 2
+z←⎕assert (⊃¨g)≡1 2 4 5 8 9 12
+one←{s←,⍵ ⋄ (⊃s),¯1↓s}
+lf←one¨g
+r←⍳n
+r[∊g]←∊lf
+z←⎕assert r≡ls
+
+⍝ Root-to-node paths, ¯1 under the node. Columns are nodes.
+m←(gens,n)⍴chain
+pth←{c←⌽(⍉m)[⍵] ⋄ k←+/∧\c=⊃c ⋄ (k-1)↓c}
+pad←{r←(1+⌈/d)⍴¯1 ⋄ r[⍳≢⍵]←⍵ ⋄ r}
+pm←⍉pad¨(pth¨⍳n)
+want←4 15⍴0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 ¯1 1 1 3 3 3 3 7 7 7 7 7 7 7 7 ¯1 ¯1 2 ¯1 4 4 6 ¯1 8 8 8 11 11 11 14 ¯1 ¯1 ¯1 ¯1 ¯1 5 ¯1 ¯1 ¯1 9 10 ¯1 12 13 ¯1
+z←⎕assert pm≡want
+z←⎕assert (pth 5)≡0 3 4 5
+z←⎕assert (pth 14)≡0 7 14
+z←⎕assert (pth 9)≡0 7 8 9
+z←⎕assert (pth 2)≡0 1 2
+z←⎕assert (pth 0)≡,0
+g
+pm
+
+⍝ Dyalog '22. Depth scan, then the parent is the nearest earlier index one
+⍝ depth shallower. A closer's parent should be its opener.
+par←{dpt←+\(⍵∊'([')-⍵∊')]' ⋄ db←0,¯1↓dpt ⋄ ix←⍳≢⍵ ⋄ ok←(ix∘.<ix)∧db∘.=¯1+db ⋄ pen←(ok×(ix∘.+((≢⍵)⍴0)))+¯1×~ok ⋄ q←⌈⌿pen ⋄ ((q=¯1)×ix)+(q≠¯1)×q}
+knd←{ci←⍸⍵∊')]' ⋄ ('(['⍳⍵[⍺[ci]])=')]'⍳⍵[ci]}
+x←'(a(b)c)'
+z←⎕assert (+\(x∊'([')-x∊')]')≡1 1 2 2 1 1 0
+z←⎕assert (par x)≡0 0 0 2 2 0 0
+z←⎕assert 1 1≡(par x) knd x
+y←'a(b[c]d)e'
+z←⎕assert (par y)≡0 1 1 1 3 3 1 1 8
+z←⎕assert 1 1≡(par y) knd y
+bad←'a(b[c)d]'
+z←⎕assert (par bad)≡0 1 1 1 3 3 1 1
+z←⎕assert 0 0≡(par bad) knd bad
+par y
+(par y) knd y
+(par bad) knd bad
+
+⍝ Dyalog '19. Weather and football are one function once the columns exist:
+⍝ the label of the smallest absolute gap. Stars on temperatures are noise.
+tok←{(⍵≠' ')⊂⍵}
+num←{⍎⍵/⍨⍵≠'*'}
+rows←{ls←⎕fl ⍵ ⋄ tok¨ls/⍨0≠≢¨ls}
+data←{r←rows ⍵ ⋄ r/⍨{0≠+/(⊃⍵)∊'0123456789'}¨r}
+best←{l a b←⍵ ⋄ l[(|a-b)⍳⌊/|a-b]}
+w←data 'examples/data/weather.dat'
+hi←num¨{⍵[1]}¨w
+lo←num¨{⍵[2]}¨w
+day←best (num¨{⊃⍵}¨w) (hi) (lo)
+z←⎕assert 30=≢w
+z←⎕assert 32=lo[8]
+z←⎕assert 2=⌊/|hi-lo
+z←⎕assert 14=day
+f←data 'examples/data/football.dat'
+gf←num¨{⍵[6]}¨f
+ga←num¨{⍵[8]}¨f
+team←best ({⍵[1]}¨f) (gf) (ga)
+z←⎕assert 20=≢f
+z←⎕assert 1=⌊/|gf-ga
+z←⎕assert team≡'Aston_Villa'
+day
+team
+'PASS aplthink'

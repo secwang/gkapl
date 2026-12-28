@@ -142,10 +142,11 @@ gkapl internals.
 - gk has **no native HTTP/WebSocket/socket-server builtins**; gkapl wraps
   curl via shell (`⎕http`, `⎕curl`, `⎕ws`).  Native curl `ws://`/`wss://`
   requires curl >= 8.11; gkapl prefers Homebrew
-  `/opt/homebrew/opt/curl/bin/curl` when present.  `⎕ws` runs curl under a
-  small Perl wrapper that stops as soon as the payload is echoed (instead
-  of waiting for the `--max-time 5` close), and tolerates curl exit 28
-  with output.  curl may append close-frame bytes after an echo.
+  `/opt/homebrew/opt/curl/bin/curl` when that binary exists, otherwise
+  `curl` from `PATH`.  `⎕ws` sends the payload on curl's stdin
+  (`--max-time 5`).  A clean exit is accepted, and so is curl exit 28
+  (timeout) when curl already wrote a body.  curl may append close-frame
+  bytes after an echo.
 
 ## gkapl/gk bridge facts
 

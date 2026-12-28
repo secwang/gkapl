@@ -22,6 +22,8 @@ lib/<pkg>/              optional APL packages (manual ⎕loadlib, not default)
 examples/gkapl/*.gkapl  APL demos and standalone APL tests
 examples/k/*.k          K benchmarks, case runner/fixtures (plus shell runners)
 examples/data/*         data and benchmark assets
+examples/ffi/           C extension loaded from APL (⎕ffi)
+examples/python/        Python do/dor/script/get/set (numpy) over libgkapl.so
 contrib/espanso/gkapl.yaml  espanso input config (see docs/KEYBOARD.md)
 t/                      core K test runner and fixtures
 ```
@@ -41,7 +43,7 @@ gk directly, or is host-side tooling:
 | Area | Files |
 |---|---|
 | Bootstrap / REPL / loader | `gkapl.k`, `load.k` |
-| Default-loaded APL runtime kernel | `std/prim.k`, `std/ops.k`, `std/lex.k`, `std/registry.k`, `std/gk.k`, `std/comp.k`, `std/run.k`, `std/ws.k` |
+| Default-loaded APL runtime kernel | `std/prim.k`, `std/ops.k`, `std/ix.k`, `std/lex.k`, `std/registry.k`, `std/gk.k`, `std/comp.k`, `std/run.k`, `std/ws.k` |
 | Core gk bridge (`⎕0`–`⎕6`, `⎕8`, `⎕gk`, `cvec`, `shq`, `jl`) | `std/gk.k` |
 | Default system layers | `std/builtins.k`, `std/crypto.k`, `std/re.k`, `std/sys.k` |
 | Optional K backends | `lib/gkapldb/gkapldb.k`, `lib/sql/sql.k` |
@@ -78,10 +80,10 @@ Rules for `.gkapl`:
 
 - Write traditional APL: dfns/trains, `name←expr` for assignment, `⎕← expr`
   for explicit output (the display formatter prints APL values), `⍝` for
-  comments, lowercase quad names (`⎕loadlib`, `⎕csv`, `⎕sql`, `⎕w`, ...).
+  comments, lowercase quad names (`⎕loadlib`, `⎕csv`, `⎕sql`, `⎕kb`, ...).
   Do not use K syntax (`:`, `[a;b]` calls, `\n` statements, K `0:` verbs).
 - Do not embed K programs.  Use the APL wrappers (`gdb_*`, `⎕csv`, `⎕http`,
-  `⎕w`, ...) from `lib/*/*.gkapl`/`std/gk.k`.  `⎕gk` is reserved for
+  `⎕kb`, ...) from `lib/*/*.gkapl`/`std/gk.k`.  `⎕gk` is reserved for
   documented gk-interop bridge (`lib/dfns/dfns.gkapl` newline constant) and
   interop demos (`examples/gkapl/serialization.gkapl`).
 - Every optional package exposes an APL entry `<name>/<name>.gkapl`; a pure
@@ -123,9 +125,10 @@ Rules for `.gkapl`:
 - `./t/run_lib_tests` — optional package cases (`t/cases_lib.k` fixtures).
 - Test comparison normalizes horizontal whitespace but keeps newlines
   significant, so multiline display or error output must match line breaks.
-- `./examples/k/exampletests` — example tests; K-driven SQL/gkapldb cases plus
-  standalone `.gkapl` tests (`hkex_matching_cases.gkapl`, `web_cases.gkapl`)
-  and example demos.
+- `./examples/k/exampletests` — local example tests: SQL/gkapldb cases,
+  HKEX, JSON, YAML, ALE, `jthink.gkapl`, `aplthink.gkapl`, serialization,
+  and the Python embed (skipped when `python3` or numpy is absent).
+  No outbound HTTP or WebSocket. `web.gkapl` is not in this runner.
 - New APL regression cases go into the appropriate `*_cases.k` fixture when
   they are literal APL snippets; new feature demos/examples go in
   `examples/gkapl/<name>.gkapl` and emit output with `⎕←`.  K-only benchmarks

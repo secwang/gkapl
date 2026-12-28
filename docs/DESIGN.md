@@ -128,6 +128,7 @@ grow `invreg` on every evaluation.
 - `std/prim.k`: primitive helpers; prefer one-line gk wrappers and minimal
   fallbacks.
 - `std/ops.k`: operators and reduce/scan/each plumbing.
+- `std/ix.k`: bracket indexing, indexed assignment, and dict key encoding.
 - `std/run.k`: runner, display formatting (gk `5:` fast path for integer
   vectors), workspace/REPL glue.
 - `std/sys.k`: gk-backed system functions; schema CSV uses gk native

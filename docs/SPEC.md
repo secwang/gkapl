@@ -2,7 +2,7 @@
 
 gkapl is an APL surface layer implemented in K on top of gk.  This document
 describes the language as implemented by the current K sources (`std/lex.k`,
-`std/comp.k`, `std/prim.k`, `std/ops.k`, `std/registry.k`, `std/run.k`).  It is a working reference for the
+`std/comp.k`, `std/prim.k`, `std/ops.k`, `std/ix.k`, `std/registry.k`, `std/run.k`).  It is a working reference for the
 supported subset; divergences from GNU APL / Dyalog APL are listed at the end.
 
 ## 1. Execution model
@@ -11,7 +11,7 @@ supported subset; divergences from GNU APL / Dyalog APL are listed at the end.
   parsed, compiled to gk source, and evaluated inside gk in the `gkapl`
   namespace.
 - APL **global variables** live as gk variables in the `gkapl` namespace
-  (mangled names starting with `V`; `sIO` is a fixed 0 index-origin stub, plus `sCT`, ...).
+  (mangled names starting with `V`; `sIO` is a fixed 0 index-origin stub, `sPP` is print precision).
   They are shared by all APL code in the same gk process, including inside
   dfns (read access), until the gk process exits.
 - **Dfn locals** compile to gk lambda locals: fresh per call, lexical.
@@ -72,7 +72,7 @@ statement separator).
 
 - Names start with an ASCII letter, `_` or `∆`, followed by letters, digits,
   `_` or `∆`.  Names are case-sensitive.
-- Quad names: `⎕` followed by letters/digits (`⎕IO`, `⎕CT`, ...).  Bare `⎕`
+- Quad names: `⎕` followed by letters/digits (`⎕IO`, `⎕PP`, ...).  Bare `⎕`
   is monadic execute; `⎕←` is display.
 - Reserved special tokens: `⍺ ⍵` (left/right argument), `⍺⍺ ⍵⍵` (operator
   operands), `∇` (self), `∇∇` (reserved), `⍬` (empty numeric vector).
@@ -163,10 +163,12 @@ for shape mismatch.
   `z←⎕sleep 100`) when execution must continue.  Clauses remaining after a
   committing clause trigger a compile-time warning on stderr (silence it with
   `GKAPL_NOWARN_DFN=1`).  If a guard is true, its expression is evaluated
-  and commits immediately, and later clauses are skipped.  Assignments and
-  display (`⎕←`) execute as statements and do not commit a result early.
-  If the final clause is such a statement and no guard matched, its value is
-  returned (a trailing display yields `nul`).
+  and commits immediately, and later clauses are skipped.  Assignments
+  execute as statements and do not commit a result early.  `⎕←` returns
+  its value, so a clause that starts with `⎕←` commits like any other
+  expression (`{⎕←⍵ ⋄ ⍵+1} 5` prints `5` and returns `5`).  If the final
+  clause is an assignment and no guard matched, the assigned value is
+  returned.
 - **Guards**: `cond: expr`.  Guards are tested in order; the first true guard
   returns its expression; an unguarded expression is the default result.  If
   no guard matches and there is no default result or trailing statement,
@@ -263,7 +265,7 @@ ERROR` (or `NYI` where noted).
 | `≠` | neq | nub sieve (first-occurrence mask) | not equal |
 | `≡` | match | depth | match (1/0) |
 | `≢` | notmatch | tally | not-match (1/0) |
-| `⍴` / `ρ` | rho | shape | reshape (cycles data; fill for empty) |
+| `⍴` / `ρ` | rho | shape | reshape (cycles data; fill for empty; `⍬⍴x` is a scalar; a leading 0 axis collapses) |
 | `,` | comma | ravel (flatten) | catenate (basic vectors/atoms) |
 | `⍪` | comma1 | identity | catenate along first axis (vectors and matching higher-rank arrays) |
 | `⌽` | rev | reverse last axis | rotate last axis (`a⌽x` left by `a`; array `a` matches the frame shape) |
@@ -281,7 +283,7 @@ ERROR` (or `NYI` where noted).
 | `⍋` | gradeup | grade ascending (always 0-based) | grade by collating sequence `a` (character/symbol vector) |
 | `⍒` | gradedown | grade descending | grade by collating sequence `a` (character/symbol vector) |
 | `⍕` | format | format value to characters | numeric format (precision `p` or width/precision `w p`; `p` in 0..9) |
-| `⍎` | execute | execute APL string | NYI |
+| `⍎` | execute | execute APL string; a root call of an assignment or monadic `⊣` returns the value and does not display it | NYI |
 | `⌹` | domino | reciprocal / vector, square inverse, rectangular pseudo-inverse | least-squares solve `x⌹y` for scalar/vector/rank-2 `y` (normal equations for tall `y`) |
 | `⊥` | decode | error | base-value decode (`a⊥x`) |
 | `⊤` | encode | error | encode (`a⊤x`, scalar or vector bases) |
@@ -291,9 +293,9 @@ ERROR` (or `NYI` where noted).
 | `∪` | union | unique (order-preserving) | union |
 | `∩` | inter | error | intersection (left order) |
 | `∼` / `~` | without | not (`1` where `x=0`, `0` elsewhere; empty maps to itself) | items of `x` not in `y` |
-| `⊣` | left | identity | return left argument |
+| `⊣` | left | Hide: scalar `0`; a root call does not display | return left argument |
 | `⊢` | right | identity | return right argument |
-| `⎕←` | display | print value, return `nul` | error |
+| `⎕←` | display | print the value and return it; a root call prints once | error |
 | `⍬` | zilde | empty numeric vector | — |
 
 Notes:
@@ -366,7 +368,7 @@ Operators bind tighter than trains; operators may be chained (`+/¨`,
 | operator | arity | meaning / implementation |
 |---|---|---|
 | `¨` | monadic | Each: `f¨x` applies `f` to every item of `x`; dyadic `x f¨y` applies `f` pairwise with scalar extension |
-| `/` | monadic | Reduce along last axis (`f/x`, right-associative); empty identity for `+`, `×`, `∧`, `∨`, `,`; otherwise `DOMAIN ERROR`.  With an array left argument, dyadic replicate (`a/x`) |
+| `/` | monadic | Reduce along last axis (`f/x`, right-associative); empty identity for `+` `0`, `-` `0`, `×` `1`, `÷` `1`, `⌈` `0`, `⌊` `0`, `∧` `1`, `∨` `0`, `,` empty; otherwise `DOMAIN ERROR`.  With an array left argument, dyadic replicate (`a/x`) |
 | `⌿` | monadic | Reduce along first axis (`f⌿x`); array left argument also replicates |
 | `\` | monadic / dyadic | Monadic `f\y`: scan along last axis (prefix reductions as right folds per prefix).  Dyadic `s f\y` (or `f\[s;y]`): seeded left scan along last axis, returning `s` followed by the updates `s←s f y[i]` (length `1+≢y`, or `1+≢row` per row for rank > 1).  An unseeded left scan is `(⊃y) f\ 1↓y`.  Boolean/array left argument → expand along last axis |
 | `⍀` | monadic / dyadic | Scan along first axis; dyadic seeded left scan `s f⍀y` / `f⍀[s;y]` extends the first axis with the seed; boolean/array left argument → expand along first axis |
@@ -414,14 +416,31 @@ Operators bind tighter than trains; operators may be chained (`+/¨`,
   (APL-equal to `⍬`) builds null, while `⍬` builds `[]`.  All JSON null
   forms (gk type-6 `nul` in dicts/scalars and numeric `0N`/`0n` in packed
   vectors) normalize to this APL null.
-- `⎕←` — traditional APL display using the APL formatter (same text as
-  top-level results: integers without `j`, strings unquoted); returns `nul`
-  so the REPL does not print it twice.
+- `⎕←` — display with the APL formatter (same text as top-level results:
+  integers without `j`, strings unquoted) and return that value, as in
+  Dyalog, GNU APL and APL2.  A statement whose root function is `⎕←`
+  prints once (`⎕←1 2 3`).  Nested, the probe prints and the session
+  prints the statement result (`10+⎕←5` prints `5`, then `15`).
+  Parentheses do not make `⎕←` the root (`(⎕←2)+3` prints `2`, then `5`).
+  `r←⎕←7` prints `7` and sets `r` to `7`.  `{⊢⎕←⍵}` passes the value
+  through.  A dfn clause that starts with `⎕←` commits.
+- `⎕p` — the same print-and-return as a function, so it can be a train
+  tine.  `r←2+⎕p 10 20` prints `10 20` and sets `r` to `12 22`.  A
+  top-level `⎕p x` prints twice, because `⎕p` is not the root-`⎕←`
+  display form.  Dyadic `⎕p` is a `VALENCE ERROR`.  `⎕P` is the same
+  name.  This is not `⎕pp`.  `⎕pp` (`⎕PP`) reads and sets print precision.
 - `⎕` / `⍎` (monadic) — execute an APL string in the current session
   (`⍎ '50'` converts a numeric string; `⎕gk '0j$"50"'` is the gk cast, while
   `⎕val` is gk's valence builtin).
-- `⎕CT`, `⎕PP`, `⎕PW`, `⎕ML`, `⎕RL` exist as variables but do not affect
-  behaviour yet.
+- `⎕pp` / `⎕PP` is gk's print precision (`\p`).  A bare `⎕pp` reads the
+  current value (startup default 7).  `⎕pp←4` sets it, and a later `\p`
+  line is the same setting.  `⎕pp←0` and values above 17 select full
+  precision 17, matching `\p 0` and `\p`'s upper clamp.  A negative or
+  non-integer assignment is a `DOMAIN ERROR`.  Indexed assignment is a
+  `SYNTAX ERROR`.  The value is process-wide and is not saved in a workspace.
+- `⎕PW`, `⎕ML`, `⎕RL` exist as variables but do not affect behaviour.
+  `⎕CT` is not supported: comparison is exact, a read is a `VALUE ERROR`,
+  and an assignment is a `SYNTAX ERROR`.
 - Classic `⎕` names (`⎕FIO`, `⎕CR`, `⎕FX`, ...) are not implemented; the
   lowercase exposure layer is described in §9.1 (gk/system facilities) and
   §9.2 (database/SQL).
@@ -465,12 +484,13 @@ arrays, `⎕getenv` returns `''` when unset, and `⎕exit n` exits with status
   quoting), `⎕base64url text` (URL-safe base64 encoding without padding),
   `⎕urlencode text` (RFC 3986 percent-encoding of UTF-8 bytes; unreserved
   `A-Z a-z 0-9 - _ . ~`, space as `%20`),
-  `⎕w` (niladic 6-long process-wide memory report in bytes:
-  `(used; virtual; peak; 0; 0; physical)`, where `used` is process
-  resident memory, `virtual` is address-space size, `peak` is peak
-  resident (Linux `VmHWM`; current RSS approximation on macOS), the fourth
-  and fifth entries are reserved 0, and `physical` is total memory; `⎕w 0`
-  returns `0 0` — symbol-table statistics are not exposed by gk),
+  `⎕w` (niladic count of bytes in the gk values of this workspace.
+  Each value is priced from its type and element count, the same facts
+  gk's `\V` prints: a 24-byte object header plus the payload, 4/8/1/8/8/4
+  bytes per element for i32/f64/char/symbol/i64/f32. Lists and dicts
+  include the values they hold, down to 16 levels. A boxed atom is the
+  header alone. Function bodies are not sized. The result is not
+  resident, virtual, or peak process memory),
   `⎕sleep ms`.
 - gk dictionaries: `⎕dict ⍬` returns an empty gk dict; dyadic
   `keys ⎕dict values` builds one from parallel keys/values (single key or
@@ -651,8 +671,10 @@ from the repository root:
 round-trips with `⎕1` for scalars, arrays, nested values, strings, i64,
 symbols and dictionaries.  `examples/gkapl/web.gkapl`
 demonstrates HTTP/HTTPS/POST/WebSocket via `⎕http`/`⎕ws` against public
-`httpbin.org` and `wss://` echo services; `examples/gkapl/web_cases.gkapl` covers
-it (the web tests require network access).
+`httpbin.org` and `wss://` echo services.  It is a hand-run demo.
+`examples/gkapl/jthink.gkapl` and `examples/gkapl/aplthink.gkapl` are the
+J-wiki and Dyalog study examples and run in `./examples/k/exampletests`.
+That runner does not make outbound requests.
 `examples/gkapl/yaml.gkapl` is a dense-APL block-YAML tokenizer adapted from
 xelxebar/dayaml's Dyalog `Y.apln` using a whole-character mask pipeline
 (`c`/`k`/`d` masks compressed into tokens), with the Y.apln test cases ported
@@ -699,9 +721,9 @@ only the innermost lambda; gkapl maintains the dfn call-frame stack.
 - Scalars/vectors print with spaces between items; matrices print one row
   per line; rank > 2 prints rows row-major; `¯` is used for negatives;
   negative zero prints as `0`.
-- Numeric display precision follows gk's print precision setting (`\p n`,
-  default 7, max 17); see [`SETTINGS.md`](SETTINGS.md).  `⎕PP` is currently
-  a placeholder variable and does not drive formatting.
+- Numeric display precision is gk's print precision (`\p`, default 7).
+  `⎕pp` reads and sets that same value; see [`SETTINGS.md`](SETTINGS.md).
+  `⎕pp←0` and values above 17 select 17.  Integers are unaffected.
 - Dfn/operator values display as reconstructed APL source (`{⍵+1}`) from
   their saved token stream; primitive and other gk functions print as gk
   source/values.
@@ -726,13 +748,18 @@ only the innermost lambda; gkapl maintains the dfn call-frame stack.
    one-character scalar into a general list, so `⍬,⊂'n'` and
    `(⍬,⊂'a'),⊂'b'` build proper lists and `⊃⍬,⊂'n'` yields a length-1
    character vector matching JSON/string values.  Use `,¨'ab'` for a list
-   of one-character strings.  Laminate/scan-laminate, reverse/rotate,
+   of one-character strings.  An equal strand such as `(1 2)(3 4)` is
+   already the matrix `2 2⍴1 2 3 4`, so monadic `⊃` of it is the first row,
+   the same as `⊃` of any matrix.  `↑` is first as well.  `0 3⍴x` collapses
+   to an empty vector because gk cannot keep a leading 0 axis; `2 0⍴x`
+   keeps shape `2 0`.  Laminate/scan-laminate, reverse/rotate,
    dyadic Each, grade and interval index handle nested and boxed
    approximations using gk nested lists; nested indexed assignment replaces
    whole elements instead of treating strings as element lists, and nested
    dyadic `⍳` matches items across box-shape unit dimensions.
 2. **Numbers**: no complex, bignum or rational arithmetic (i64/f64 only;
    factorial overflow raises `DOMAIN ERROR` instead of producing a bignum).
+   Comparison is exact.  `⎕CT` is not supported.  `⌈/⍬` and `⌊/⍬` are both 0.
 3. **Primitives**: a few dyadic forms remain NYI (see table); `,` on matrices
    stacks rows.  `⌹` supports rectangular
    overdetermined least-squares/pseudo-inverse; underdetermined `m<n` and
@@ -756,7 +783,8 @@ only the innermost lambda; gkapl maintains the dfn call-frame stack.
    function sequences form trains, so parentheses are required for nested
    leading composition.
 6. **Dfns**: no tradfns, no control-flow keywords, no namespaces, `∇∇` NYI;
-   `→` branches and `label:` targets are supported inside dfns.  Dyadic
+   `→` branches and `label:` targets are supported inside dfns.  A dfn
+   returns at the first unguarded expression, so `{1 ⋄ 2}0` is 1.  Dyadic
    2-train/operator operand details follow the implemented rules above.
 7. **System**: classic `⎕` family mostly absent; **index origin is always
    0 following gk and `⎕IO` is not supported** (`⎕IO←0` and all `⎕IO`
@@ -764,8 +792,9 @@ only the innermost lambda; gkapl maintains the dfn call-frame stack.
    default `std/sys.k` exposes lowercase system functions;
    `lib/gkapldb/gkapldb.gkapl` and `lib/sql/sql.gkapl` (with their K
    backends) expose database/SQL quad functions after `⎕loadlib` (§9.1–§9.2).
-8. **Display**: no APL box-drawing/column alignment; `⎕PP` ignored; division
-   by zero yields gk infinities.
+8. **Display**: no APL box-drawing/column alignment; division by zero yields
+   gk infinities.  `⎕pp` follows gk's `\p` (1..17, with 0 meaning 17), not
+   Dyalog's wider significant-digit range.
 9. **Side-effect order**: parsing and evaluation are right-to-left, including
    inline assignments, modified/multiple assignment and derived-function
    operands (`m+(m←5)` is `10`; `d k c m⌿⍨←⊂1+m←...` works as written).

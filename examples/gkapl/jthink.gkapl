@@ -1,0 +1,102 @@
+⍝ J ideas, written in APL. J primitives stay out of the language.
+⍝ Nesting depth: Array Thinking (the chalkboard scan Perlis saw).
+depth←{+\(1 ¯1 0)[⍺⍳⍵]}
+brace←'@{ foo; if (abc) { if (q) { m; } } }'
+bd←'{}' depth brace
+z←⎕assert bd≡0 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 2 2 2 2 2 2 2 2 2 3 3 3 3 3 2 2 1 1 0
+z←⎕assert 3=⌈/bd
+expr←'((b*2)-4*a*c)*0.5'
+ed←'()' depth expr
+z←⎕assert ed≡1 2 2 2 2 1 1 1 1 1 1 1 0 0 0 0 0
+brace
+⎕UCS 48+bd
+expr
+⎕UCS 48+ed
+
+⍝ Letter diamond: Short is Sweet (pad a quarter, reflect both ways).
+diamond←{alph←'ABCDEFGHIJKLMNOPQRSTUVWXYZ' ⋄ n←alph⍳⍵ ⋄ w←1+2×n ⋄ row←{r←w⍴' ' ⋄ r[n-⍵]←alph[⍵] ⋄ r[n+⍵]←alph[⍵] ⋄ r} ⋄ top←row¨⍳1+n ⋄ top⍪1↓⊖top}
+e←diamond 'E'
+c←diamond 'C'
+z←⎕assert (⍴e)≡9 9
+z←⎕assert e≡⊖e
+z←⎕assert e≡⌽e
+z←⎕assert 'A'=(e[0])[4]
+z←⎕assert 'E'=(e[4])[0]
+z←⎕assert 'E'=(e[4])[8]
+z←⎕assert (⍴c)≡5 5
+z←⎕assert c≡⊖c
+z←⎕assert 'C'=(c[2])[0]
+e
+
+⍝ Axis order of a 2×3×4. A scalar total has an empty shape. JTalk.
+tab←2 3 4⍴⍳24
+tot←+/tab ⋄ tot←+/tot ⋄ tot←+/tot
+sh←⍴tot
+z←⎕assert (tot=276)∧0=≢sh
+z←⎕assert (⍴⍉tab)≡4 3 2
+z←⎕assert (⍉tab)≡2 1 0⍉tab
+ax←(⍴0 1 2⍉tab)(⍴0 2 1⍉tab)(⍴1 0 2⍉tab)(⍴1 2 0⍉tab)(⍴2 0 1⍉tab)(⍴2 1 0⍉tab)
+z←⎕assert ax≡6 3⍴2 3 4 2 4 3 3 2 4 3 4 2 4 2 3 4 3 2
+
+⍝ Last axis, first axis, middle axis. J +/ is +⌿, J +/"1 is +/, J +/"2 here is +/[1].
+z←⎕assert (+/tab)≡2 3⍴6 22 38 54 70 86
+z←⎕assert (+⌿tab)≡3 4⍴12 14 16 18 20 22 24 26 28 30 32 34
+z←⎕assert (+/[1]tab)≡2 4⍴12 15 18 21 48 51 54 57
+
+⍝ Rows are flat, up, chop, down. Not a market sample.
+px←4 6⍴10 10 10 10 10 10 10 11 12 13 14 15 10 12 9 11 8 10 20 18 16 14 12 10
+sd←{mu←(+/⍵)÷≢⍵ ⋄ ((+/×⍨⍵-mu)÷≢⍵)*0.5}
+sds←sd¨px
+z←⎕assert 0=sds⍳⌊/sds
+z←⎕assert 3=sds⍳⌈/sds
+slope←{x←⍳≢⍵ ⋄ nn←≢⍵ ⋄ ((nn×+/x×⍵)-(+/x)×+/⍵)÷(nn×+/x×x)-(+/x)*2}
+ps←slope¨px
+z←⎕assert 0 1 ¯2≡ps[0 1 3]
+z←⎕assert ps[2]<0
+ret←{¯1+(1↓⍵)÷¯1↓⍵}¨px
+z←⎕assert (⍴ret)≡4 5
+z←⎕assert (⊃ret)≡5⍴0
+
+⍝ Holding Winners. Window 4, not the talk's 20 days. Illustrative, not a system.
+sr←10 11 12 13 14 15 12 9 6 3
+ws←slope¨({sr[⍵+⍳4]}¨⍳1+(≢sr)-4)
+z←⎕assert (×ws)≡1 1 1 ¯1 ¯1 ¯1 ¯1
+z←⎕assert (5×ws)≡5 5 5 ¯1 ¯9 ¯15 ¯15
+rd←¯1+(1↓8 8 12 6)÷¯1↓8 8 12 6
+z←⎕assert rd≡0 0.5 ¯0.5
+z←⎕assert ((1↓rd)-¯1↓rd)≡0.5 ¯1
+
+⍝ Five steps rise and four fall, so a count says up. The line through all ten falls.
+dl←(1↓sr)-¯1↓sr
+z←⎕assert dl≡1 1 1 1 1 ¯3 ¯3 ¯3 ¯3
+wh←slope sr
+z←⎕assert 5=+/(dl>0)
+z←⎕assert 4=+/(dl<0)
+z←⎕assert (×wh)≡¯1
+(+/dl>0),(+/dl<0)
+×wh
+
+⍝ AT&T, Yahoo against Factset, around the 1-for-5 reverse split on 2002-11-19.
+⍝ Cents, and Factset's printed millions turned into shares. Rows: 10/30, 11/18, 11/19, 11/20.
+⍝ Yahoo's close does not jump. Factset's close and adjust factor do. Volume ratios do not.
+yc←2596 2564 2548 2620
+fc←6600 6755 2720 2766
+ya←2072 2047 2034 2091
+yv←6618700 8173000 6724500 9795800
+fv←1908000 5065000 16506000 13585000
+adj←5 5 1 1
+rnd←{⌊0.5+100×⍵}
+yr←rnd fc÷yc
+ar←rnd fc÷ya
+vr←rnd yv÷fv
+z←⎕assert yr≡254 263 107 106
+z←⎕assert ar≡319 330 134 132
+z←⎕assert vr≡347 161 41 72
+z←⎕assert 5 5 1 1≡adj
+z←⎕assert 0=+/(vr=100×adj)
+z←⎕assert (⌈/yc)-⌊/yc<100
+z←⎕assert (fc[1]-fc[2])>3000
+yr
+vr
+adj
+'PASS jthink'

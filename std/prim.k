@@ -2,23 +2,29 @@
 
 / ---- system variables ----
 sIO:0
-sCT:1e-14
-sPP:10
+sPP:7
 sPW:120
 sML:1
 sRL:0
 emp:0#0j
 kevsrc:""
 kevset:{[s] kevsrc::s}
+/ ⎕pp is gk's \p. The lexer rewrites \p 0 to 17, and values above 17 clamp to 17.
+ppmap:{[k] r:0j+k; if[r=0; r:17]; if[r>17; r:17]; r}
+ppapply:{[k] k:ppmap k; . "\\p ",($k); sPP::k; k}
+ppset:{[n] if[~isat n; '"DOMAIN ERROR"]; t:4:n; if[~((t=1)|(t=2)|(t=8)|(t=9)); '"DOMAIN ERROR"]; if[~(n=_ n); '"DOMAIN ERROR"]; if[n<0; '"DOMAIN ERROR"]; ppapply 0j+_ n}
+ppget:{[] sPP}
 gz:0
 gvbump:{[v] gz::gz+1; v}
 
-/ ---- function values: pair (monadic; dyadic) of gk verbs ----
-isfn:{[v] if[(4:v)=0; if[((#v)=2)|((#v)=4); if[((4:v@0)=7)&((4:v@1)=7); :1]]]; 0}
+/ ---- function values ----
+/ (monadic; dyadic), (monadic; dyadic; tag), or axis form
+/ (monadic; dyadic; axis-monadic; axis-dyadic). tag is an integer.
+isfn:{[v] if[(4:v)=0; n:#v; if[(n=2)|(n=3)|(n=4); if[((4:v@0)=7)&((4:v@1)=7); :1]]]; 0}
 call1:{[g;x] :g[x]}
 call2:{[g;x;y] :g[x;y]}
-ap1:{[f;x] if[(4:f)=0; if[((#f)=2)|((#f)=4); if[((4:f@0)=7)&((4:f@1)=7); :call1[f@0;x]]]]; ' "VALUE ERROR"}
-ap2:{[f;x;y] if[(4:f)=0; if[((#f)=2)|((#f)=4); if[((4:f@0)=7)&((4:f@1)=7); :call2[f@1;x;y]]]]; ' "VALUE ERROR"}
+ap1:{[f;x] if[(4:f)=0; n:#f; if[(n=2)|(n=3)|(n=4); if[((4:f@0)=7)&((4:f@1)=7); :call1[f@0;x]]]]; ' "VALUE ERROR"}
+ap2:{[f;x;y] if[(4:f)=0; n:#f; if[(n=2)|(n=3)|(n=4); if[((4:f@0)=7)&((4:f@1)=7); :call2[f@1;x;y]]]]; ' "VALUE ERROR"}
 pstrand1:{[f;x] o:kv(2#0); o[0]:f; o[1]:x; o}
 pstrandv:{[f;xs] n:#xs; o:kv((n+1)#0); o[0]:f; i:0; while[i<n; o[i+1]:xs@i; i+:1]; o}
 papp1:{[f;x] $[isfn f; ap1[f;x]; pstrand1[f;x]]}
@@ -62,7 +68,12 @@ fillof:{[x]
   $[((t=3)|(t=(-3))); " "; ((t=4)|(t=(-4))); `; ((t=2)|(t=(-2))|(t=9)|(t=(-9))); 0.0; ((t=8)|(t=(-8))); 0j; 0]}
 bildeep:{[s;v] $[1=#s; cyc[s@0;v]; bd2[s;v]]}
 bd2:{[s;v] h:s@0; tail:1_s; w:*/tail; sub:kv(h#0); i:0; while[i<h; sub[i]:bildeep[tail;v@(i*w)+!w]; i+:1]; sub}
-rs:{[sh;x] s:normsh sh; n:*/s; r:0#0j; if[n>0; v:fl x; if[(#v)=0; v:,fillof x]; w:$[((#v)=n); v; cyc[n;v]]; if[1=#s; r:w]; if[1<#s; if[((4:x)<0)|((4:x)>0); r:s#w]; if[((4:x)=0); r:bildeep[s;w]]]]; r}
+rs:{[sh;x] s:normsh sh; n:*/s;
+  if[n=0; fil:,fillof x; :s#(0#fil)];
+  v:fl x; if[(#v)=0; v:,fillof x]; w:$[((#v)=n); v; cyc[n;v]];
+  if[(#s)=0; :w@0];
+  if[1=#s; :w];
+  $[((4:x)<0)|((4:x)>0); s#w; bildeep[s;w]]}
 
 / ---- atom operations ----
 gcond:{[c] t:4:c; $[(t>0); $[(c=1);1; $[(c=0);0; '"DOMAIN ERROR"]]; $[((t<0)&((#c)=1)); gcond[c@0]; '"DOMAIN ERROR"]]}
@@ -199,6 +210,8 @@ encl:{[a;x] v:x; n:#a; r:kv(n#0); i:n-1; q:v; while[~(i<0); r[i]:q!a@i; q:q div 
 
 / ---- primitive pairs ----
 fasn:{[x] x}
+/ GNU APL monadic ⊣ (Hide) discards the argument and returns scalar 0.
+hide1:{[x] 0j}
 sgnv:{[x] r:arr1[sgnv;x]; if[~nul~r; :r]; if[~(numty[4:x]); :mo[sgn;x]]; (x>0)-(x<0)}
 numty:{[t] ((t=1)|(t=2)|(t=8)|(t=9))|((t=(-1))|(t=(-2))|(t=(-8))|(t=(-9)))}
 factv:{[x] mo[fact;x]}
@@ -512,8 +525,12 @@ fmt2:{[a;x]
 
 / left / right
 
-/ display
-disp:{[x] "" 0: (fmtval x),"\n"; nul}
+/ display. ⎕← prints and returns the value. A root ⎕← statement sets
+/ dsproot so the session does not print that value again.
+disp:{[x] "" 0: (fmtval x),"\n"; x}
+/ ⎕p: same text as ⎕←, then the value itself.
+ppass:{[x] "" 0: (fmtval x),"\n"; x}
+Qp:(ppass;monoerr)
 circ2v:{[x;y] if[((4:x)>0)&simplety[abs 4:y]; :circat[x;y]]; ew[circat;x;y]}
 roll1:{[x] $[isat x; $[x=0; (1?0)@0; sIO+((1?x)@0)]; nyi x]}
 roll2:{[x;y] $[(isat x)&(isat y); sIO+(x?-y); nyi2[x;y]]}
@@ -575,6 +592,10 @@ dom2:{[x;y]
     : ai mul (ty mul x)];
   '"DOMAIN ERROR"}
 execstr:{[s] ts:lex s; c:mctx[1;.()]; r:pe[ts;c]; $[(#(r@1))=0; . (r@0); '"SYNTAX ERROR"]}
+/ A root ⍎ of a quiet statement (assignment, or monadic ⊣) returns the value
+/ and does not display it. Parentheses around that ⍎ still display.
+shyline:{[s] got:@[{lex x};s;:]; if[(got@0)=1; :0]; ts:got@1; c:mctx[1;.()]; if[assignstart[ts;c]; :1]; if[(#ts)>1; t0:ts@0; if[(t0@0)=`fn; if[(t0@1)=`left; if[~((ts@1)@0)=`op; :1]]]]; 0}
+execroot:{[s] v:execstr s; if[shyline s; dsproot::1]; v}
 index2:{[a;x]
   if[((4:a)=0)&((tally a)=1)&(~isfn a);
     idx:first1[a];

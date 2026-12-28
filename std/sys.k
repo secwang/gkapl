@@ -80,7 +80,6 @@ Qurlencode::({[x] urlenc x};monoerr)
 Qws::(monoerr;{[x;y] cmd:("printf '%s' ",(shq[cvec y])," | ",curlbin," -sS -N --no-progress-meter --max-time 5 -T . ",(shq[cvec x])); wsdo[cmd]})
 
 / ---- time / dates ----
-scanints::{[s] bs:ic s; n:#bs; out:kv 0#0; v:0j; dg:0; i:0; while[i<n; b:bs@i; if[(b>47)&(b<58); v:(v*10)+b-48; dg:1]; if[~((b>47)&(b<58)); if[dg=1; out:out,,v; v:0j; dg:0]; dg:0]; i+:1]; if[dg=1; out:out,,v]; out}
 Qts::{[u]
   tm:ltime .z.t
   d:tm@0; t:tm@1
@@ -89,15 +88,26 @@ Qts::{[u]
   hh:t div 10000; mi:(t-10000*hh) div 100; se:t-((10000*hh)+100*mi)
   (y;mo;dd;hh;mi;se;0j)}
 Qai::{[u] ms:(.z.t-((jd 19700101)*86400j))*1000j; 0j,ms,ms,0j}
-Qwm::{[u]
-  if[((4:u)>0); if[(u=0); :0j 0j]];
-  r:@[{[p] 6:cvec p};"/proc/self/statm";:];
-  if[(r@0)=1; :6#0j];
-  ns:scanints[jl r@1];
-  if[((#ns)<2); :6#0j];
-  pf:4096j; virt:ns@0*pf; used:ns@1*pf;
-  (used;virt;used;0j;0j;0j)}
-Qw::({[x] Qwm[x]};monoerr)
+/ Bytes of one gk value from the facts \V prints: type and count.
+/ Header is the ko (24). Lists and dicts include the values they hold.
+/ Boxed atoms are the ko alone. Functions are not sized. Depth stops a cycle.
+wbyte:{[x;d]
+  if[d<0;:0j]
+  t:4:x
+  if[(t=2)|(t=8);:24j]
+  if[t=-1;:(24j)+(4j*#x)]
+  if[t=-2;:(24j)+(8j*#x)]
+  if[t=-3;:(24j)+(1j*#x)]
+  if[t=-4;:(24j)+(8j*#x)]
+  if[t=-8;:(24j)+(8j*#x)]
+  if[t=-9;:(24j)+(4j*#x)]
+  if[t=0; s:(24j)+(8j*#x); i:0; n:#x; while[i<n; s+:wbyte[x@i;d-1]; i+:1]; :s]
+  if[t=5; ks:!x; s:24j; i:0; n:#ks; while[i<n; s+:wbyte[x[ks@i];d-1]; i+:1]; :s]
+  0j}
+Qw::{[u]
+  ks:!.k.gkapl; s:0j; i:0; n:#ks
+  while[i<n; s+:wbyte[.k.gkapl[ks@i];16]; i+:1]
+  s}
 
 / ---- APL keyboard chart (⎕kb) ----
 kbcw:{[s] if[(#s)=0; :0]; bs:tovec ic s; n:#bs; c:0; i:0; while[i<n; if[~((bs@i)>127)&((bs@i)<192); c+:1]; i+:1]; c}
