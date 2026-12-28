@@ -112,7 +112,7 @@ cd gkapl
 ./bin/gkapl                  # interactive APL REPL
 ./bin/gkapl script.gkapl     # run an APL file
 printf '2 3⍴⍳6\n' | ./bin/gkapl   # pipe mode (auto-quiet, no prompts)
-./t/run_tests                # run core APL language tests (624 cases)
+./t/run_tests                # run core APL language tests (656 cases)
 ./t/run_lib_tests            # run optional package tests (56 cases)
 ```
 
@@ -506,7 +506,7 @@ t/run_tests        sh shim: core tests + shell checks
 t/run_tests.k      K test runner (newline-preserving comparison)
 t/cases.k          core compatibility cases (156)
 t/cases_tacit.k    dfn + dop + tacit/train cases (60)
-t/cases_new.k      assignment/At/Over/partition/expand/format/grade/rank-N/stencil/key/variant/power/trains/bug-regression cases (408)
+t/cases_new.k      assignment/At/Over/partition/expand/format/grade/rank-N/stencil/key/variant/power/trains/n-wise/bug-regression cases (440)
 t/cases_lib.k      optional package test cases (56)
 t/run_lib_tests    optional package test runner (sh)
 t/run_lib_tests.k  K runner for t/cases_lib.k
@@ -650,7 +650,7 @@ and evaluates it in gk's `gkapl` namespace via dot-eval.  This gives:
 
 ## Status / known limitations
 
-Implemented and covered by the core K test suite (624 core cases):
+Implemented and covered by the core K test suite (656 core cases):
 
 - core arithmetic, comparisons, match/tally/depth, residue/log/power/circle,
   factorial/binomial, lcm/gcd, nand/nor, nub sieve (`≠`);
@@ -662,7 +662,8 @@ Implemented and covered by the core K test suite (624 core cases):
   rank > 1 masks/predicate masks/major-cell indices and nested arrays, plus
   dyadic and `⍣≡⍨` fixed-point composition), Over (`f⍥g`),
   rank 0/1/general,
-  dyadic rank, active axis for reduce/scan/reverse/rotate, inner/outer
+  dyadic rank, active axis for reduce/scan/reverse/rotate, n-wise reduce
+  (`n f/`, `n f⌿`, `n f/[k]`), inner/outer
   products (vectors and rank-2 matrices), Jot `∘` compose/Beside and
   left/right Bind (`2∘×`, `+∘1`), power with integer/function
   operands and inverses, Key grouping, Stencil moving windows, Variant
@@ -673,13 +674,16 @@ Implemented and covered by the core K test suite (624 core cases):
 - assignment: multiple/destructuring `(a b c)←...` / `(d k)(t q)←...`
   (scalar and single-item extension), modified assignment `x f←y`,
   `x f⍨←y`, indexed modified `x[i]f←y`, multi-target modified
-  `(a b)f←...`/`d k c m⌿⍨←...`, and Dyalog-style pass-through results;
+  `(a b)f←...`/`d k c m⌿⍨←...`, Dyalog-style pass-through results, and a
+  dfn modified assignment that updates the global when the name is not
+  local here or in an enclosing dfn;
 - Dyalog dfns: monadic/dyadic, multiline bodies using newlines/`⋄`/`◊`,
   guards, commit order, `⍺←` default left argument, `∇`, locals, nested
   dfns, local functions, dfn operators (monadic and dyadic dops), named
   dops, and `→label` / `→cond/label` branch arrows with `label:` targets;
 - Dyalog trains: 2-train atop, 3-train fork, longer trains, Agh-forks,
-  unparenthesised inline trains, parenthesised and assigned trains, trains
+  unparenthesised inline trains, parenthesised and assigned trains, a
+  constant array between functions in a parenthesised train, trains
   mixed with dfns/operators;
 - rectangular `⌹` least-squares / pseudo-inverse and scalar/vector solve;
 - optional APL package (load with `⎕loadlib 'dfns'`): classic dfns utilities
@@ -722,7 +726,7 @@ Not implemented (some return `NYI` or `DOMAIN ERROR`):
 
 ```sh
 ./t/run_tests        # K runner plus shell checks (redirect, K-mode x, workspace, lib loading, embedding, renamed loader)
-# => passed 624/624
+# => passed 656/656
 # => PASS shell checks (redirect, K mode x, workspace, directives, )off, runfile, recursion, lib loading, package folders, GKAPLPATH, quad W, quad ffi, display trains, embedding, renamed loader, error location, quad p, quad output, quad pp)
 ./t/run_lib_tests    # optional packages (loads 'all'): 56 cases
 ./examples/k/exampletests  # local: lib, SQL, gkapldb, HKEX, JSON, YAML, ALE, jthink, aplthink, serialization, python embed
@@ -736,9 +740,9 @@ Not implemented (some return `NYI` or `DOMAIN ERROR`):
   multiline dfns, `⋄`/`◊` separators, comments and default left arguments)
   and tacit
   train cases (2-train, 3-train, dyadic forks, atops, dfn+train pipelines).
-- `t/cases_new.k` (408): `⌸` key, `⌺` stencil, `⍠` variant, `⍣` function
+- `t/cases_new.k` (440): `⌸` key, `⌺` stencil, `⍠` variant, `⍣` function
   operand/inverse, monadic not, multiple/modified/destructuring assignment,
-  At/Over (including rank > 1 and nested arrays), GNU partition, expand, Jot
+  n-wise reduce, At/Over (including rank > 1 and nested arrays), GNU partition, expand, Jot
   `∘` compose/Bind, Agh-forks/inline trains, rectangular `⌹`, `→` branch,
   nested indexed assignment and item-wise `⍳`, runtime name-resolution and
   bug regressions

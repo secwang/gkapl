@@ -109,12 +109,22 @@ assignstart:{[ts;ctx] ai:findassign[ts]; if[ai<0; :0]; lhs:ai#ts; if[(#lhs)=0; :
 mkidxarg:{[inner;ctx] parts:splitby[inner;`semi]; isrcs:kv 0#0; i:0;
   while[i<#parts; if[((#(parts@i))>0); isrcs:isrcs,,((pe[parts@i;ctx])@0)]; if[((#(parts@i))=0); isrcs:isrcs,,"nul"]; i+:1];
   a:"`ax"; j:0; while[j<#isrcs; a:a,";(",(isrcs@j),")"; j+:1]; sx[("(";a;")")]}
+/ Plain name← localises. Modified name f← does not: it updates the global
+/ when no enclosing dfn has the name. gk cannot write a captured local.
+lvout:{[nm] k:`$(men nm); n:#sst; r:0; i:n-2; while[(~(i<0))&(r=0); f:sst@i; if[(f@0)=0; v:(f@1)[k]; if[~(nul~v); r:1]]; i-:1]; r}
+/ 1 when ( ... names ... )← immediately precedes this assign and includes nm.
+pw:{[nm;ts;i] j:i-2; dd:1; while[(~(j<0))&(dd>0); q:ts@j; if[isp[q;`rp]; dd+:1]; if[isp[q;`lp]; dd-:1]; j-:1]; a0:j+2; b0:i-2; ok:1; found:0; ii:a0; while[~(b0<ii); if[ok=1; q:ts@ii; if[(q@0)=`name; if[(q@1)~nm; found:1]]; if[~((q@0)=`name); ok:0]]; ii+:1]; (ok=1)&(found=1)}
+/ 1 when this dfn plain-assigns nm: name←, (name)←, or (a b)← of only names.
+/ Nested braces are skipped. Modified assignment does not count.
+plainnm:{[nm] ts:dfninner@cdid; n:#ts; d:0; i:0; hit:0; while[(i<n)&(hit=0); t:ts@i; if[isp[t;`lc]; d+:1]; if[isp[t;`rc]; if[d>0; d-:1]]; if[(d=0)&(isp[t;`assign])&(i>0); p:ts@(i-1); if[((p@0)=`name); if[(p@1)~nm; hit:1]]; if[isp[p;`rp]; if[pw[nm;ts;i]; hit:1]]]; i+:1]; hit}
 nodeups:{[nd;ve;mod;fs;op;ctx] ty:nd@0; out:kv 0#0;
   if[ty~`leaf;
-    nm:men nd@1; if[op~":"; putlv[nd@1;`val]];
+    nm:men nd@1; opu:op;
+    if[(mod=1)&(op~":"); if[~plainnm[nd@1]; if[~lvout[nd@1]; opu:"::"]]];
+    if[opu~":"; putlv[nd@1;`val]];
     newv:$[mod=1; sx[("ap2[";fs;";";nm;";";ve;"]")];ve];
-    if[op~"::"; wsrec[nm;""]; out:out,,sx[("gvbump[(";nm;"::";newv;")]")]];
-    if[op~":"; out:out,,sx[("(";nm;":";newv;")")]];
+    if[opu~"::"; wsrec[nm;""]; out:out,,sx[("gvbump[(";nm;"::";newv;")]")]];
+    if[opu~":"; out:out,,sx[("(";nm;":";newv;")")]];
   ];
   if[ty~`ix;
     nm:men nd@1; if[op~":"; putlv[nd@1;`val]];
@@ -232,11 +242,13 @@ pprim:{[ts;ctx] t:ts@0; k:t@0; v:t@1; r:nul; if[k=`num; r:((ntok t);1_ts)]; if[k
 pparenv:{[ts;ctx] br:blk[ts;`lp;`rp]; inner:br@0; rest:br@1; e:pe[inner;ctx]; $[(#(e@1))=0; ((sx[("(";(e@0);")")]); rest); '"SYNTAX ERROR"]}
 
 / ---------- function unit parsing ----------
-ptrainpref:{[ts;ctx] fs:kv 0#0; r:pfn[ts;ctx]; fs:fs,,r@0; rest:r@1; go:1; while[(go)&((#rest)>0); isf:fnstart[rest;ctx]; if[isf; r2:pfn[rest;ctx]; s2:r2@0; ok2:1; if[((#s2)>4)&((5#s2)~"bapb["); ok2:0]; if[ok2=1; fs:fs,,s2; rest:r2@1]; if[ok2=0; go:0]]; if[~isf; go:0]]; (fs;rest)}
+trainarr:0
+ptrainpref:{[ts;ctx] fs:kv 0#0; r:pfn[ts;ctx]; fs:fs,,r@0; rest:r@1; go:1; while[(go)&((#rest)>0); isf:fnstart[rest;ctx]; if[isf; r2:pfn[rest;ctx]; s2:r2@0; ok2:1; if[((#s2)>4)&((5#s2)~"bapb["); ok2:0]; if[ok2=1; fs:fs,,s2; rest:r2@1]; if[ok2=0; go:0]]; if[~isf; took:0; if[trainarr=1; if[startsval[rest;ctx]; pv:pval[rest;ctx]; if[((#(pv@1))>0); if[fnstart[pv@1;ctx]; fs:fs,,sx[("constfn[(";(pv@0);")]")]; rest:pv@1; took:1]]]]; if[took=0; go:0]]]; (fs;rest)}
 ptrainv:{[ts;ctx] pv:pval[ts;ctx]; asrc:pv@0; rest0:pv@1; fs:kv 0#0; rest:rest0; done:0; if[(#rest0)>1; if[iskv[rest0@0;`op;`jot]; if[~iskv[rest0@1;`op;`dot]; if[fnstart[1_rest0;ctx]; r2:pfoperand[1_rest0;ctx]; fs:,(sx[("opbindl[";(r2@0);";";asrc;"]")]); rest:r2@1; if[(#rest)>0; if[fnstart[rest;ctx]; r3:ptrainpref[rest;ctx]; fs:fs,r3@0; rest:r3@1]]; done:1]]]];
 if[done=0; if[((#rest0)>0)&iskv[rest0@0;`op;`at]; r2:pfoperand[1_rest0;ctx]; fs:,(sx[("opat[";asrc;";";(r2@0);"]")]); rest:r2@1; if[(#rest)>0; if[fnstart[rest;ctx]; r3:ptrainpref[rest;ctx]; fs:fs,r3@0; rest:r3@1]]; done:1]];
 if[done=0; if[~fnstart[rest0;ctx]; '"SYNTAX ERROR"]; r2:ptrainpref[rest0;ctx]; f2:r2@0; fs:(,sx[("constfn[";asrc;"]")]),f2; rest:r2@1; if[~((#f2)=2); '"SYNTAX ERROR"]]; (fs;rest)}
-ptrain:{[ts;ctx] fs:kv 0#0; rest:ts; if[fnstart[ts;ctx]; r:ptrainpref[ts;ctx]; fs:r@0; rest:r@1]; if[~fnstart[ts;ctx]; r:ptrainv[ts;ctx]; fs:r@0; rest:r@1]; $[(#fs)=1; (fs@0;rest); ((sx[("tralist[(";joins[";";fs];")]")]);rest)]}
+ptrain0:{[ts;ctx] fs:kv 0#0; rest:ts; if[fnstart[ts;ctx]; r:ptrainpref[ts;ctx]; fs:r@0; rest:r@1]; if[~fnstart[ts;ctx]; r:ptrainv[ts;ctx]; fs:r@0; rest:r@1]; $[(#fs)=1; (fs@0;rest); ((sx[("tralist[(";joins[";";fs];")]")]);rest)]}
+ptrain:{[ts;ctx] old:trainarr; trainarr::1; r:@[{ptrain0[x@0;x@1]};(ts;ctx);:]; trainarr::old; $[(r@0)=1; ' (r@1); r@1]}
 pfn:{[ts;ctx] r:pfnbase[ts;ctx]; pfnops[r@0;r@1;ctx]}
 
 pfnbase:{[ts;ctx] t:ts@0; k:t@0; v:t@1; r:nul; if[k=`fn; r:(("f",$v);1_ts)]; if[(k=`op); bv:opbare[t@1]; if[~(nul~bv); r:(bv;1_ts)]]; if[iskv[t;`spec;`nabla]; r:((getspec[ctx;`nabla]);1_ts)]; if[iskv[t;`spec;`alphaop]; r:("f";1_ts)]; if[iskv[t;`spec;`omegaop]; r:("g";1_ts)]; if[iskv[t;`spec;`nablaop]; r:("oop";1_ts)]; if[iskv[t;`op;`jot]; if[((#ts)>1); if[iskv[ts@1;`op;`dot]; r:obase[ts;ctx]]]]; if[k=`name; if[isfname[v;ctx]; r:((men v);1_ts)]]; if[k=`quad; if[lkg[qlnm v]; r:((qsrc v);1_ts)]]; if[isp[t;`lc]; r:pdfnpair[ts;ctx]]; if[isp[t;`lp]; r:pfparen[ts;ctx]]; if[nul~r; '"SYNTAX ERROR"]; r}
@@ -341,9 +353,11 @@ dfnbuild:{[id]
 dfncallm:{[id;x] old:elcur; zzv:dfnbuild[id]; zzp:frpush[old]; r:call1[zzv@0;x]; zzp:frpop[]; elcur::old; r}
 dfncalld:{[id;x;y] old:elcur; zzv:dfnbuild[id]; zzp:frpush[old]; r:call2[zzv@1;x;y]; zzp:frpop[]; elcur::old; r}
 dfndopcall:{[id;f;g] old:elcur; zzv:dfnbuild[id]; zzp:frpush[old]; r:call2[zzv@1;f;g]; zzp:frpop[]; elcur::old; r}
-/ Every dfn compilation pushes a top=0 scope frame, so assignments inside a dfn
-/ emit local `:` (never global `::`). Recursive calls therefore cannot overwrite
-/ a caller's local when gk evaluates right-hand operands/arguments first.
+/ Every dfn compilation pushes a top=0 scope frame, so a plain assignment
+/ inside a dfn emits local `:`. Modified assignment emits `::` only when this
+/ dfn does not plain-assign the name and no enclosing frame has it. gk cannot
+/ update a captured local, so a recursive call still cannot overwrite a
+/ caller's local when the right-hand side is evaluated first.
 pdfnstart:{[inner;ctx;op] scopush[0]; dfl::dfl+1; r:@[{pdfncore[inner;ctx;op]};0;:]; dfl::dfl-1; scopop[]; $[((r@0)=1); ' (r@1); r@1]}
 pdfncore:{[inner;ctx;op] $[op=1; pdfndop[inner;ctx]; $[(scanhas[inner;`alphaop])|(scanhas[inner;`omegaop]); pdfndop[inner;ctx]; pdfndplain[inner;ctx]]]}
 

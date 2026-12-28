@@ -69,8 +69,18 @@ redfirst:{[f;x] red1[f;x]}
 keep:{[a;v] v}
 axred:{[f;a;x] $[(rnk x)=0; axck[a;x]; $[(rnk x)=1; keep[axck[a;x];redlast[f;x]]; $[(rnk x)=2; keep[axck[a;x];$[(axck[a;x])=0; redfirst[f;x]; redlast[f;x]]]; $[(axck[a;x])=((rnk x)-1); redlast[f;x]; redlast[f;trperm[x;axperm[(rnk x);axck[a;x]]]]]]]]}
 axscan:{[f;a;x] $[(rnk x)=0; axck[a;x]; $[(rnk x)=1; keep[axck[a;x];scanlast[f;x]]; $[(rnk x)=2; keep[axck[a;x];$[(axck[a;x])=0; scanfirst[f;x]; scanlast[f;x]]]; $[(axck[a;x])=((rnk x)-1); scanlast[f;x]; trperm[scanlast[f;trperm[x;axperm[(rnk x);axck[a;x]]]];invperm[axperm[(rnk x);axck[a;x]]]]]]]]}
-opred:{[f] mf:{[x] redlast[f;x]}; df:{[x;y] nyi2[x;y]}; am:{[ax;x] axred[f;ax;x]}; ad:{[ax;x;y] nyi2[x;y]}; (mf;df;am;ad)}
-opred1:{[f] mf:{[x] redfirst[f;x]}; df:{[x;y] nyi2[x;y]}; am:{[ax;x] axred[f;ax;x]}; ad:{[ax;x;y] nyi2[x;y]}; (mf;df;am;ad)}
+/ n-wise reduce: n f/ y windows the last axis; n f⌿ y windows the first.
+/ Positive n overlaps; negative n reverses each window; 0 yields the identity.
+nwint:{[n] v:n; if[~isat v; if[~((#v)=1); '"DOMAIN ERROR"]; v:v@0; if[~isat v; '"DOMAIN ERROR"]]; if[~(v=_v); '"DOMAIN ERROR"]; t:4:v; if[(t=2)|(t=9)|(t=(-2))|(t=(-9)); v:(_v)*1j]; v}
+nwidn:{[n;len] w:n; if[n<0; w:-n]; if[n=0; :(len+1;0)]; if[w>(len+1); '"LENGTH ERROR"]; (((len-w)+1);w)}
+idrep:{[m;id] if[isat id; :m#id]; cells:kv(m#0); i:0; while[i<m; cells[i]:id; i+:1]; cells}
+nwisev:{[f;n;x] len:#x; hw:nwidn[n;len]; m:hw@0; w:hw@1; if[n=0; :idrep[m;redid f]]; out:kv(m#0); i:0; while[i<m; win:x@(i+!w); if[n<0; win:revseq win]; out[i]:red1[f;win]; i+:1]; prv out}
+nwiselast:{[f;n;x] nn:nwint n; if[isat x; '"LENGTH ERROR"]; if[(rnk x)<2; :nwisev[f;nn;x]]; (nwiselast[f;nn;])' x}
+idaxis:{[sh;axis;id] os:sh; n:#os; ns:(n#0); i:0; while[i<n; ns[i]:os@i; i+:1]; ns[axis]:(ns@axis)+1; c:prodv ns; if[isat id; :rs[ns;c#id]]; cells:kv(c#0); i:0; while[i<c; cells[i]:id; i+:1]; rs[ns;cells]}
+nwisefirst:{[f;n;x] nn:nwint n; if[isat x; '"LENGTH ERROR"]; if[(rnk x)<2; :nwisev[f;nn;x]]; len:#x; hw:nwidn[nn;len]; m:hw@0; w:hw@1; if[nn=0; :idaxis[^x;0;redid f]]; out:kv(m#0); i:0; while[i<m; win:x@(i+!w); if[nn<0; win:revseq win]; out[i]:red1[f;win]; i+:1]; prv out}
+nwiseax:{[f;n;ax;x] nn:nwint n; r:rnk x; if[r=0; '"AXIS ERROR"]; ai:axck[ax;x]; if[r<2; :nwisev[f;nn;x]]; if[ai=(r-1); :nwiselast[f;nn;x]]; if[ai=0; :nwisefirst[f;nn;x]]; p:axperm[r;ai]; trperm[nwiselast[f;nn;trperm[x;p]];invperm p]}
+opred:{[f] mf:{[x] redlast[f;x]}; df:{[x;y] nwiselast[f;x;y]}; am:{[ax;x] axred[f;ax;x]}; ad:{[ax;x;y] nwiseax[f;x;ax;y]}; (mf;df;am;ad)}
+opred1:{[f] mf:{[x] redfirst[f;x]}; df:{[x;y] nwisefirst[f;x;y]}; am:{[ax;x] axred[f;ax;x]}; ad:{[ax;x;y] nwiseax[f;x;ax;y]}; (mf;df;am;ad)}
 
 / ---- scan ----
 scanplus:{[x] n:#x; if[n=0; :x]; if[n=1; :x]; if[safesum[x;n]; :+\x]; out:n#x@0; acc:x@0; out[0]:acc; i:1; while[i<n; acc:sadd[acc;x@i]; out[i]:acc; i+:1]; out}

@@ -1,11 +1,17 @@
-⍝ APL ideas from the Dyalog talks. Suggestivity, a tree, brackets, one gap.
-⍝ +/ of m⍴n is n×m, and ×/ of m⍴n is n⋆m.
+⍝ APL from the Dyalog talks. Suggestivity, a vector tree, bracket passes, one gap.
+⍝ +/ of m⍴n is n×m, and ×/ of m⍴n is n⋆m. The mean is the train.
 z←⎕assert (+/5⍴7)≡7×5
 z←⎕assert (×/5⍴7)≡7⋆5
+z←⎕assert 2.5≡(+/÷≢)1 2 3 4
+
+⍝ A prime has two divisors. ⍳ starts at 0, so the candidates start at 1.
+x←1+⍳12
+pv←(2=+⌿0=x∘.|x)/x
+z←⎕assert pv≡2 3 5 7 11
+pv
 
 ⍝ Dyalog '18 tree from a parent vector. Root is its own parent. Origin 0.
-⍝ Depth counts parent steps. d+← inside ⍣ does not update the outer name,
-⍝ so the walk is catenated until a row fixes.
+⍝ Depth counts parent steps. The walk is catenated until a row fixes.
 p←0 0 1 0 3 4 3 0 7 8 8 7 11 11 7
 n←≢p
 walk←{i←(-n)↑⍵ ⋄ z←p[i] ⋄ i≡z:⍵ ⋄ ⍵,z}
@@ -51,8 +57,21 @@ z←⎕assert (pth 14)≡0 7 14
 z←⎕assert (pth 9)≡0 7 8 9
 z←⎕assert (pth 2)≡0 1 2
 z←⎕assert (pth 0)≡,0
+
+⍝ The vector is the tree. Select, walk, amend, append, then drop and renumber.
+z←⎕assert (⍸p=7)≡8 11 14
+z←⎕assert ({p[⍵]}⍣≡¨⍳n)≡n⍴0
+u←8@14⊢p
+z←⎕assert (8=u[14])∧(14↑u)≡14↑p
+a←p,7
+z←⎕assert ((n↑a)≡p)∧7=a[n]
+dm←n⍴0 ⋄ dm[2]←1
+keep←(~dm)⌿p
+ren←keep-(⍸dm) ⍸ keep
+z←⎕assert ren≡0 0 0 2 3 2 0 6 7 7 6 10 10 6
 g
 pm
+ren
 
 ⍝ Dyalog '22. Depth scan, then the parent is the nearest earlier index one
 ⍝ depth shallower. A closer's parent should be its opener.
@@ -68,6 +87,14 @@ z←⎕assert 1 1≡(par y) knd y
 bad←'a(b[c)d]'
 z←⎕assert (par bad)≡0 1 1 1 3 3 1 1
 z←⎕assert 0 0≡(par bad) knd bad
+
+⍝ The same parent by Key on the before-depth, then interval index.
+⍝ The talk writes this as the window 2 f⌿. These pairs are that window.
+⍝ ¯1⌽ is the depth before each character when the scan ends at 0.
+pak←{dpt←+\(⍵∊'([')-⍵∊')]' ⋄ gs←{⍵}⌸¯1⌽dpt ⋄ pr←{((¯1↓gs)[⍵])((1↓gs)[⍵])}¨⍳(≢gs)-1 ⋄ step←{pa ch←⍺ ⋄ r←⍵ ⋄ r[ch]←pa[(pa ⍸ ch)-1] ⋄ r} ⋄ step/pr,⊂(⍳≢dpt)}
+z←⎕assert (pak x)≡par x
+z←⎕assert (pak y)≡par y
+z←⎕assert (pak bad)≡par bad
 par y
 (par y) knd y
 (par bad) knd bad

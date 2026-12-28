@@ -31,7 +31,7 @@ write tests for the language, or use APL's array notation for computation.
 - Settings / precision / gk basics: `docs/SETTINGS.md`.
 - Benchmarks: `docs/BENCHMARK.md`.
 - Tests: `./t/run_tests` (loads `t/cases.k`, `t/cases_tacit.k`,
-  `t/cases_new.k`; 624 core cases, plus shell checks for redirect, K-mode
+  `t/cases_new.k`; 656 core cases, plus shell checks for redirect, K-mode
   `x`, workspace save/load, optional lib loading/`GKAPLPATH`, embedding and
   reload, and renamed-directory loading).  Companion gk skill:
   `contrib/skills/gk/SKILL.md`.  Optional package tests: `./t/run_lib_tests`
@@ -126,6 +126,9 @@ Important details for agents:
 - **Global assignment in dfns:** `x∘←expr` assigns the APL global `x`
   (ordinary `x←expr` is local to the dfn).  Scalar global targets are
   supported; this is the Dyalog `∘←` form used by the ALE port.
+  Modified assignment `x+←` of a name this dfn does not plain-assign
+  updates that global.  A plain `←` anywhere in the same dfn makes the
+  name local.  An enclosing dfn's local cannot be updated.
 - **UTF-8 strings:** strings are UTF-8 byte vectors.  `⎕UCS` converts
   between UTF-8 byte strings and Unicode codepoints (`⎕UCS '中'` → `20013`,
   `⎕UCS 20013` → `'中'`; `≢⎕UCS s` counts codepoints).  `⎕wcwidth s` returns
@@ -194,7 +197,10 @@ Important details for agents:
   `VALENCE ERROR`.  `⎕p` is not `⎕pp`.
 - **Trains**: leading trains are accepted inline (`+/÷≢ 1 2 3` → `2`,
   `-+÷ 4` → `¯3.75`), and parenthesised or assigned trains are common
-  (`mean←+/÷≢`, `(f g h) x`).  A three-train is a fork; remember that
+  (`mean←+/÷≢`, `(f g h) x`).  A parenthesised train may put an array
+  between functions (`(⊢-1+≢)1 2 3` → `¯3 ¯2 ¯1`); the rightmost tine
+  stays a function, and an unparenthesised array still ends the train
+  (`⊢-1+≢ 1 2 3` → `¯4`).  A three-train is a fork; remember that
   application is right-to-left and use parentheses when nesting leading
   trains.
 - **Numeric array operands to `⍤` can be ambiguous** (`f⍤0 1 2` lexes the
@@ -338,6 +344,7 @@ x[0]  x[0 2]  x[2]←99        ⍝ indexing, indexed assignment (origin 0; no �
 )save session                ⍝ write session.gkws (binary); )load session restores
 2 3⍴⍳6                       ⍝ shape 2 3, values 0..5 row-major
 +/⍳5   +\⍳5   +⌿m   +/[1]m   ⍝ reduce/scan/axis (always 0-based)
+2 +/ 1 2 3 4                 ⍝ n-wise windows: 3 5 7
 10 +\ 1 2 3   +\[10;1 2 3]     ⍝ seeded left scan: 10 11 13 16
 -¨1 2 3                      ⍝ each of primitive (fast path = whole-array -)
 {⍵+1}¨1 2 3                  ⍝ dfn each
@@ -403,11 +410,17 @@ Terse is not the opposite of legible. Implement the idea in APL.
 `examples/gkapl/jthink.gkapl` is the J-wiki material in APL: the nesting
 scan, the letter diamond, axis permutation, rank-cell sums, the slope sign
 against an up-day count, and the AT&T split break.
-`examples/gkapl/aplthink.gkapl` is the Dyalog material: the suggestivity
-identities, a parent-vector tree whose Key children agree with the
-left-sibling outer product, bracket parents, and one minimum-gap function
-on the weather and football files. Do not add J primitives or J syntax to
-the language.
+`examples/gkapl/aplthink.gkapl` is the Dyalog material, and the habits
+worth copying. An expression should suggest the next one: `+/` of copies
+is `×`, `×/` of copies is `⋆`, the mean is `+/÷≢`, and a count selects
+`(2=+⌿0=x∘.|x)/x`. A tree is parallel vectors. Select with `⍸`, walk with
+`{p[⍵]}⍣≡`, amend with `@`, append with `,`, and drop a node by
+subtracting the interval index, `keep-(⍸m) ⍸ keep`. Read brackets in
+whole-array passes: a depth scan, Key on the depth before each character,
+parent `(pa ⍸ ch)-1`, then `∧.=`. `n f/` and `n f⌿` are n-wise
+windows; the talk's `2 f⌿` groups are those adjacent Key groups. One
+minimum-gap function covers both tables. Do not add J primitives or J
+syntax to the language.
 
 Prefer **data to logic** — encode facts, cases and ordering in tables, then
 index them instead of writing condition chains, guards or loops:

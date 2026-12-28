@@ -177,9 +177,18 @@ for shape mismatch.
   default when the dfn is called monadically; `expr` is evaluated only in
   the monadic call.  In a dyadic call `⍺` is the caller's left argument and
   the default clause is skipped.
-- **Locals**: any name assigned (`a←...`) in a dfn body is local (lexical,
-  fresh per call).  Reading a name not local resolves to the enclosing dfn
-  frame, then to gk globals / APL globals.
+- **Locals**: a plain assignment (`a←...`, `(a)←...`, or `(a b)←...` of
+  only names) anywhere in a dfn body makes that name local for the whole
+  dfn, including a modified assignment that appears earlier.  Assignments
+  inside nested braces do not count.  Reading a name that is not local
+  resolves to the enclosing dfn frame, then to the global.
+- **Modified assignment and scope**: `name f←` does not itself localise
+  `name`.  If this dfn plain-assigns `name`, the update is local.  If an
+  enclosing dfn has already localised `name`, the update is a new inner
+  local and changes neither the enclosing value nor the global.  Otherwise
+  it updates the global.  An undefined name is `VALUE ERROR`.  The result
+  is still the right argument.  `name∘←` is the explicit global replacement
+  and remains scalar-only.
 - **Recursion**: `∇` inside a dfn denotes the dfn itself (monadic or
   dyadic according to usage).  Self-reference uses a shared frame cell so
   the derived function sees itself.
@@ -203,9 +212,9 @@ for shape mismatch.
   - dyadic: `x f {⍺⍺ ⍵⍵ ⍵} g y`.
   Inside a dop, `∇` denotes the derived function; `∇∇` is not implemented.
 - Dfns have no control-flow keywords, tradfns, namespaces or `⎕FX`.
-  Inside a dfn, `name∘←expr` performs a **global assignment** (Dyalog
-  `∘←`), while ordinary `name←expr` stays local; global assignment is
-  supported for plain scalar targets.
+  Inside a dfn, `name∘←expr` performs a **global assignment** of a scalar
+  (Dyalog `∘←`).  Ordinary `name←expr` stays local.  Modified `name f←`
+  follows the scope rule above.
 
 ## 6. Tacit programming (trains)
 
@@ -232,7 +241,13 @@ Accepted contexts:
   `(+/÷≢) 1 2 3 4`, `f←(⊢-≢)`, `(1=×) 13.4`, `(2 / ⍳) 3`;
 - leading inline trains: `+/÷≢ 1 2 3` → `2`, `-+÷ 4` → `¯3.75`;
 - trains may contain operators (`+/` is one function unit), dfns, and named
-  functions; e.g. `(+⌈⌊) 2.5` → `2.5`, `2 (+-×) 3` → `¯1`.
+  functions; e.g. `(+⌈⌊) 2.5` → `2.5`, `2 (+-×) 3` → `¯1`;
+- a parenthesised train may place an array between functions.  The array is
+  a constant function: `(⊢-1+≢)1 2 3` is `¯3 ¯2 ¯1`, and
+  `1 3 5(⊢-1+⍸)0 1 2 3 4 5 6` is `¯1 ¯1 0 0 1 1 2` (`⍺⍸⍵` is unchanged:
+  the count of elements `≤`).  The rightmost tine is still a function, so
+  `(⊢-1)` is the value `¯1`.  Outside parentheses an array ends the train,
+  and the rest stays right-to-left: `⊢-1+≢ 1 2 3` is `¯4`.
 
 Because a leading function sequence is parsed as a train, write parentheses
 for nested leading composition: `⍕(⍴x)` rather than `⍕⍴x`.
@@ -368,8 +383,8 @@ Operators bind tighter than trains; operators may be chained (`+/¨`,
 | operator | arity | meaning / implementation |
 |---|---|---|
 | `¨` | monadic | Each: `f¨x` applies `f` to every item of `x`; dyadic `x f¨y` applies `f` pairwise with scalar extension |
-| `/` | monadic | Reduce along last axis (`f/x`, right-associative); empty identity for `+` `0`, `-` `0`, `×` `1`, `÷` `1`, `⌈` `0`, `⌊` `0`, `∧` `1`, `∨` `0`, `,` empty; otherwise `DOMAIN ERROR`.  With an array left argument, dyadic replicate (`a/x`) |
-| `⌿` | monadic | Reduce along first axis (`f⌿x`); array left argument also replicates |
+| `/` | monadic / dyadic | Monadic `f/x`: reduce the last axis, right-associative.  Empty identity: `+` `0`, `-` `0`, `×` `1`, `÷` `1`, `⌈` `0`, `⌊` `0`, `∧` `1`, `∨` `0`, `,` empty; otherwise `DOMAIN ERROR`.  Dyadic `n f/ y` (function operand) is n-wise reduce on the last axis.  `n` is an integer scalar or a one-item integer vector; an integer-valued real is accepted.  Positive `n` reduces each overlapping window of length `n` (axis length `L-n+1`).  Negative `n` reverses each window, then reduces.  `n=0` yields the identity along that axis, so the length becomes `L+1` (the catenate identity is an empty vector, not a numeric fill).  The absolute value of `n` may be at most `L+1`, which yields no windows; a larger window, or a scalar argument, is `LENGTH ERROR`.  A non-integer or a multi-item `n` is `DOMAIN ERROR`.  An array left operand is replicate (`a/x`), not n-wise |
+| `⌿` | monadic / dyadic | Same as `/` on the first axis (`f⌿x`, `n f⌿ y`).  `n f/[k] y` windows axis `k` (0-based) and keeps that axis; an axis outside the rank is `AXIS ERROR` |
 | `\` | monadic / dyadic | Monadic `f\y`: scan along last axis (prefix reductions as right folds per prefix).  Dyadic `s f\y` (or `f\[s;y]`): seeded left scan along last axis, returning `s` followed by the updates `s←s f y[i]` (length `1+≢y`, or `1+≢row` per row for rank > 1).  An unseeded left scan is `(⊃y) f\ 1↓y`.  Boolean/array left argument → expand along last axis |
 | `⍀` | monadic / dyadic | Scan along first axis; dyadic seeded left scan `s f⍀y` / `f⍀[s;y]` extends the first axis with the seed; boolean/array left argument → expand along first axis |
 | `.` | dyadic | Inner product `f.g`: contracts the last axis of the left argument with the first axis of the right argument for vectors, matrices and higher-rank arrays; scalars extend; monadic is self inner product |
@@ -778,14 +793,18 @@ only the innermost lambda; gkapl maintains the dfn call-frame stack.
    matching-shape masks, predicate masks, or major-cell indices (monadic and
    dyadic constant/function operands, including nested arrays); `⍣≡⍨` and
    function-mask At compose for fixed-point propagation.
-5. **Trains**: isolated 2/3+ trains, Agh-forks, and leading inline trains
-   are supported; after a value, parsing remains right-to-left.  Leading
-   function sequences form trains, so parentheses are required for nested
-   leading composition.
+5. **Trains**: isolated 2/3+ trains, Agh-forks, leading inline trains, and
+   a constant array between functions in a parenthesised train are
+   supported.  After a value, and when the rightmost tine would be an array,
+   parsing remains right-to-left.  Leading function sequences form trains,
+   so parentheses are required for nested leading composition.
 6. **Dfns**: no tradfns, no control-flow keywords, no namespaces, `∇∇` NYI;
    `→` branches and `label:` targets are supported inside dfns.  A dfn
-   returns at the first unguarded expression, so `{1 ⋄ 2}0` is 1.  Dyadic
-   2-train/operator operand details follow the implemented rules above.
+   returns at the first unguarded expression, so `{1 ⋄ 2}0` is 1.  Modified
+   assignment updates the global only when this dfn does not plain-assign
+   the name and no enclosing dfn has localised it; an enclosing local cannot
+   be updated.  Dyadic 2-train/operator operand details follow the
+   implemented rules above.
 7. **System**: classic `⎕` family mostly absent; **index origin is always
    0 following gk and `⎕IO` is not supported** (`⎕IO←0` and all `⎕IO`
    assignments are syntax errors; a bare read returns 0), while optional
