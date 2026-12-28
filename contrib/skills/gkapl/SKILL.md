@@ -316,7 +316,9 @@ Important details for agents:
   `DOMAIN ERROR`; `≡` compares ints/reals by numeric value while keeping
   shape/rank.  Comparison is exact.  `⎕CT` is not supported: a read is
   `VALUE ERROR` and an assignment is `SYNTAX ERROR`.  `⌈/⍬` and `⌊/⍬`
-  are both 0.  `⊂`/`⊃` and
+  are both 0.  Known issues: a nested `d+←` does not update an enclosing
+  dfn's local (it writes a shadow and the outer value stays), and a leading
+  0 axis is dropped (`⍴0 3⍴5` is `,0`; `⍴2 0⍴5` is `2 0`).  `⊂`/`⊃` and
   nested arrays are approximations of gk lists; box drawing is not
   implemented.  gk flattens a list of raw one-character strings into a
   character vector (`'a' 'b'` → `'ab'`); monadic `⊂` boxes a one-character

@@ -722,6 +722,17 @@ Not implemented (some return `NYI` or `DOMAIN ERROR`):
   `DOMAIN ERROR`;
 - interactive line editing (arrows/history/cursor).
 
+Known issues, accepted as gk limits:
+
+- A modified assignment in a nested dfn does not update a local of an
+  enclosing dfn. `d+←` writes a new inner local and leaves the outer
+  value unchanged, so a depth scan written inside a nested dfn keeps the
+  outer vector. The same assignment does update a true global. A gk
+  closure does not share a mutable cell with the local it captured.
+- A leading 0 axis is not stored. `0 3⍴x` collapses to an empty vector
+  (`⍴0 3⍴5` is `,0`). A 0 that is not leading remains: `⍴2 0⍴5` is
+  `2 0`, and `⍴3 0⍴5` is `3 0`.
+
 ## Tests
 
 ```sh

@@ -765,9 +765,11 @@ only the innermost lambda; gkapl maintains the dfn call-frame stack.
    character vector matching JSON/string values.  Use `,¨'ab'` for a list
    of one-character strings.  An equal strand such as `(1 2)(3 4)` is
    already the matrix `2 2⍴1 2 3 4`, so monadic `⊃` of it is the first row,
-   the same as `⊃` of any matrix.  `↑` is first as well.  `0 3⍴x` collapses
-   to an empty vector because gk cannot keep a leading 0 axis; `2 0⍴x`
-   keeps shape `2 0`.  Laminate/scan-laminate, reverse/rotate,
+   the same as `⊃` of any matrix.  `↑` is first as well.  **Known issue:**
+   a leading 0 axis is not stored.  `0 3⍴x` collapses to an empty vector
+   (`⍴0 3⍴5` is `,0`) because gk drops a leading 0 from the shape.  A 0
+   that is not leading remains: `2 0⍴x` has shape `2 0`, and `3 0⍴x` has
+   shape `3 0`.  Laminate/scan-laminate, reverse/rotate,
    dyadic Each, grade and interval index handle nested and boxed
    approximations using gk nested lists; nested indexed assignment replaces
    whole elements instead of treating strings as element lists, and nested
@@ -802,9 +804,12 @@ only the innermost lambda; gkapl maintains the dfn call-frame stack.
    `→` branches and `label:` targets are supported inside dfns.  A dfn
    returns at the first unguarded expression, so `{1 ⋄ 2}0` is 1.  Modified
    assignment updates the global only when this dfn does not plain-assign
-   the name and no enclosing dfn has localised it; an enclosing local cannot
-   be updated.  Dyadic 2-train/operator operand details follow the
-   implemented rules above.
+   the name and no enclosing dfn has localised it.  **Known issue:** a
+   nested `d+←` cannot update a local of an enclosing dfn.  It writes a new
+   inner local and leaves the outer value unchanged, so a depth scan inside
+   a nested dfn keeps the outer vector.  A gk closure does not share a
+   mutable cell with the local it captured.  Dyadic 2-train/operator operand
+   details follow the implemented rules above.
 7. **System**: classic `⎕` family mostly absent; **index origin is always
    0 following gk and `⎕IO` is not supported** (`⎕IO←0` and all `⎕IO`
    assignments are syntax errors; a bare read returns 0), while optional
