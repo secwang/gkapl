@@ -31,7 +31,7 @@ write tests for the language, or use APL's array notation for computation.
 - Settings / precision / gk basics: `docs/SETTINGS.md`.
 - Benchmarks: `docs/BENCHMARK.md`.
 - Tests: `./t/run_tests` (loads `t/cases.k`, `t/cases_tacit.k`,
-  `t/cases_new.k`; 656 core cases, plus shell checks for redirect, K-mode
+  `t/cases_new.k`; 661 core cases, plus shell checks for redirect, K-mode
   `x`, workspace save/load, optional lib loading/`GKAPLPATH`, embedding and
   reload, and renamed-directory loading).  Companion gk skill:
   `contrib/skills/gk/SKILL.md`.  Optional package tests: `./t/run_lib_tests`
@@ -234,7 +234,20 @@ Important details for agents:
   dictionaries cross directly.  See `examples/gkapl/ipcdb_server.gkapl`,
   `examples/gkapl/ipcdb_client.gkapl`.  `examples/python/kipc.py` speaks
   that wire from Python with no embed; `examples/python/ipcbench.py`
-  times it against the gk process `examples/k/ipcbench_server.k`.  See also
+  times it against `examples/gkapl/ipcbench_server.gkapl` (APL, and K
+  with a leading `k `).  `examples/python/gkaplipc.py` is the database
+  connection: each call returns Python values decoded from the IPC
+  payload.  `examples/python/dbserver.gkapl` is the gkapldb instance
+  (port 5614); `examples/python/gkaplipc_crud.py` runs CRUD against it.
+  `examples/k/f.k`, `tick.k`, `r.k` and `h.k` are the nsl tick replica in K.
+  Clients send records to the feed; the ticker logs those records and
+  publishes them; the rdb subscribes and applies.  A timer closes the
+  day even when the ticker is idle.  `h.k` reloads
+  `GKAPL_TICK_DIR/h/YYYYMMDD` and answers historical queries.
+  `examples/db` is the gkapl rewrite; `examples/db/start.sh` starts
+  feed, tick, rdb and hdb.  `examples/python/tick.py` is the Python
+  caller for both sets.
+  See also
   `examples/gkapl/ale.gkapl` (ALE line
   editor port; assertions in `ale_cases.gkapl`) and `docs/SPEC.md` §9.1.
 - **Notable examples:** `examples/gkapl/yaml.gkapl` is the block-YAML

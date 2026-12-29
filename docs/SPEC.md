@@ -99,6 +99,9 @@ spellings accepted by the lexer:
 - Juxtaposed values form a **strand**: `1 2 3` (numeric vector),
   `(1 2)(3 4)` (nested items), `'ab' 'cd'`.  A scalar adjacent to a vector
   is kept as a strand item (nesting is subject to gk's array model, §9).
+  A dfn or named function that is not applied, written after a value, is a strand item:
+  `'total' {+/⍵}` is a two-item list, and `(p[1]) 1 2 3` calls the dfn.
+  `1 {⍺+⍵} 2` stays a dyadic call, because the function has a right argument.
 - **Assignment** `name←expr`, chained `a←b←expr`, indexed
   `name[i;j]←expr`, multiple/destructuring `(a b c)←...` and
   `(d k)(t q)←...`, modified `x f←y` / `x f⍨←y`, indexed modified
@@ -586,9 +589,22 @@ arrays, `⎕getenv` returns `''` when unset, and `⎕exit n` exits with status
   SQL plus `:tabs`/`:save`/`:load`/`:part`) and
   `examples/gkapl/ipcdb_client.gkapl`.  `examples/python/kipc.py` is a
   Python client for the same frames (no embedded gk).
-  `examples/python/ipcbench.py` times it against the gk process
-  `examples/k/ipcbench_server.k`, which loads gkapldb and evals each
-  message as K.
+  `examples/python/ipcbench.py` times it against
+  `examples/gkapl/ipcbench_server.gkapl`, which loads gkapldb and
+  evaluates each message as APL (`⍎`); a leading `k ` is K (`⎕gk`).
+  `examples/python/gkaplipc.py` returns those replies as Python values.
+  `examples/python/dbserver.gkapl` is the gkapldb instance (port
+  `5614`); `examples/python/gkaplipc_crud.py` runs create, insert,
+  select, update, and delete against it.  `examples/k/f.k`, `tick.k`,
+  `r.k` and `h.k` follow nsl tick: clients send records to the feed,
+  the ticker logs those records and publishes them, the rdb subscribes
+  and applies.  A timer closes the day even when the ticker is idle.
+  On `end`, or when the date changes, the rdb writes the day's tables
+  to `GKAPL_TICK_DIR/h/YYYYMMDD`.  `h.k` reloads `h/` and answers
+  historical queries.  `examples/db` is the gkapl rewrite of that set.
+  `examples/python/tick.py` starts either set, writes records through
+  the feed, forces an idle day roll, and checks the replica, the disk
+  log, and the HDB.
 - Crypto: `⎕md5`, `⎕sha1`, `⎕sha2` (gk builtins), `keyPair ⎕enc text`,
   `keyPair ⎕dec text`; `⎕keccak text` returns the Keccak-256 hex digest;
   `⎕sign json` signs a Hyperliquid L1 action using the pure-K Keccak-256 +
@@ -620,7 +636,9 @@ encoding, and column names can be aliased when needed.
   mask); `by` is a column name, column-name vector, or grouping function;
   `agg` is a list of `(outname; expr)` pairs or a dict `outname -> expr`
   where each expression is either a column name or a **function** applied to
-  the filtered/grouped table.  No expression parser is involved: expressions
+  the filtered/grouped table.  An APL pair is a strand, so
+  `t gdb_sel (⍬ 'sym' (('total' {+/⍵['qty']}) ('n' {≢⍵['qty']})))`
+  groups by `sym`.  No expression parser is involved: expressions
   are K lambdas (in K) or dfns (in APL, using `⍵['col']` dict indexing).
   `exec` returns the expression value (or a grouped table with an `x`
   column when `by` is supplied).

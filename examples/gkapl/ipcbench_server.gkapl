@@ -1,0 +1,14 @@
+⍝ gkapldb process. A sync message is APL; a leading "k " is K.
+⍝   bin/gkapl examples/gkapl/ipcbench_server.gkapl
+⍝ stdin stays open so gk's poll loop can serve the listener.
+⍝ Port: GKAPL_IPCBENCH_PORT (default 5613).
+⍝ APL name t. K names .k.t (same table) and .k.gdb (.k.gkapldb).
+z←⎕loadlib 'gkapldb'
+n←100000 ⋄ i←⍳n ⋄ syms←⎕gk '`a`b`c`d`e`f`g`h`i`j'
+t←gdb_mk (('sym' 'grp' 'qty' 'px' 'tm') ((syms[10|i]) (100|i) (1000|17×i) (10+0.01×10000|37×i) (100000|13×i)))
+z←⎕gk '.k.t::.k.gkapl.Vt' ⋄ z←⎕gk '.k.gdb::.k.gkapldb'
+pt←{⍵≡'': '5613' ⋄ ⍵} ⎕getenv 'GKAPL_IPCBENCH_PORT'
+ev←{s←,⍵ ⋄ ((2≤≢s)∧('k '≡2↑s)): ⎕gk 2↓s ⋄ ⍎s}
+(⍎pt) ⎕ipc ev
+⎕←'ipcbench ',(⍕≢t['sym']),' rows on ',pt
+⎕service ⍬

@@ -20,10 +20,11 @@ lib/<pkg>/              optional APL packages (manual ⎕loadlib, not default)
     sql.gkapl           package entry (documents public ⎕sql API)
     sql.k               K backend, auto-loaded with the package
 examples/gkapl/*.gkapl  APL demos and standalone APL tests
-examples/k/*.k          K benchmarks, case runner/fixtures (plus shell runners)
+examples/k/*.k          K benchmarks, case runner/fixtures, nsl f.k/tick.k/r.k/h.k
 examples/data/*         data and benchmark assets
 examples/ffi/           C extension loaded from APL (⎕ffi)
-examples/python/        Python embed (libgkapl.so) and raw gk binary IPC (kipc.py)
+examples/python/        Python embed (libgkapl.so), raw gk binary IPC (kipc.py), tick.py
+examples/db/            gkapl rewrite of the nsl tick replica
 contrib/espanso/gkapl.yaml  espanso input config (see docs/KEYBOARD.md)
 t/                      core K test runner and fixtures
 ```
@@ -47,7 +48,7 @@ gk directly, or is host-side tooling:
 | Core gk bridge (`⎕0`–`⎕6`, `⎕8`, `⎕gk`, `cvec`, `shq`, `jl`) | `std/gk.k` |
 | Default system layers | `std/builtins.k`, `std/crypto.k`, `std/re.k`, `std/sys.k` |
 | Optional K backends | `lib/gkapldb/gkapldb.k`, `lib/sql/sql.k` |
-| K benchmarks / K test harnesses | `examples/k/*_bench.k`, `examples/k/exampletests*`, `examples/k/*_cases.k` |
+| K benchmarks / K test harnesses | `examples/k/*_bench.k`, `examples/k/exampletests*`, `examples/k/*_cases.k`, `examples/k/f.k`, `examples/k/tick.k`, `examples/k/r.k`, `examples/k/h.k` |
 | Host test runners and test fixture tables | `t/run_tests.k`, `t/cases*.k`, `t/run_lib_tests.k`, `t/cases_lib.k`, `examples/k/exampletests.k`, `examples/k/sql_cases.k`, `examples/k/gkapldb_cases.k` |
 
 Rules for `.k`:

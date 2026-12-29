@@ -1,0 +1,26 @@
+⍝ rdb. nsl tick: subscribe to tick, apply published records.
+⍝ On end, write tables to GKAPL_TICK_DIR/h/YYYYMMDD and clear the day.
+⍝   sleep 120 | bin/gkapl examples/db/rdb.gkapl
+⍝ Ports: GKAPL_RDB_PORT 5616, GKAPL_TICK_PORT 5615.
+z←⎕loadlib 'gkapldb'
+pt←{⍵≡'': '5616' ⋄ ⍵} ⎕getenv 'GKAPL_RDB_PORT'
+tp←{⍵≡'': '5615' ⋄ ⍵} ⎕getenv 'GKAPL_TICK_PORT'
+dir←{⍵≡'': '/tmp/gkapl_tick' ⋄ ⍵} ⎕getenv 'GKAPL_TICK_DIR'
+df←dir,'/date'
+dial←{r←⎕gk 'f:{3:x}; @[f;("127.0.0.1";',(⍕⍵),');:]' ⋄ (0=r[0]): r[1] ⋄ z←⎕sleep 50 ⋄ ∇⍵}
+today←{⎕fexists df: ⊃⎕fl df ⋄ e←⎕getenv 'GKAPL_TICK_DATE' ⋄ (e≡''): ⎕gk '$*_gtime .z.t' ⋄ e}
+clr←{ns←gdb_tabs ⍬ ⋄ (0=≢ns): ⍬ ⋄ z←gdb_rm¨,ns ⋄ ⍬}
+evs←{s←,⍵ ⋄ ((2≤≢s)∧('k '≡2↑s)): ⎕gk 2↓s ⋄ ⍎s}
+lod←{s←⍵ ⋄ (2≢≢s): 0 ⋄ ns←,s[0] ⋄ ts←s[1] ⋄ (0=≢ns): 0 ⋄ z←{(ns[⍵]) gdb_set ts[⍵]}¨⍳≢ns ⋄ 0}
+ap←{o←⍕⊃⍵ ⋄ (o≡'set'): (1⊃⍵) gdb_set 2⊃⍵ ⋄ (o≡'ins'): (1⊃⍵) gdb_set (gdb_get 1⊃⍵) gdb_ins 2⊃⍵ ⋄ 'rdb bad rec'}
+isapp←{2=≢⍵: (⍕⊃⍵)≡'app' ⋄ 0}
+isend←{⍵≡'end': 1 ⋄ 2=≢⍵: (⍕⊃⍵)≡'end' ⋄ 0}
+end←{z←gdb_save dir,'/h/',G ⋄ z←clr ⍬ ⋄ G∘←today ⍬ ⋄ G}
+ev←{m←⍵ ⋄ (isend m): end ⍬ ⋄ (isapp m): ap m[1] ⋄ evs m}
+G←today ⍬
+(⍎pt) ⎕ipc ev
+⎕←'rdb on ',pt
+th←dial ⍎tp
+z←lod 'a' ⎕ipc th 'sub'
+⎕←'rdb sub ',⍕th
+⎕service ⍬

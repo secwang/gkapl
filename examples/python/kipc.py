@@ -6,8 +6,8 @@ for the reply.
 
     from kipc import Gk
     q = Gk("127.0.0.1", 5613)
-    q("#t[`sym]")
-    q("gdb.sel[t;{[d] d[`qty]>500};nul;`sym`qty]")
+    q("≢t['sym']")
+    q("k #.k.t[`sym]")
     q.close()
 
 The frame is the 8-byte little-endian header from gk src/ipc.c
@@ -145,6 +145,46 @@ def bd_encode(text):
     return b"\x03\x00\x00\x00" + struct.pack("<iiiQ", -3, 0, 0, len(raw)) + raw
 
 
+def _bd_obj(val):
+    """Encode one Python value as a bd object (no version header)."""
+    if val is None:
+        return struct.pack("<iii", 6, 0, 0)
+    if isinstance(val, bool):
+        return struct.pack("<iiii", 1, 0, 0, int(val))
+    if isinstance(val, int):
+        if -2**31 <= val < 2**31:
+            return struct.pack("<iiii", 1, 0, 0, val)
+        return struct.pack("<iiiq", 8, 0, 0, val)
+    if isinstance(val, float):
+        return struct.pack("<iiid", 2, 0, 0, val)
+    if isinstance(val, str):
+        raw = val.encode("utf-8") + b"\x00"
+        return struct.pack("<iii", 4, 0, 0) + raw
+    if isinstance(val, dict):
+        keys = list(val)
+        kb = struct.pack("<iiiQ", -4, 0, 0, len(keys))
+        kb += b"".join(str(k).encode("utf-8") + b"\x00" for k in keys)
+        vb = _bd_obj(list(val.values()))
+        third = _bd_obj(128)
+        return struct.pack("<iiiQ", 0, 0x80, 0, 3) + kb + vb + third
+    if isinstance(val, (list, tuple)):
+        if val and all(isinstance(x, int) and not isinstance(x, bool) for x in val):
+            if all(-2**31 <= x < 2**31 for x in val):
+                return struct.pack("<iiiQ", -1, 0, 0, len(val)) + struct.pack(
+                    "<" + "i" * len(val), *val
+                )
+        body = b"".join(_bd_obj(x) for x in val)
+        return struct.pack("<iiiQ", 0, 0, 0, len(val)) + body
+    if hasattr(val, "tolist"):
+        return _bd_obj(val.tolist())
+    raise GkError("cannot encode %r" % (type(val),))
+
+
+def bd_encode_val(val):
+    """Encode a Python value as a bd blob (version 3). Strings become symbols."""
+    return b"\x03\x00\x00\x00" + _bd_obj(val)
+
+
 def _frame(payload, msgtype):
     # v1 while the message fits the old 31-bit length. v2 (u64 length)
     # only when it does not. Length includes the header.
@@ -195,10 +235,8 @@ class Gk:
         self.sock.settimeout(timeout)
         self.last_bytes = 0
 
-    def __call__(self, text):
-        if not isinstance(text, str):
-            raise GkError("query is a string")
-        self.sock.sendall(_frame(bd_encode(text), 1))  # SYNC_REQ
+    def _ask(self, payload):
+        self.sock.sendall(_frame(payload, 1))  # SYNC_REQ
         msgtype, body, total = _read_frame(self.sock)
         self.last_bytes = total
         val = bd_decode(body)
@@ -207,6 +245,15 @@ class Gk:
         if msgtype != 2:
             raise GkError("unexpected ipc message %s" % msgtype)
         return val
+
+    def __call__(self, text):
+        if not isinstance(text, str):
+            raise GkError("query is a string")
+        return self._ask(bd_encode(text))
+
+    def send(self, val):
+        """Send a structured K value (list, dict, symbol, number)."""
+        return self._ask(bd_encode_val(val))
 
     def close(self):
         try:
@@ -236,6 +283,10 @@ def _selftest():
     got = bd_decode(ivec)
     if list(got) != [1, 2, 3]:
         raise SystemExit("decode i32")
+    rec = ["set", "ord", {"id": [1, 2], "qty": [10, 20]}]
+    got = bd_decode(bd_encode_val(rec))
+    if got[0] != "set" or got[1] != "ord" or list(got[2]["id"]) != [1, 2] or list(got[2]["qty"]) != [10, 20]:
+        raise SystemExit("encode record")
     print("PASS kipc codec")
 
 

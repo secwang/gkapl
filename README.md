@@ -112,7 +112,7 @@ cd gkapl
 ./bin/gkapl                  # interactive APL REPL
 ./bin/gkapl script.gkapl     # run an APL file
 printf '2 3⍴⍳6\n' | ./bin/gkapl   # pipe mode (auto-quiet, no prompts)
-./t/run_tests                # run core APL language tests (656 cases)
+./t/run_tests                # run core APL language tests (661 cases)
 ./t/run_lib_tests            # run optional package tests (56 cases)
 ```
 
@@ -359,7 +359,7 @@ r←t gdb_sel (⍬ ⍬ ('s' 'qty'))
 The standard SQL front end is the `sql` package: `lib/sql/sql.gkapl` is the
 entry and `lib/sql/sql.k` is the auto-loaded K backend (`⎕loadlib 'sql'`;
 `sys` is already loaded; `⎕sql`, `⎕sqlsave`, `⎕sqlload`, `⎕sqlpart`,
-`⎕sqltabs` become available); `examples/` is split into `data/`, `gkapl/`, `ffi/`, `python/` and `k/`:
+`⎕sqltabs` become available); `examples/` is split into `data/`, `gkapl/`, `db/`, `ffi/`, `python/` and `k/`:
 
 ```sh
 ./bin/gkapl examples/gkapl/sql.gkapl      # create/query/save/load/partition demo
@@ -422,13 +422,46 @@ over the same IPC channel.  See [`docs/SPEC.md`](docs/SPEC.md) §9.1.
 A Python process can use that same wire without embedding gk.
 `examples/python/kipc.py` sends a sync char vector and decodes the bd
 payload (strings, lists, table dicts). `examples/python/ipcbench.py`
-starts a gk process on `examples/k/ipcbench_server.k` (gkapldb loaded,
-100k-row table `t`, port from `GKAPL_IPCBENCH_PORT`). Each message is
-K source, evaluated by the default `.m.g`, and the bench times a
-scalar, a row count, a filter, a group, and the table itself:
+starts `examples/gkapl/ipcbench_server.gkapl` (gkapldb loaded, 100k-row
+table `t`, port from `GKAPL_IPCBENCH_PORT`). Each message is APL,
+evaluated with `⍎`; a leading `k ` is K, via `⎕gk`. The bench times a
+scalar, a row count, a filter, a group, and the table itself, in both languages:
 
 ```sh
 python3 examples/python/ipcbench.py
+```
+
+`examples/python/gkaplipc.py` is the same wire as a database connection:
+`db(apl)` evaluates on the remote process and returns Python values decoded
+from the IPC payload. `examples/python/dbserver.gkapl` is the gkapldb
+instance (port from `GKAPL_DBSERVER_PORT`, default 5614).
+`examples/python/gkaplipc_crud.py` starts that instance and runs create,
+insert, select, update, and delete:
+
+```sh
+sleep 120 | ./bin/gkapl examples/python/dbserver.gkapl
+python3 examples/python/gkaplipc_crud.py --connect
+python3 examples/python/gkaplipc_crud.py
+```
+
+`examples/k/f.k`, `tick.k`, `r.k` and `h.k` are the nsl tick layout in K:
+clients send records to the feed, the ticker logs those records to
+`GKAPL_TICK_DIR/tick.log` and publishes them, the rdb subscribes and
+applies. A timer on the ticker closes the day even when the process is
+idle. On `end`, or when the date changes, the rdb writes the day's
+tables to `GKAPL_TICK_DIR/h/YYYYMMDD` and clears; `h.k` reloads `h/`
+and answers historical queries. `examples/db` is the gkapl rewrite of
+that set. `start.sh` starts the four gkapl servers together.
+
+```sh
+sleep 120 | gk -q examples/k/h.k
+sleep 120 | gk -q examples/k/r.k
+sleep 120 | gk -q examples/k/tick.k
+sleep 120 | gk -q examples/k/f.k
+python3 examples/python/tick.py --k
+examples/db/start.sh
+python3 examples/python/tick.py --gkapl
+python3 examples/python/tick.py
 ```
 
 ## Agent skill
@@ -518,7 +551,7 @@ t/run_tests        sh shim: core tests + shell checks
 t/run_tests.k      K test runner (newline-preserving comparison)
 t/cases.k          core compatibility cases (156)
 t/cases_tacit.k    dfn + dop + tacit/train cases (60)
-t/cases_new.k      assignment/At/Over/partition/expand/format/grade/rank-N/stencil/key/variant/power/trains/n-wise/bug-regression cases (440)
+t/cases_new.k      assignment/At/Over/partition/expand/format/grade/rank-N/stencil/key/variant/power/trains/n-wise/bug-regression cases (445)
 t/cases_lib.k      optional package test cases (56)
 t/run_lib_tests    optional package test runner (sh)
 t/run_lib_tests.k  K runner for t/cases_lib.k
@@ -534,6 +567,7 @@ examples/gkapl/    APL demos and executable APL tests:
   gkapldb.gkapl          gkapldb core API + time types demo
   sql.gkapl              SQL demo: DDL/DML/save/load/partition
   ipcdb_server.gkapl     KDB-style IPC database server (service mode)
+  ipcbench_server.gkapl  gkapldb process for the Python IPC bench (APL, and K with a k prefix)
   ipcdb_client.gkapl     IPC database client (SQL, :save/:load/:part)
   web.gkapl              hand-run HTTP/HTTPS/POST/WebSocket demo (httpbin.org)
   hkex_matching.gkapl    HKEX-style matching engine demo (gkapldb-backed)
@@ -555,14 +589,28 @@ examples/python/   Python calls gkapl (stdlib only, no PATH lookup):
   embed.c                init gk and load load.k inside the library
   call.py                do/dor, script, getr, numpy get/set
   kipc.py                raw gk binary IPC client (no embed)
-  ipcbench.py            times kipc.py against the gkapldb IPC server
+  ipcbench.py            times kipc.py against the gkapldb process (APL and K)
+  gkaplipc.py            database connection: APL/K in, Python values out
+  gkaplipc_crud.py       create/insert/select/update/delete over gkaplipc
+  dbserver.gkapl         gkapldb instance for gkaplipc (APL, and K with a k prefix)
+  tick.py                write records through feed, read replica and HDB (K and gkapl)
+examples/db/       gkapl rewrite of the nsl tick replica
+  feed.gkapl             feed: accept records, forward to tick (port 5618)
+  tick.gkapl             ticker: log records, publish to rdb (port 5615)
+  rdb.gkapl              replica: subscribe, apply (port 5616)
+  hdb.gkapl              historical query process over h/ (port 5617)
+  start.sh               start feed, tick, rdb and hdb together
 examples/k/        K-only benchmarks and test harnesses:
   exampletests           shell runner for all example tests
   exampletests.k         K runner for SQL/gkapldb example cases
   sql_cases.k            SQL example cases
-  gkapldb_cases.k        gkapldb core/APL API + time/typed-table/wj cases (22)
+  gkapldb_cases.k        gkapldb core/APL API + time/typed-table/wj cases (25)
   gkapldb_bench.k        100k-row gkapldb benchmark (K script, gk \t)
-  ipcbench_server.k      gkapldb process for the Python raw-IPC bench
+  ipcbench_server.k      gkapldb process with no APL runtime (gk IPC, K only)
+  f.k                    nsl feed: accept records, forward to tick (port 5618)
+  tick.k                 nsl ticker: log records, publish to rdb (port 5615)
+  r.k                    nsl rdb: subscribe, apply published records (port 5616)
+  h.k                    nsl hdb: reload h/ and answer queries (port 5617)
   hkex_matching_bench.k  HKEX matching engine throughput benchmark (K script, gk \t)
   bench_compare.sh       runs both benchmarks and prints comparison table
 docs/SPEC.md       language specification / reference
@@ -665,7 +713,7 @@ and evaluates it in gk's `gkapl` namespace via dot-eval.  This gives:
 
 ## Status / known limitations
 
-Implemented and covered by the core K test suite (656 core cases):
+Implemented and covered by the core K test suite (661 core cases):
 
 - core arithmetic, comparisons, match/tally/depth, residue/log/power/circle,
   factorial/binomial, lcm/gcd, nand/nor, nub sieve (`≠`);
@@ -752,7 +800,7 @@ Known issues, accepted as gk limits:
 
 ```sh
 ./t/run_tests        # K runner plus shell checks (redirect, K-mode x, workspace, lib loading, embedding, renamed loader)
-# => passed 656/656
+# => passed 661/661
 # => PASS shell checks (redirect, K mode x, workspace, directives, )off, runfile, recursion, lib loading, package folders, GKAPLPATH, quad W, quad ffi, display trains, embedding, renamed loader, error location, quad p, quad output, quad pp)
 ./t/run_lib_tests    # optional packages (loads 'all'): 56 cases
 ./examples/k/exampletests  # local: lib, SQL, gkapldb, HKEX, JSON, YAML, ALE, jthink, aplthink, serialization, python embed
@@ -766,7 +814,7 @@ Known issues, accepted as gk limits:
   multiline dfns, `⋄`/`◊` separators, comments and default left arguments)
   and tacit
   train cases (2-train, 3-train, dyadic forks, atops, dfn+train pipelines).
-- `t/cases_new.k` (440): `⌸` key, `⌺` stencil, `⍠` variant, `⍣` function
+- `t/cases_new.k` (445): `⌸` key, `⌺` stencil, `⍠` variant, `⍣` function
   operand/inverse, monadic not, multiple/modified/destructuring assignment,
   n-wise reduce, At/Over (including rank > 1 and nested arrays), GNU partition, expand, Jot
   `∘` compose/Bind, Agh-forks/inline trains, rectangular `⌹`, `→` branch,
@@ -806,7 +854,7 @@ Known issues, accepted as gk limits:
   `PASS yaml tokenizer`.
 - Example tests live in `examples/` and run with `./examples/k/exampletests`,
   which also runs `t/run_lib_tests`. The suite is local: SQL (14 cases),
-  gkapldb (22), HKEX matching, JSON, YAML, ALE, `jthink.gkapl`,
+  gkapldb (25), HKEX matching, JSON, YAML, ALE, `jthink.gkapl`,
   `aplthink.gkapl`, the serialization round-trip, and the Python embed
   (skipped when `python3` or numpy is absent). It does not call the
   network. `web.gkapl` is a hand-run demo.

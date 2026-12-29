@@ -1,5 +1,7 @@
-/ gkapldb process. gk binary IPC, no APL server.
+/ gkapldb process with no APL runtime. gk binary IPC.
 /   gk -q examples/k/ipcbench_server.k
+/ The Python bench uses examples/gkapl/ipcbench_server.gkapl, which
+/ evaluates APL and also accepts a leading "k ".
 / stdin stays open so gk's repl can serve the listener.
 / .m.g is gk's default `{. x}`: a sync message is K source, like a kdb+ query.
 / Port: GKAPL_IPCBENCH_PORT (default 5613). Names in scope: gdb, t.

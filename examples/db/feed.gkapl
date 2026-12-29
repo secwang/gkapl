@@ -1,0 +1,12 @@
+⍝ feed. nsl tick: clients send records here; feed forwards ('tick' rec) to ticker.
+⍝ gk cannot send on an accepted .z.w, so feed opens a client handle to tick.
+⍝   sleep 120 | bin/gkapl examples/db/feed.gkapl
+⍝ Ports: GKAPL_FEED_PORT 5618, GKAPL_TICK_PORT 5615.
+pt←{⍵≡'': '5618' ⋄ ⍵} ⎕getenv 'GKAPL_FEED_PORT'
+tp←{⍵≡'': '5615' ⋄ ⍵} ⎕getenv 'GKAPL_TICK_PORT'
+dial←{r←⎕gk 'f:{3:x}; @[f;("127.0.0.1";',(⍕⍵),');:]' ⋄ (0=r[0]): r[1] ⋄ z←⎕sleep 50 ⋄ ∇⍵}
+(⍎pt) ⎕ipc {m←⍵ ⋄ (m≡'ping'): 'pong' ⋄ 'a' ⎕ipc th ('tick' m)}
+⎕←'feed on ',pt
+th←dial ⍎tp
+⎕←'feed tick ',⍕th
+⎕service ⍬

@@ -1,0 +1,12 @@
+⍝ hdb. query process over GKAPL_TICK_DIR/h. Reloads partitions on each request.
+⍝   sleep 120 | bin/gkapl examples/db/hdb.gkapl
+⍝ Port: GKAPL_HDB_PORT 5617.
+z←⎕loadlib 'gkapldb'
+pt←{⍵≡'': '5617' ⋄ ⍵} ⎕getenv 'GKAPL_HDB_PORT'
+dir←{⍵≡'': '/tmp/gkapl_tick' ⋄ ⍵} ⎕getenv 'GKAPL_TICK_DIR'
+lod←{z←⎕gk '.k.gkapldb.mkdir["',dir,'/h"]' ⋄ ⍬ gdb_load dir,'/h'}
+evs←{s←,⍵ ⋄ ((2≤≢s)∧('k '≡2↑s)): ⎕gk 2↓s ⋄ ⍎s}
+z←lod ⍬
+(⍎pt) ⎕ipc {m←⍵ ⋄ (m≡'load'): lod ⍬ ⋄ z←lod ⍬ ⋄ evs m}
+⎕←'hdb on ',pt
+⎕service ⍬

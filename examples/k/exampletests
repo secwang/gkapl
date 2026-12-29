@@ -136,11 +136,13 @@ fi
 printf '%s\n' "$OUT" | grep -q 'PASS aplthink'
 if printf '%s\n' "$OUT" | grep -Eq 'ERROR|assertion failure'; then exit 1; fi
 
-echo "== python ipc bench (raw gk binary; no embed) =="
+echo "== python ipc bench (gkapl process; APL, and K with a k prefix) =="
 if ! command -v python3 >/dev/null 2>&1; then
   echo "SKIP python ipc: python3 not found"
 else
   GK="$GK" GKAPL_GK="$GK" python3 examples/python/ipcbench.py
+  GK="$GK" GKAPL_GK="$GK" python3 examples/python/gkaplipc_crud.py
+  GK="$GK" GKAPL_GK="$GK" python3 examples/python/tick.py
 fi
 
 echo "== python embed (numpy; no PATH lookup) =="
