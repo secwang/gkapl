@@ -4,7 +4,8 @@ GK is the K3-style interpreter underneath gkapl.  gkapl runs APL on top of
 gk and calls gk primitives directly, so this guide collects gk behavior that
 matters when writing K infrastructure (`std/crypto.k`, `lib/gkapldb/gkapldb.k`,
 `lib/sql/sql.k`, `std/sys.k`, `lib/dfns/dfns.gkapl`, loaders) and debugging
-gkapl internals.
+gkapl internals.  These notes describe gk v5.6.0, the pinned version in
+`GK_VERSION`.
 
 ## Basics
 
@@ -45,6 +46,16 @@ gkapl internals.
   `.[d;path;...]` (creates nested dicts); vector keys update in parallel or
   broadcast.  Missing lookup returns `nul`; there is no native delete or
   merge (merge idiom `@[d1;!d2;:;d2[]]`, rebuild via `.+(keys;vals)`).
+- **Amend targets**: `nul` acts as the empty dict at every level of a path,
+  so `@[nul;`a;:;1]` builds `.,(`a;1;)` and `u[`a`b]:1` creates the missing
+  name and nested dicts for `u`.  Amending through a symbol handle
+  (`@[`.k.q.r;();:;9]`, `.[`d.a;`b;:;5]`, `.[`.k;`a;:;5]`) builds the path
+  it needs; the root and the current directory or its parents can only be
+  amended key by key.  A symbol index on a vector is a `type` error
+  (`a[`x]:5`) and assigns nothing.
+- **Symbol indexing reads** through a missing dict key continue from `nul`:
+  `nul . `a`b` is `nul`, `nul . ()` is `nul[]`, and a path into a missing
+  key works the same way.
 - A dict is an atom (`#d` is 1, `@d` is 1; entry count is `#!d`), `d~e`
   matches structurally, `+d`/`*d` are identity.  JSON (`kj`/`jk`), header
   CSV `0:` (read `(s;d)0:f`, write `f 0:dict`), `1:`/`bd`/`db` and IPC
@@ -65,9 +76,13 @@ gkapl internals.
 - `$[cond;then;else]` requires a **scalar** condition.  Vector conditions
   raise rank/type errors; use boolean arithmetic (`m+9-12*(m>2)`).
 - `' "message"` (dynamic: `' msg`) signals an error; traps use
-  `@[f;arg;:]` returning `(status;value)`.
+  `@[f;arg;:]` returning `(status;value)`.  An error in a one-token statement
+  is reported in full.
 - `. "source"` dot-eval inside a function evaluates in local scope; defining
   globals from inside a dot-eval needs `::` assignments.
+- Valence is checked before the body runs: more argument slots than
+  parameters is a `valence` error (`{x+y}[;;1]`, `{1}[1;2]`, `{1}[;1]`), and
+  an empty slot counts as a parameter position.
 - `exit n` exits with status `n` (verified 0, 3, 7).
 
 ## Operators and arrays
@@ -98,6 +113,16 @@ gkapl internals.
 - `jd`/`dj` accept only i32 vectors.
 - `gtime 0` returns days/time relative to 2035-01-01; `ltime` similar local
   time.  `\t expr` is the one-shot millisecond timer.
+- **Held verbs and displays**: an adverbed verb kept as a value (`h:+/`,
+  `h:floor\`, `h:(1+)/`) works like its inline spelling in every
+  call form: `h x`, `h[x]`, `h[a;x]`, `a h x`, `.[h;(a;x)]` and elided
+  slots project with the adverb.  More adverbs may follow an over or scan
+  (`2 f\'x`).  `@` applies a fixed dyad held as a value (`@[1+;5;:]`,
+  `p@'x` with `p:1+`), and a primitive with its left operand (`f[1]+`,
+  `(f 1)+`) is the same projection.  A function's display reads back as that
+  function, including the parentheses/spacing it needs.
+- **Evaluation order**: verb operands evaluate right to left everywhere
+  (`(p 1)*p[2]` and `p[x]*p[y]` run the right operand first).
 
 ## Namespaces
 
@@ -108,6 +133,9 @@ gkapl internals.
   file's `\d` directive can change the caller's namespace; reset `\d .k.gkapl`
   after `\l`.
 - Namespace assignments (`\d .k.gkapl`/`foo::`) persist as gk globals.
+  Since gk v5.6.0 a symbol-handle amend also writes a namespace directly:
+  `@[`.k.gkapl;`fname;:;value]` creates or replaces `fname`, and
+  `.[`.k.a;`b`c;:;value]` builds missing directory levels.
 
 ## I/O and serialization
 
@@ -124,6 +152,8 @@ gkapl internals.
   last write (pipes may hide the bug).
 - `getenv`/`setenv` access environment variables; `getenv` returns a quoted
   string in this gk build.
+- File verbs close their handles on error paths (`2:`, `5:`, `6:`), and
+  `5:` append leaves the file intact on a bad header count.
 
 ## Shell, IPC, timer, networking
 
@@ -135,7 +165,8 @@ gkapl internals.
 - IPC server: `\m i PORT` / `\m f PORT` or `"\\m i ",port`; handlers `.m.g`
   (sync), `.m.s` (async), `.m.c` (close); peer handle `.z.w`; fork listener
   is POSIX-only.  Wire format is binary K `bd` payloads (strings, lists,
-  table dicts cross directly).
+  table dicts cross directly).  An undecodable sync reply raises to the
+  waiting caller instead of hanging.
 - Timer: `timer (t;f)` sets seconds + 1-valence callback; ticks only at the
   top-level REPL prompt (service mode keeps stdin open); `timer x` queries;
   `\t expr` measures one expression.

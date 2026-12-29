@@ -5,11 +5,11 @@ wsid:"gkws"
 wsseq:0
 wssrc:.()
 
-wsrec:{[nm;src] wsseq::wsseq+1; k:`$nm; wssrc::.[wssrc;(),k;:;(wsseq;src)]; 0}
+wsrec:{[nm;src] wsseq::wsseq+1; k:`$nm; wssrc::@[wssrc;k;:;(wsseq;src)]; 0}
 
 wshasfn:{[v] t:4:v; if[t=7; :1]; if[t=0; i:0; n:#v; while[i<n; if[wshasfn v@i; :1]; i+:1]; :0]; if[t=5; ks:!v; i:0; while[i<#ks; if[wshasfn v[ks@i]; :1]; i+:1]; :0]; 0}
 
-wssetvar:{[k;v] d:.k.gkapl; d[k]:v; .k.gkapl:d; 1}
+wssetvar:{[k;v] @[`.k.gkapl;k;:;v]; 1}
 
 wsisws:{[bs;i] if[(i<0)|~((i<(#bs))); :0]; b:bs@i; (b=32)|(b=9)|(b=13)}
 
@@ -33,7 +33,7 @@ wsvars:{[ns] ks:!ns; vars:.(); i:0; while[i<#ks; k:ks@i; sb:$k; isv:0; if[(#sb)>
 
 wseval:{[s] . s}
 
-wshome:{[v] t:4:v; if[t=7; s:@[{5:x};v;:]; if[(s@0)=0; src:s@1; if[((4:src)=(-3))&((#src)>0); if[(((ic src)@0)=123); r:@[wseval;src;:]; if[(r@0)=0; :r@1]]]]; :v]; if[t=0; n:#v; out:kv(n#0); i:0; while[i<n; out[i]:wshome[v@i]; i+:1]; :out]; if[t=5; ks:!v; out:.(); i:0; while[i<#ks; k:ks@i; out[k]:wshome[v[k]]; i+:1]; :out]; v}
+wshome:{[v] t:4:v; if[t=7; s:@[{5:x};v;:]; if[(s@0)=0; src:s@1; if[((4:src)=(-3))&((#src)>0); r:@[wseval;src;:]; if[(r@0)=0; :r@1]]]; :v]; if[t=0; n:#v; out:kv(n#0); i:0; while[i<n; out[i]:wshome[v@i]; i+:1]; :out]; if[t=5; ks:!v; out:.(); i:0; while[i<#ks; k:ks@i; out[k]:wshome[v[k]]; i+:1]; :out]; v}
 
 wssave:{[p;arg] snd:send; ns:.k.gkapl; vars:wsvars ns; ws:.(); ws[`format]:`gkaplws; ws[`version]:1j; ws[`wsid]:arg; ws[`vars]:vars; ws[`dfninner]:ns[`dfninner]; ws[`dfnctx]:ns[`dfnctx]; ws[`dfnisop]:ns[`dfnisop]; ws[`dfnar]:ns[`dfnar]; ws[`dfnouter]:ns[`dfnouter]; ws[`wssrc]:ns[`wssrc]; ws[`wsseq]:ns[`wsseq]; r:@[wsdowrite;(p;ws);:]; if[(r@0)=1; snd[(")save error: "),(wserr r@1),"\n"]; :2]; wsid::arg; snd[("Saved "),p,"\n"]; 1}
 

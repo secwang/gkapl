@@ -60,8 +60,9 @@ echo '1+2' | ./gk -q  # pipe one expression
   lists them; `.r[name]` returns a reserved verb).
 - **Assignment**: `name:value` (local inside a lambda; `::` global).
 - **Functions**: `{x+y}` implicit `x y z`, or `{[a;b] a+b}`; call
-  `f[1;2]` or `f[1;2;3]`. Valence applies: a monadic call to a dyadic body
-  is a valence error unless handled.
+  `f[1;2]` or `f[1;2;3]`. Valence applies: more argument slots than
+  parameters is a valence error (`{x+y}[;;1]`, `{1}[1;2]`), and a
+  monadic call to a dyadic body is a valence error unless handled.
 - **Control**:
   - `if[cond;stmt;...]` with multiple statements; `while[cond;...]`.
   - `: expr` inside `if`/`while` returns early from a lambda.
@@ -72,14 +73,19 @@ echo '1+2' | ./gk -q  # pipe one expression
   equality). `&`/`|` are eager numeric min/max and do not short-circuit;
   guard indices with nested `if`s or padding. `/` reduce works over `&/`,
   `|/` for min/max.
-- **Trains/verbs**: functions combine as verbs; projections (`f[1]`), each
-  `f'x`, over `f/x`, scan `f\x`, amend `@[x;i;f;y]`, and `do`/`while` are
-  available. `?x` is unique, monadic `=x` groups indices by value.
+- **Trains/verbs**: functions combine as verbs; projections (`f[1]`),
+  each `f'x`, over `f/x`, scan `f\x`, amend `@[x;i;f;y]`, and `do`/`while`
+  are available. A held adverbed verb (`h:+/`, `h:floor\`) applies like its
+  inline spelling in `h x`, `h[x]`, `h[a;x]` and elided slots, and function
+  displays read back as that function. `@` applies a fixed dyad held as a
+  value (`@[1+;5;:]`). `?x` is unique, monadic `=x` groups indices by value.
 - **Errors/traps**: `' "message"` or `' msg` signals an error; `@[f;arg;:]`
   returns `(status;value)` with status `1` on a trapped error.
-- **Dot-eval**: `. "source"` inside a function evaluates in local scope;
-  defining globals from dot-eval requires `::`. A `\d ns` directive in a
-  loaded file can change the caller's namespace.
+- **Dot-eval and namespaces**: `. "source"` inside a function evaluates in
+  local scope; defining globals from dot-eval requires `::`. A `\d ns`
+  directive in a loaded file can change the caller's namespace.
+  `@[`.k.ns;`name;:;value]` writes a namespace slot through a symbol handle,
+  and `nul` is the empty dict for amend (`@[nul;`a;:;1]`).
 
 ## Arrays, verbs, and common builtins
 
@@ -118,7 +124,8 @@ curl via shell (`⎕http`/`⎕curl`/`⎕ws`) and provides its own APL layer.
   `(status;stdoutLines;stderr)`.
 - IPC: `(host;port) 4:msg` sync ask / `h 3:msg` async send / `h 4:msg`
   sync receive / `3:h` close; server `\m i PORT` with `.m.g`/`.m.s`/`.m.c`
-  handlers (peer handle `.z.w`). Wire format is binary K `bd` payloads.
+  handlers (peer handle `.z.w`). Wire format is binary K `bd` payloads; an
+  undecodable sync reply raises instead of hanging the caller.
 - Timers: `timer (secs;callback)` ticks only at the top-level REPL prompt
   (service scripts keep stdin open); `\t expr` times one expression.
 - Namespaces use absolute paths: `\d .k.gkapl`, `\d .k.crypto`, etc.;

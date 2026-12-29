@@ -23,7 +23,7 @@
 
 mkd:{[ps] d:.(); i:0; while[i<#ps; kk:ps@i; vv:ps@(i+1); d[kk]:vv; i+:2]; d}
 reg:.()
-defreg:{[nm;k;g;a;x] x[`k]:k; x[`g]:g; x[`a]:a; reg::.[reg;(),nm;:;x]; nul}
+defreg:{[nm;k;g;a;x] x[`k]:k; x[`g]:g; x[`a]:a; reg::@[reg;nm;:;x]; nul}
 deffn:{[nm;g;a;p;s] x:mkd s; x[`p]:p; defreg[nm;`fn;g;a;x]}
 defp:{[nm;g;p] deffn[nm;g;();p;()]}
 defa:{[nm;g;a;p] deffn[nm;g;a;p;()]}
@@ -187,7 +187,6 @@ regbuild:{[]
   opdy::.()
   opbare::.()
   oplead::.()
-  gsrc:""
   lrf:""
   lsf:""
   lev:""
@@ -195,23 +194,22 @@ regbuild:{[]
   i:0
   while[i<#ks;
     nm:ks@i; e:reg[nm]; k:e[`k]; g:e[`g]
-    dfnglyph::.[dfnglyph;(),nm;:;g]
+    dfnglyph::@[dfnglyph;nm;:;g]
     gls:,(g)
     aa:e[`a]
     if[~(nul~aa); j:0; while[j<#aa; gls:gls,,aa@j; j+:1]]
     j:0
     while[j<#gls;
       gs:gls@j; bs:tovec ic gs
-      if[(#bs)>0; dd:ud[bs;0]; if[(#bs)=(dd@1); gk:`$("p",$dd@0); if[~(nul~gd[gk]); '"REGISTRY ERROR"]; gd::.[gd;gk;:;(k;nm)]]]
+      if[(#bs)>0; dd:ud[bs;0]; if[(#bs)=(dd@1); gk:`$("p",$dd@0); if[~(nul~gd[gk]); '"REGISTRY ERROR"]; gd::@[gd;gk;:;(k;nm)]]]
       j+:1]
     if[k=`fn;
       p:e[`p]
       if[~(isfn[p]); '"REGISTRY ERROR"]
-      freg::.[freg;(),nm;:;p]
-      gsrc:gsrc,(".k.gkapl.f",($nm),"::.k.gkapl.freg[`",($nm),"];")
+      freg::@[freg;nm;:;p]
+      @[`.k.gkapl;`$("f",$nm);:;p]
     ]
     i+:1]
-  . gsrc
   i:0
   while[i<#ks;
     nm:ks@i; e:reg[nm]; k:e[`k]
@@ -224,13 +222,13 @@ regbuild:{[]
       v:e[`si]; if[~(nul~v); iv:$[(v~`selfscan); opscanraw[p]; v]; scaninvreg::scaninvreg,,(p;iv)]
       v:e[`di]; if[~(nul~v); dyinvreg::dyinvreg,,(p;v)]
       v:e[`e]; if[~(nul~v); lev:lev,("if[f~f",($nm),";:1];")]
-      v:e[`role]; if[~(nul~v); rolereg::.[rolereg;(),v;:;p]]
+      v:e[`role]; if[~(nul~v); rolereg::@[rolereg;v;:;p]]
     ]
     if[k=`op;
       if[(nul~(e[`c]))|(nul~(e[`m])); '"REGISTRY ERROR"]
-      opreg::.[opreg;(),nm;:;e]
-      v:e[`dy]; if[~(nul~v); opdy::.[opdy;(),nm;:;v]; oplead::.[oplead;(),nm;:;1]]
-      v:e[`bare]; if[~(nul~v); opbare::.[opbare;(),nm;:;v]]
+      opreg::@[opreg;nm;:;e]
+      v:e[`dy]; if[~(nul~v); opdy::@[opdy;nm;:;v]; oplead::@[oplead;nm;:;1]]
+      v:e[`bare]; if[~(nul~v); opbare::@[opbare;nm;:;v]]
     ]
     i+:1]
   lsrc:".k.gkapl.redfastget::{ [f] ",lrf,"nul}\n.k.gkapl.scanfget::{ [f] ",lsf,"nul}\n.k.gkapl.evecget::{ [f] ",lev,"nul}"
@@ -238,8 +236,8 @@ regbuild:{[]
   ks:!inl; i:0
   while[i<#ks;
     nm:ks@i; mc:inl[nm]; key:`$("f",$nm)
-    if[((#(mc@0))>0); inlm::.[inlm;(),key;:;mc@0]]
-    if[((#(mc@1))>0); inld::.[inld;(),key;:;mc@1]]
+    if[((#(mc@0))>0); inlm::@[inlm;key;:;mc@0]]
+    if[((#(mc@1))>0); inld::@[inld;key;:;mc@1]]
     i+:1]
   nul}
 regbuild[]

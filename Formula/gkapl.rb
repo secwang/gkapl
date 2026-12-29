@@ -10,8 +10,8 @@ class Gkapl < Formula
   uses_from_macos "curl"
 
   resource "gk" do
-    url "https://github.com/cmh25/gk/archive/v5.5.3.tar.gz"
-    sha256 "289deab39971d27a6fab70012324d3008dc91ec6094c0c83d1b0fa04199a0459"
+    url "https://github.com/cmh25/gk/archive/v5.6.0.tar.gz"
+    sha256 "298f71ee3fef44f37f48a7a39d960970e2dcb44ed140a08dbaa321fc979a6aeb"
   end
 
   def install

@@ -139,16 +139,13 @@ Qkb::{[u]
 
 / ---- JSON / CSV ----
 qdmk:{[ky;vl]
-  if[((#ky)=0); :.()];
   k:dkey ky;
-  out:.();
-  if[((4:k)=4); out[k]:vl; :out];
+  if[((4:k)=4); :@[nul;k;:;vl]];
   n:#k;
-  if[n=0; :out];
-  if[isat vl; i:0; while[i<n; out[k@i]:vl; i+:1]; :out];
+  if[n=0; :.()];
+  if[isat vl; :@[nul;k;:;vl]];
   if[~((#vl)=n); '"LENGTH ERROR"];
-  i:0; while[i<n; out[k@i]:vl@i; i+:1];
-  out}
+  .+(k;vl)}
 Qdict::({[u] .()};{[ky;vl] qdmk[ky;vl]})
 qkeysA:{[d] if[~((4:d)=5); '"DOMAIN ERROR"]; ks:!d; n:#ks; out:(); i:0; while[i<n; out:out,,keydec[cvec ($ (ks@i))]; i+:1]; out}
 Qkeys::({[d] qkeysA[d]};monoerr)

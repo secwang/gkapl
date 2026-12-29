@@ -78,7 +78,7 @@ the same gk process (including the gkapl helper runtime).
 | `GKAPL_GK` | `bin/gkapl` shim | explicit path to the `gk` binary (highest priority) |
 | `GK` | `bin/gkapl` shim | fallback explicit path to the `gk` binary |
 | `BUNDLE_GK` / `GK_BIN` | `Makefile`, `install.sh` | bundle `GK_BIN` (default `../gk/gk`) into `<runtime>/gk`; when missing, `make install` runs the pinned bootstrap; `BUNDLE_GK=0` disables |
-| `GK_VERSION` / `GK_SHA256` | `GK_VERSION`, `GK_SHA256`, `Makefile`, `scripts/bootstrap-gk.sh` | pinned upstream gk tag/version and tarball checksum (`v5.5.3` default) |
+| `GK_VERSION` / `GK_SHA256` | `GK_VERSION`, `GK_SHA256`, `Makefile`, `scripts/bootstrap-gk.sh` | pinned upstream gk tag/version and tarball checksum (`v5.6.0` default) |
 | `GK_TARBALL` / `GK_URL` / `GK_CACHE` | `scripts/bootstrap-gk.sh`, `make gk`, `make dist` | local source tarball, download URL override, and build cache dir (default `${XDG_CACHE_HOME:-$HOME/.cache}/gkapl`) |
 | `GKPATH` | gk, `bin/gkapl`, `t/run_tests` | colon-separated load path for gk `\l` packages; optional for gkapl itself (its loader resolves its own directory, so the project directory can have any name) |
 | `GKAPLPATH` | `load.k` | colon-separated extra directories searched by `⎕loadlib` / `gkapl.loadlib` after current script dir, CWD and `lib/` |

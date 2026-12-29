@@ -16,7 +16,7 @@ isnone::{[x] t:4:x; $[(t=6);1; $[(t=0); ((#x)=0); $[(t<0); ((#x)=0); 0]]]}
 issym::{[x] ((4:x)=4)}
 
 / ---- identifier encoding (gk dict keys are alphanumeric only) ----
-encnm::{[x] t:4:x; s:$[((t=4)|(t=(-4))); $x; $[((t=3)|(t=(-3))); cvec x; x]]; ck:`$s; vz:nmc[ck]; if[~(nul~vz); :vz]; bs:0j+ic cvec s; n:#bs; okall:1; i:0; while[i<n; b:bs@i; ok:(((b>96)&(b<123))|((b>47)&(b<58))); if[i=0; ok:((b>96)&(b<123))]; if[~ok; okall:0]; i+:1]; if[okall; v:`$s; nmc::.[nmc;(),ck;:;v]; :v]; s:lc[s]; bs:0j+ic cvec s; n:#bs; o:""; i:0; while[i<n; b:bs@i; ok:(((b>96)&(b<123))|((b>47)&(b<58))); if[i=0; ok:((b>96)&(b<123))]; if[ok; o:o,bmap[b]]; if[~ok; o:o,"X",(hexd@(b div 16)),(hexd@(b-16*(b div 16)))]; i+:1]; v:`$o; nmc::.[nmc;(),ck;:;v]; v}
+encnm::{[x] t:4:x; s:$[((t=4)|(t=(-4))); $x; $[((t=3)|(t=(-3))); cvec x; x]]; ck:`$s; vz:nmc[ck]; if[~(nul~vz); :vz]; bs:0j+ic cvec s; n:#bs; okall:1; i:0; while[i<n; b:bs@i; ok:(((b>96)&(b<123))|((b>47)&(b<58))); if[i=0; ok:((b>96)&(b<123))]; if[~ok; okall:0]; i+:1]; if[okall; v:`$s; nmc::@[nmc;ck;:;v]; :v]; s:lc[s]; bs:0j+ic cvec s; n:#bs; o:""; i:0; while[i<n; b:bs@i; ok:(((b>96)&(b<123))|((b>47)&(b<58))); if[i=0; ok:((b>96)&(b<123))]; if[ok; o:o,bmap[b]]; if[~ok; o:o,"X",(hexd@(b div 16)),(hexd@(b-16*(b div 16)))]; i+:1]; v:`$o; nmc::@[nmc;ck;:;v]; v}
 decnm::{[k] s:$[((4:k)=4)|((4:k)=(-4)); $k; k]; bs:0j+ic cvec s; n:#bs; o:""; i:0; while[i<n; b:bs@i; if[b=88; if[(i+2)<n; h:0j+hexv[bs@(i+1)]; l:0j+hexv[bs@(i+2)]; o:o,bmap[0j+((16*h)+l)]; i+:2]; if[~((i+2)<n); o:o,"X"]]; if[~(b=88); o:o,bmap[b]]; i+:1]; o}
 decsym::{[k] `$decnm[k]}
 declist::{[ks] o:0#`a; i:0; while[i<#ks; o:o,decsym[ks@i]; i+:1]; o}
@@ -27,7 +27,7 @@ nmc::.()
 tabs::{[] declist[!tbls]}
 has::{[nm] inlist[encnm[nm];!tbls]}
 get::{[nm] k:encnm[nm]; if[~(inlist[k;!tbls]); '"GDB NO SUCH TABLE"]; tbls[k]}
-set::{[nm;t] tbls::.[tbls;(),encnm[nm];:;t]; t}
+set::{[nm;t] tbls::@[tbls;encnm[nm];:;t]; t}
 dtab::{[nm] k:encnm[nm]; if[~(inlist[k;!tbls]); '"GDB NO SUCH TABLE"]; t:tbls[k]; ks:!tbls; vls:tbls[]; nk:0#`a; nv:kv 0#0; i:0; while[i<#ks; if[~((ks@i)~k); nk:nk,,ks@i; nv:nv,,vls@i]; i+:1]; tbls::mk[nk;nv]; t}
 
 / ---- table primitives ----
@@ -46,7 +46,7 @@ ckeys::{[t] ks:!t; o:0#`a; i:0; while[i<#ks; if[~((ks@i)~mkey); o:o,,ks@i]; i+:1
 schof::{[t] if[inlist[mkey;!t]; :t[mkey]]; .()}
 hasty::{[t] ((#(!schof[t]))>0)}
 tyof::{[t;ck] sc:schof[t]; $[inlist[ck;!sc]; sc[ck]; `]}
-withsch::{[t;sc] $[((#(!sc))=0); t; .[t;(),mkey;:;sc]]}
+withsch::{[t;sc] $[((#(!sc))=0); t; @[t;mkey;:;sc]]}
 tycol::{[t;ck] ty:tyof[t;ck]; $[(ty~`); ctype[t[ck]]; ty]}
 stripmeta::{[t] if[~inlist[mkey;!t]; :t]; o:.(); ks:ckeys[t]; i:0; while[i<#ks; o:putraw[o;ks@i;t[ks@i]]; i+:1]; o}
 tystd::{[x] s:lc[cvec $[((4:x)=4); $x; x]]; $[inlist[s;(cvec "date";cvec "d")]; `d; $[inlist[s;(cvec "time";cvec "t")]; `t; $[inlist[s;(cvec "timestamp";cvec "ts";cvec "p")]; `p; $[inlist[s;(cvec "int";cvec "i")]; `i; $[inlist[s;(cvec "float";cvec "f")]; `f; $[inlist[s;(cvec "sym";cvec "symbol";cvec "s")]; `s; `i]]]]]]}
@@ -54,7 +54,7 @@ castty::{[ty;v] $[(ty=`d); date[v]; $[(ty=`t); time[v]; $[(ty=`p); ts[v]; $[(ty=
 coercety::{[ty;v] t:4:v; $[((t=3)|(t=(-3))); $[(ty=`d); date[v]; $[(ty=`t); time[v]; $[(ty=`p); ts[v]; v]]]; $[(t=0); {coercety[ty;x]}'v; $[(ty=`i); toi[v]; $[(ty=`f); tof[v]; $[(ty=`s); tos[v]; v]]]]]}
 mkty::{[ks;tys;vls] ks2:0#`a; sc:.(); vals:kv 0#0; i:0; while[i<#ks; ck:encnm[ks@i]; ty:tystd[tys@i]; ks2:ks2,,ck; sc:putraw[sc;ck;ty]; vals:vals,,castty[ty;vls@i]; i+:1]; withsch[mk[ks2;vals];sc]}
 emptyty::{[ks;tys] ks2:0#`a; sc:.(); vals:kv 0#0; i:0; while[i<#ks; ck:encnm[ks@i]; ty:tystd[tys@i]; ks2:ks2,,ck; sc:putraw[sc;ck;ty]; emp:$[(ty=`i);0#0j;$[(ty=`f);0#0.0;$[(ty=`t);0#0j;$[(ty=`d);0#0j;$[(ty=`p);0#0j;0#`a]]]]]; vals:vals,,emp; i+:1]; withsch[mk[ks2;vals];sc]}
-setraw::{[k;t] tbls::.[tbls;(),k;:;t]; t}
+setraw::{[k;t] tbls::@[tbls;k;:;t]; t}
 slice::{[t;idx] n:nrows[t]; if[(n=0); :t]; if[(#idx)=n; if[(&/(idx=!n)); :t]]; ks:ckeys[t]; if[(#idx)=0; o:.(); i:0; while[i<#ks; ck:ks@i; o[ck]:0#t[ck]; i+:1]; :withsch[o;schof[t]]]; o:.(); i:0; while[i<#ks; ck:ks@i; o[ck]:(t[ck])@idx; i+:1]; withsch[o;schof[t]]}
 isfn::{[v] $[((4:v)=7); 1; $[((4:v)=0)&(((#v)=2)|((#v)=3)|((#v)=4)); (((4:(v@0))=7)&((4:(v@1))=7)); 0]]}
 call1::{[f;x] $[((4:f)=7); f[x]; .k.gkapl.ap1[f;x]]}
@@ -133,7 +133,7 @@ savekey::{[path;k] t:tbls[k]; fn:(cvec path),"/",(decnm k),".k"; fn 1:t; k}
 saveone::{[path;nm] k:encnm[nm]; mkdir[path]; savekey[path;k]}
 saveall::{[path] mkdir[path]; ks:!tbls; i:0; while[i<#ks; savekey[path;ks@i]; i+:1]; tabs[]}
 loadall::{[path] fs:findk[path]; n:#fs; acc:.(); i:0; while[i<n; fn:fs@i; t:1:cvec fn; base:sstripk[sbase[fn]]; nm:encnm[base]; if[inlist[nm;!acc]; t:concat[acc[nm];t]]; acc:putraw[acc;nm;t]; i+:1]; / acc is dict of tables keyed by encoded name
- ks:!acc; i:0; while[i<#ks; tbls::.[tbls;(),ks@i;:;acc[ks@i]]; i+:1]; tabs[]}
+ ks:!acc; i:0; while[i<#ks; tbls::@[tbls;ks@i;:;acc[ks@i]]; i+:1]; tabs[]}
 loadone::{[path;nm] k:encnm[nm]; fn:(cvec path),"/",(decnm k),".k"; t:1:cvec fn; setraw[k;t]}
 part::{[path;nm;col0] k:encnm[nm]; col:encnm[col0]; t:getraw[k]; ks:ckeys[t]; if[~(inlist[col;ks]); '"GDB NO SUCH COLUMN"]; colv:t[col]; mkdir[path]; if[(#colv)=0; fn:(cvec path),"/",(decnm k),".k"; fn 1:t; :k]; uv:uniqv[colv]; i:0; while[i<#uv; v:uv@i; msk:colv=v; sub:slice[t;&msk]; pvs:$encnm[vstr[v]]; d:(cvec path),"/",(decnm col),"=",pvs; mkdir[d]; fn:d,"/",(decnm k),".k"; fn 1:sub; i+:1]; k}
 

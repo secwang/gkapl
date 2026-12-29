@@ -168,6 +168,9 @@ PREFIX/libexec/gkapl/contrib/skills/gkapl/SKILL.md  # installed agent skill
 PREFIX/libexec/gkapl/gk       # optional bundled gk binary
 ```
 
+gkapl requires gk v5.6.0 or later; v5.6.0 is the version pinned in
+`GK_VERSION` and bundled by default.
+
 `make install` copies the runtime files and bundles a gk binary by default:
 it uses `../gk/gk` (or `GK_BIN=/path/to/gk`) when executable, otherwise
 `make gk` fetches and builds the upstream version pinned in `GK_VERSION`
