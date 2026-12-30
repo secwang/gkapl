@@ -112,7 +112,7 @@ cd gkapl
 ./bin/gkapl                  # interactive APL REPL
 ./bin/gkapl script.gkapl     # run an APL file
 printf '2 3⍴⍳6\n' | ./bin/gkapl   # pipe mode (auto-quiet, no prompts)
-./t/run_tests                # run core APL language tests (661 cases)
+./t/run_tests                # run core APL language tests (678 cases)
 ./t/run_lib_tests            # run optional package tests (56 cases)
 ```
 
@@ -554,7 +554,7 @@ t/run_tests        sh shim: core tests + shell checks
 t/run_tests.k      K test runner (newline-preserving comparison)
 t/cases.k          core compatibility cases (156)
 t/cases_tacit.k    dfn + dop + tacit/train cases (60)
-t/cases_new.k      assignment/At/Over/partition/expand/format/grade/rank-N/stencil/key/variant/power/trains/n-wise/bug-regression cases (445)
+t/cases_new.k      assignment/At/Over/partition/expand/format/grade/rank-N/stencil/key/variant/power/trains/n-wise/bug-regression cases (462)
 t/cases_lib.k      optional package test cases (56)
 t/run_lib_tests    optional package test runner (sh)
 t/run_lib_tests.k  K runner for t/cases_lib.k
@@ -716,7 +716,7 @@ and evaluates it in gk's `gkapl` namespace via dot-eval.  This gives:
 
 ## Status / known limitations
 
-Implemented and covered by the core K test suite (661 core cases):
+Implemented and covered by the core K test suite (678 core cases):
 
 - core arithmetic, comparisons, match/tally/depth, residue/log/power/circle,
   factorial/binomial, lcm/gcd, nand/nor, nub sieve (`≠`);
@@ -782,7 +782,7 @@ Not implemented (some return `NYI` or `DOMAIN ERROR`):
   (`⎕FIO`, `⎕CR`, `⎕FX`, …) — `⎕←`, `⎕`/`⍎`, `⎕TS`, `⎕AI`
   and the lowercase exposure in §9.1 / `lib/gkapldb/gkapldb.gkapl` and the SQL package
   (`⎕sql`, file/shell/JSON/CSV/crypto/...) are wired;
-- GNU APL's 1-element `⊤`/`⊥` edge cases, collating-sequence grade, etc.;
+- GNU APL's 1-element `⊤`/`⊥` edge cases, vector `⍳` shape arrays, matrix partition, etc.;
 - exact APL display alignment (column rules beyond gk's `\p` / `⎕pp`);
 - division by zero currently exposes gk's infinities instead of APL
   `DOMAIN ERROR`;
@@ -803,7 +803,7 @@ Known issues, accepted as gk limits:
 
 ```sh
 ./t/run_tests        # K runner plus shell checks (redirect, K-mode x, workspace, lib loading, embedding, renamed loader)
-# => passed 661/661
+# => passed 678/678
 # => PASS shell checks (redirect, K mode x, workspace, directives, )off, runfile, recursion, lib loading, package folders, GKAPLPATH, quad W, quad ffi, display trains, embedding, renamed loader, error location, quad p, quad output, quad pp)
 ./t/run_lib_tests    # optional packages (loads 'all'): 56 cases
 ./examples/k/exampletests  # local: lib, SQL, gkapldb, HKEX, JSON, YAML, ALE, jthink, aplthink, serialization, python embed
@@ -817,7 +817,7 @@ Known issues, accepted as gk limits:
   multiline dfns, `⋄`/`◊` separators, comments and default left arguments)
   and tacit
   train cases (2-train, 3-train, dyadic forks, atops, dfn+train pipelines).
-- `t/cases_new.k` (445): `⌸` key, `⌺` stencil, `⍠` variant, `⍣` function
+- `t/cases_new.k` (462): `⌸` key, `⌺` stencil, `⍠` variant, `⍣` function
   operand/inverse, monadic not, multiple/modified/destructuring assignment,
   n-wise reduce, At/Over (including rank > 1 and nested arrays), GNU partition, expand, Jot
   `∘` compose/Bind, Agh-forks/inline trains, rectangular `⌹`, `→` branch,

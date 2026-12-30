@@ -105,7 +105,7 @@ spellings accepted by the lexer:
 - **Assignment** `name←expr`, chained `a←b←expr`, indexed
   `name[i;j]←expr`, multiple/destructuring `(a b c)←...` and
   `(d k)(t q)←...`, modified `x f←y` / `x f⍨←y`, indexed modified
-  `x[i]f←y`, and multi-target modified forms are supported.  A
+  `x[i]f←y` (including rank > 1 and elided axes), and multi-target modified forms are supported.  A
   single-item right argument extends across targets (`(a b)←7`);
   nested groups distribute recursively.  Modified assignment returns the
   RHS pass-through value.  A name-only LHS is multiple assignment; use a
@@ -270,7 +270,7 @@ ERROR` (or `NYI` where noted).
 | `⌊` | floor | floor | minimum |
 | `\|` / `∣` | abs | absolute value | residue (`x\|y = y-x×⌊y÷x`) |
 | `!` | binom | factorial | binomial `x!y = y choose x` |
-| `○` | circle | pi times | circle functions (codes 0..3, 5..7, ¯1..¯3, ¯5..¯7) |
+| `○` | circle | pi times | circle functions (codes 0..7, ¯1..¯7) |
 | `∧` | and | error | lcm (boolean AND) |
 | `∨` | or | error | gcd (boolean OR) |
 | `⍲` | nand | error | boolean NAND |
@@ -306,7 +306,7 @@ ERROR` (or `NYI` where noted).
 | `⊥` | decode | error | base-value decode (`a⊥x`) |
 | `⊤` | encode | error | encode (`a⊤x`, scalar or vector bases) |
 | `⍟` | loga | natural logarithm | logarithm base `x` |
-| `?` | roll | roll random (`?0` real in [0,1); `?n` integer) | deal `m?n` distinct |
+| `?` | roll | roll random (`?0` real in [0,1); `?n` integer in `0..n-1`; numeric arrays roll each item; empty arrays stay empty; negative or non-integer arguments are `DOMAIN ERROR`) | deal `m?n` distinct (scalar `m` and `n`) |
 | `⋆` | power | error | power `x⋆y` |
 | `∪` | union | unique (order-preserving) | union |
 | `∩` | inter | error | intersection (left order) |
@@ -332,7 +332,8 @@ Notes:
   bit patterns) display as their decimal integers.
 - `⌽ ⊖ ⌽[axis] a⌽[axis]` and `+/[axis]`, `+\[axis]` are axis-capable;
   an axis outside `0..rank-1` raises `AXIS ERROR`, as does an invalid
-  transpose permutation.
+  transpose permutation.  Seeded scan accepts the same axis:
+  `s +\ [k] y` and `+\ [k][s;y]`.
 - Numeric match `x≡y` compares int/real values numerically (`1≡1.0` is 1)
   while preserving shape and rank.  `x≢y` is its negation.  Membership and
   set operations accept mixed integer/float widths.  `x⋆y` preserves i64 for
@@ -388,8 +389,8 @@ Operators bind tighter than trains; operators may be chained (`+/¨`,
 | `¨` | monadic | Each: `f¨x` applies `f` to every item of `x`; dyadic `x f¨y` applies `f` pairwise with scalar extension |
 | `/` | monadic / dyadic | Monadic `f/x`: reduce the last axis, right-associative.  Empty identity: `+` `0`, `-` `0`, `×` `1`, `÷` `1`, `⌈` `0`, `⌊` `0`, `∧` `1`, `∨` `0`, `,` empty; otherwise `DOMAIN ERROR`.  Dyadic `n f/ y` (function operand) is n-wise reduce on the last axis.  `n` is an integer scalar or a one-item integer vector; an integer-valued real is accepted.  Positive `n` reduces each overlapping window of length `n` (axis length `L-n+1`).  Negative `n` reverses each window, then reduces.  `n=0` yields the identity along that axis, so the length becomes `L+1` (the catenate identity is an empty vector, not a numeric fill).  The absolute value of `n` may be at most `L+1`, which yields no windows; a larger window, or a scalar argument, is `LENGTH ERROR`.  A non-integer or a multi-item `n` is `DOMAIN ERROR`.  An array left operand is replicate (`a/x`), not n-wise |
 | `⌿` | monadic / dyadic | Same as `/` on the first axis (`f⌿x`, `n f⌿ y`).  `n f/[k] y` windows axis `k` (0-based) and keeps that axis; an axis outside the rank is `AXIS ERROR` |
-| `\` | monadic / dyadic | Monadic `f\y`: scan along last axis (prefix reductions as right folds per prefix).  Dyadic `s f\y` (or `f\[s;y]`): seeded left scan along last axis, returning `s` followed by the updates `s←s f y[i]` (length `1+≢y`, or `1+≢row` per row for rank > 1).  An unseeded left scan is `(⊃y) f\ 1↓y`.  Boolean/array left argument → expand along last axis |
-| `⍀` | monadic / dyadic | Scan along first axis; dyadic seeded left scan `s f⍀y` / `f⍀[s;y]` extends the first axis with the seed; boolean/array left argument → expand along first axis |
+| `\` | monadic / dyadic | Monadic `f\y`: scan along last axis (prefix reductions as right folds per prefix).  Dyadic `s f\y` (or `f\[s;y]`): seeded left scan along last axis, returning `s` followed by the updates `s←s f y[i]` (length `1+≢y`, or `1+≢row` per row for rank > 1).  An unseeded left scan is `(⊃y) f\ 1↓y`.  Boolean/array left argument → expand along last axis.  `s f\ [k] y` seeds the scan along axis `k` |
+| `⍀` | monadic / dyadic | Scan along first axis; dyadic seeded left scan `s f⍀y` / `f⍀[s;y]` extends the first axis with the seed; boolean/array left argument → expand along first axis.  `s f⍀ [k] y` seeds the scan along axis `k` |
 | `.` | dyadic | Inner product `f.g`: contracts the last axis of the left argument with the first axis of the right argument for vectors, matrices and higher-rank arrays; scalars extend; monadic is self inner product |
 | `∘.` | derived | Outer product: `∘.f` applied dyadically `x (∘.f) y` (atom pairs, result shape `(⍴x),⍴y`) |
 | `⍤` | dyadic | Rank: `f⍤r` (monadic cell rank `r`), dyadic `x f⍤r y` or `x f⍤rl rr y`; negative ranks count from the right; frames must agree (or one frame empty), otherwise `LENGTH ERROR`/`RANK ERROR` |

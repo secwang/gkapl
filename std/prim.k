@@ -204,7 +204,8 @@ trans:{[x] r:rnk x; out:x; if[r=2; out:+x]; if[r>2; out:trperm[x;(r-1)-!r]]; out
 trans2:{[a;x] pv:$[isat a; ,a; a]; p:pv-sIO; r:rnk x; out:nul; if[~((#p)=r); '"LENGTH ERROR"]; ok:1; i:0; while[(i<r)&ok; pi:p@i; if[(pi<0)|(~(pi<r))|(~(pi=_ pi)); ok:0]; j:i+1; while[(j<r)&ok; if[pi=(p@j); ok:0]; j+:1]; i+:1]; if[ok=0; '"AXIS ERROR"]; if[(p~!r); out:x]; if[~((p~!r)); out:$[((r=2)&(p~1 0)); +x; trperm[x;p]]]; out}
 
 
-circat:{[c;x] $[(c=0); sqrt[1-x*x]; $[(c=1); sin[x]; $[(c=2); cos[x]; $[(c=3); tan[x]; $[(c=5); sinh[x]; $[(c=6); cosh[x]; $[(c=7); tanh[x]; $[(c=(-1)); asin[x]; $[(c=(-2)); acos[x]; $[(c=(-3)); atan[x]; $[(c=(-5)); asinh[x]; $[(c=(-6)); acosh[x]; $[(c=(-7)); atanh[x]; nyi2[c;x]]]]]]]]]]]]]]}
+circm4:{[x] if[(abs x)<1; '"DOMAIN ERROR"]; sqrt[(x*x)-1]}
+circat:{[c;x] $[(c=0); sqrt[1-x*x]; $[(c=1); sin[x]; $[(c=2); cos[x]; $[(c=3); tan[x]; $[(c=4); sqrt[1+x*x]; $[(c=5); sinh[x]; $[(c=6); cosh[x]; $[(c=7); tanh[x]; $[(c=(-1)); asin[x]; $[(c=(-2)); acos[x]; $[(c=(-3)); atan[x]; $[(c=(-4)); circm4 x; $[(c=(-5)); asinh[x]; $[(c=(-6)); acosh[x]; $[(c=(-7)); atanh[x]; nyi2[c;x]]]]]]]]]]]]]]]]}
 pick2:{[a;x] pv:$[isat a; ,a; a]; v:x; k:0; n:#pv; while[k<n; idx:pv@k; j:idx-sIO; if[isat v; '"INDEX ERROR"]; cnt:axn v; if[(j<0)|(~(j<cnt)); '"INDEX ERROR"]; v:v@j; k+:1]; v}
 encl:{[a;x] v:x; n:#a; r:kv(n#0); i:n-1; q:v; while[~(i<0); r[i]:q!a@i; q:q div a@i; i-:1]; prv r}
 
@@ -532,7 +533,13 @@ disp:{[x] "" 0: (fmtval x),"\n"; x}
 ppass:{[x] "" 0: (fmtval x),"\n"; x}
 Qp:(ppass;monoerr)
 circ2v:{[x;y] if[((4:x)>0)&simplety[abs 4:y]; :circat[x;y]]; ew[circat;x;y]}
-roll1:{[x] $[isat x; $[x=0; (1?0)@0; sIO+((1?x)@0)]; nyi x]}
+roll1:{[x]
+  if[isat x;
+    if[x=0; :(1?0)@0];
+    if[(x<0)|(~(x=_ x)); '"DOMAIN ERROR"];
+    :sIO+((1?0j+_ x)@0)];
+  if[~isnumarr x; '"DOMAIN ERROR"];
+  mo[roll1;x]}
 roll2:{[x;y] $[(isat x)&(isat y); sIO+(x?-y); nyi2[x;y]]}
 find2:{[x;y] nx:#x; ny:#y; r:kv(ny#0); xv:$[((4:x)>0); ,x; x]; if[nx>0; i:0; while[~((i+nx)>ny); if[xv~y@(i+!nx); r[i]:1]; i+:1]]; prv r}
 nltv:{[a;b] if[matcheq[a;b]; :0]; g:<(a;b); ((g@0)=0)}

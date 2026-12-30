@@ -261,12 +261,16 @@ modix:{[v;idx;f;y] args:idx; if[((#args)>1)&((args@0)~`ax); args:1_args];
       out:@[out;ks@i;:;nv];
       i+:1];
     :out];
-  if[~((#args)=1); nyi2[v;idx]];
-  if[~((rnk v)=1); nyi2[v;idx]];
-  ii:args@0; js:selidx[ii;#v]; cnt:#js;
-  if[cnt=0; :v];
-  yscalar:((rnk y)=0);
-  if[yscalar=0; if[~((tally y)=cnt); '"LENGTH ERROR"]];
-  out:v; k:0;
-  while[k<cnt; j:js@k; old:out@j; yv:$[yscalar=1; y; y@k]; nv:ap2[f;old;yv]; out:setix1[out;j;nv]; k+:1];
-  out}
+  / Rank-1 keeps sequential updates so duplicate indices accumulate.
+  if[((rnk v)=1)&((#args)=1);
+    ii:args@0; js:selidx[ii;#v]; cnt:#js;
+    if[cnt=0; :v];
+    yscalar:((rnk y)=0);
+    if[yscalar=0; if[~((tally y)=cnt); '"LENGTH ERROR"]];
+    out:v; k:0;
+    while[k<cnt; j:js@k; old:out@j; yv:$[yscalar=1; y; y@k]; nv:ap2[f;old;yv]; out:setix1[out;j;nv]; k+:1];
+    :out];
+  if[(rnk v)=0; '"RANK ERROR"];
+  old:ixarr[v;args];
+  nv:ap2[f;old;y];
+  setixd[v;args;nv]}

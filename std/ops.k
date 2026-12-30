@@ -104,6 +104,17 @@ scanleft:{[f;s;x]
 scanleftax:{[f;s;x]
   r:rnk x;
   $[(r<2); scanleft[f;s;x]; trperm[scanleft[f;s;trperm[x;axperm[r;0]]];invperm[axperm[r;0]]]]}
+/ Seeded scan along one axis: last axis uses scanleft, first axis uses
+/ scanleftax, and any other axis is transposed to the end and back.
+scanseedax:{[f;ax;s;x]
+  r:rnk x;
+  if[r=0; '"RANK ERROR"];
+  ai:axck[ax;x];
+  if[r=1; :scanleft[f;s;x]];
+  if[ai=(r-1); :scanleft[f;s;x]];
+  if[ai=0; :scanleftax[f;s;x]];
+  p:axperm[r;ai];
+  trperm[scanleft[f;s;trperm[x;p]];invperm p]}
 
 / named registry handlers (keep std/registry.k entries short)
 rfplus:{[x] $[isivec[x]; redplus x; +/x]}
@@ -117,10 +128,10 @@ sfmax:{[x] |\x}
 rflcm:{[x] lcm/x}
 rfgcd:{[x] gcd/x}
 
-opscanraw:{[f] mf:{[x] scanlast[f;x]}; df:{[s;x] scanleft[f;s;x]}; am:{[ax;x] axscan[f;ax;x]}; ad:{[ax;x;y] nyi2[x;y]}; (mf;df;am;ad)}
+opscanraw:{[f] mf:{[x] scanlast[f;x]}; df:{[s;x] scanleft[f;s;x]}; am:{[ax;x] axscan[f;ax;x]}; ad:{[ax;s;x] scanseedax[f;ax;s;x]}; (mf;df;am;ad)}
 invscanplus:{[y] $[isat y; y; $[((#^y)=1); $[((#y)=0); y; (y@0),((1_y)-(-1)_y)]; (invscanplus')' y]]}
 opscan:{[f] r:opscanraw[f]; iv:propget[scaninvreg;f]; if[~nul~iv; invadd[r;iv]]; r}
-opscan1:{[f] mf:{[x] scanfirst[f;x]}; df:{[s;x] scanleftax[f;s;x]}; am:{[ax;x] axscan[f;ax;x]}; ad:{[ax;x;y] nyi2[x;y]}; (mf;df;am;ad)}
+opscan1:{[f] mf:{[x] scanfirst[f;x]}; df:{[s;x] scanleftax[f;s;x]}; am:{[ax;x] axscan[f;ax;x]}; ad:{[ax;s;x] scanseedax[f;ax;s;x]}; (mf;df;am;ad)}
 
 / ---- each ----
 edok:{[x;y] if[isat x; :1]; if[isat y; :1]; (^x)~^y}
