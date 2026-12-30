@@ -11,7 +11,7 @@ dial←{r←⎕gk 'f:{3:x}; @[f;("127.0.0.1";',(⍕⍵),');:]' ⋄ (0=r[0]): r[1
 today←{⎕fexists df: ⊃⎕fl df ⋄ e←⎕getenv 'GKAPL_TICK_DATE' ⋄ (e≡''): ⎕gk '$*_gtime .z.t' ⋄ e}
 clr←{ns←gdb_tabs ⍬ ⋄ (0=≢ns): ⍬ ⋄ z←gdb_rm¨,ns ⋄ ⍬}
 evs←{s←,⍵ ⋄ ((2≤≢s)∧('k '≡2↑s)): ⎕gk 2↓s ⋄ ⍎s}
-lod←{s←⍵ ⋄ (2≢≢s): 0 ⋄ ns←,s[0] ⋄ ts←s[1] ⋄ (0=≢ns): 0 ⋄ z←{(ns[⍵]) gdb_set ts[⍵]}¨⍳≢ns ⋄ 0}
+lod←{s←⍵ ⋄ (2≢≢s): 0 ⋄ ns←,s[0] ⋄ ts←s[1] ⋄ (0=≢ns): 0 ⋄ (1<≢ns): →MANY ⋄ ('{'=⊃0 ⎕json ts): (⊃ns) gdb_set ts ⋄ (⊃ns) gdb_set ts[0] ⋄ 0 ⋄ MANY: z←{(ns[⍵]) gdb_set ts[⍵]}¨⍳≢ns ⋄ 0}
 ap←{o←⍕⊃⍵ ⋄ (o≡'set'): (1⊃⍵) gdb_set 2⊃⍵ ⋄ (o≡'ins'): (1⊃⍵) gdb_set (gdb_get 1⊃⍵) gdb_ins 2⊃⍵ ⋄ 'rdb bad rec'}
 isapp←{2=≢⍵: (⍕⊃⍵)≡'app' ⋄ 0}
 isend←{⍵≡'end': 1 ⋄ 2=≢⍵: (⍕⊃⍵)≡'end' ⋄ 0}

@@ -25,6 +25,7 @@ res←setbuf mk('alpha' 'beta' 'gamma')
 res←(1 3){zz0←⍵ ⋄ 0}g 'beta' ⋄ res←⎕assert (res=0)∧(_=2) ⋄ res←(1 3){zz0←⍵ ⋄ 0}v 'beta' ⋄ res←⎕assert (res=0)∧(_=3)
 ⍝ l / n / p / z
 res←setbuf mk('a	b' 'plain') ⋄ res←p 1 2 ⋄ res←⎕assert (res=0)∧(_=2) ⋄ res←l 1 2 ⋄ res←⎕assert (res=0)∧(_=2) ⋄ res←n 1 2 ⋄ res←⎕assert (res=0)∧(_=2) ⋄ _←0 ⋄ res←z 2 ⋄ res←⎕assert (res=0)∧(_=2)
+res←p 9 9 ⋄ res←⎕assert res=11 ⋄ res←chkrange 2 1 ⋄ res←⎕assert res=5
 ⍝ k marks
 res←setbuf lines ⋄ res←2 k 'tag' ⋄ res←⎕assert (res=0)∧((0 ⎕json ∆m['marks'])≡'["tag"]')∧((0 ⎕json ∆m['lines'])≡'[2]')
 ⍝ G / V prompt commands

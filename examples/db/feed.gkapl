@@ -5,7 +5,8 @@
 pt←{⍵≡'': '5618' ⋄ ⍵} ⎕getenv 'GKAPL_FEED_PORT'
 tp←{⍵≡'': '5615' ⋄ ⍵} ⎕getenv 'GKAPL_TICK_PORT'
 dial←{r←⎕gk 'f:{3:x}; @[f;("127.0.0.1";',(⍕⍵),');:]' ⋄ (0=r[0]): r[1] ⋄ z←⎕sleep 50 ⋄ ∇⍵}
-(⍎pt) ⎕ipc {m←⍵ ⋄ (m≡'ping'): 'pong' ⋄ 'a' ⎕ipc th ('tick' m)}
+isrec←{(2>≢⍵): 0 ⋄ o←⍕⊃⍵ ⋄ (o≡'set')∨(o≡'ins')∨o≡'tick'}
+(⍎pt) ⎕ipc {m←⍵ ⋄ (m≡'ping'): 'pong' ⋄ (~isrec m): ⎕gk '''feed wants a record''' ⋄ 'a' ⎕ipc th ('tick' m)}
 ⎕←'feed on ',pt
 th←dial ⍎tp
 ⎕←'feed tick ',⍕th

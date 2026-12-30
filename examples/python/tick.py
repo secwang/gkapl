@@ -156,7 +156,7 @@ def run_pair(kmode):
     env["GKAPL_HDB_PORT"] = str(hdb_port)
     env["GKAPL_FEED_PORT"] = str(feed_port)
     env["GKAPL_TICK_DIR"] = backup
-    env["GKAPL_TICK_TIMER"] = "0.2"
+    env["GKAPL_TICK_TIMER"] = "1"
     hproc = rproc = tproc = fproc = None
     try:
         if kmode:
@@ -207,6 +207,35 @@ def run_pair(kmode):
             local = rdb(qsum)
             if local != 60:
                 raise SystemExit("rdb query: %r" % (local,))
+            try:
+                feed.send("not-a-record")
+                raise SystemExit("feed accepted a non-record")
+            except SystemExit:
+                raise
+            except Exception:
+                pass
+            tick.close()
+            rdb.close()
+            feed.close()
+            stop(tproc)
+            stop(rproc)
+            stop(fproc)
+            if kmode:
+                tproc, tlog = start([gk, "-q", "examples/k/tick.k"], env)
+                rproc, rlog = start([gk, "-q", "examples/k/r.k"], env)
+                fproc, flog = start([gk, "-q", "examples/k/f.k"], env)
+            else:
+                tproc, tlog = start([gkapl_bin(), "examples/db/tick.gkapl"], env)
+                rproc, rlog = start([gkapl_bin(), "examples/db/rdb.gkapl"], env)
+                fproc, flog = start([gkapl_bin(), "examples/db/feed.gkapl"], env)
+            tick = wait_ready(tproc, tlog, tick_port, kmode, tabsq)
+            rdb = wait_ready(rproc, rlog, rdb_port, kmode, tabsq)
+            feed = wait_ready(fproc, flog, feed_port, kmode, "ping")
+            replayed = tick(get)
+            if not same_table(replayed, inserted_want):
+                raise SystemExit("tick replay: %r" % (replayed,))
+            if not same_table(rdb(get), inserted_want):
+                raise SystemExit("rdb resub: %r" % (rdb(get),))
             log = Path(backup) / "tick.log"
             if not log.is_file():
                 raise SystemExit("missing tick log %s" % log)
@@ -243,6 +272,7 @@ def run_pair(kmode):
                 ids = today["id"].tolist() if hasattr(today["id"], "tolist") else today["id"]
                 if ids != [1, 2, 3, 1, 2]:
                     raise SystemExit("hdb after end: %r" % (today,))
+            tick.close()
         hfile = Path(backup) / "h" / day0 / "ord.k"
         if not hfile.is_file():
             raise SystemExit("missing hdb %s" % hfile)

@@ -13,12 +13,13 @@ z←⎕gk '.k.gkapldb.mkdir["',dir,'"]'
 dial←{r←⎕gk 'f:{3:x}; @[f;("127.0.0.1";',(⍕⍵),');:]' ⋄ (0=r[0]): r[1] ⋄ z←⎕sleep 50 ⋄ ∇⍵}
 today←{⎕fexists df: ⊃⎕fl df ⋄ e←⎕getenv 'GKAPL_TICK_DATE' ⋄ (e≡''): ⎕gk '$*_gtime .z.t' ⋄ e}
 clr←{ns←gdb_tabs ⍬ ⋄ (0=≢ns): ⍬ ⋄ z←gdb_rm¨,ns ⋄ ⍬}
-snap←{ns←gdb_tabs ⍬ ⋄ n←≢ns ⋄ (0=n): (ns ⍬) ⋄ (1=n): (ns (,⊂gdb_get ns[0])) ⋄ ns (gdb_get¨ns)}
+snap←{ns←gdb_tabs ⍬ ⋄ (0=≢ns): (ns ⍬) ⋄ ns (gdb_get¨,ns)}
 evs←{s←,⍵ ⋄ ((2≤≢s)∧('k '≡2↑s)): ⎕gk 2↓s ⋄ ⍎s}
 ap←{o←⍕⊃⍵ ⋄ (o≡'set'): (1⊃⍵) gdb_set 2⊃⍵ ⋄ (o≡'ins'): (1⊃⍵) gdb_set (gdb_get 1⊃⍵) gdb_ins 2⊃⍵ ⋄ 'tick bad rec'}
 isrec←{(2>≢⍵): 0 ⋄ o←⍕⊃⍵ ⋄ (o≡'set')∨(o≡'ins')∨o≡'tick'}
 pub←{r←ap ⍵ ⋄ L∘←L,⊂⍵ ⋄ z←lg ⎕1 L ⋄ z←'s' ⎕ipc rh ('app' ⍵) ⋄ r}
-boot←{⎕fexists lg: L∘←⎕1 lg ⋄ (0=≢L): ⍬ ⋄ z←ap¨L ⋄ ⍬ ⋄ L∘←⍬ ⋄ lg ⎕1 L ⋄ ⍬}
+⍝ A true guard commits, so log replay cannot sit after `⎕fexists lg: L∘←⎕1 lg`.
+boot←{(0=⎕fexists lg):→EMPTY ⋄ L∘←⎕1 lg ⋄ (0<≢L):z←ap¨L ⋄ ⍬ ⋄ EMPTY:L∘←⍬ ⋄ zz←lg ⎕1 L ⋄ ⍬}
 end←{z←'a' ⎕ipc rh ('end' ⍬) ⋄ z←clr ⍬ ⋄ L∘←⍬ ⋄ z←lg ⎕1 L ⋄ G∘←today ⍬ ⋄ G}
 roll←{g←today ⍬ ⋄ (g≡G): 0 ⋄ end ⍬}
 go←{m←⍵ ⋄ z←roll ⍬ ⋄ ((⍕⊃m)≡'tick'): pub 1⊃m ⋄ pub m}
@@ -30,5 +31,5 @@ z←boot ⍬
 rh←dial ⍎rp
 ⎕←'tick pub ',⍕rh
 iv←{⍵≡'': '1' ⋄ ⍵} ⎕getenv 'GKAPL_TICK_TIMER'
-(⍎iv) ⎕timer {z←roll ⍬ ⋄ 0}
+(0.0+⍎iv) ⎕timer {z←roll ⍬ ⋄ 0}
 ⎕service ⍬
