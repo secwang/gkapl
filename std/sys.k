@@ -45,7 +45,7 @@ Qwidth::({[x] +/cwidths x};monoerr)
 Qsleep::({[x] sleep x; nul};monoerr)
 Qsh::({[x] jl("" 4:cvec x)};monoerr)
 Qcurl::({[x] httpdo[(curlbin," ",cvec x)]};monoerr)
-Qhttp::({[x] httpdo[(curlbin," -sS -L --fail --max-time 30 ",shq[cvec x])]}; {[x;y] httpdo[(curlbin," -sS -L --fail --max-time 30 -H ",shq["Content-Type: application/json"]," --data-binary ",shq[cvec y]," ",shq[cvec x])]})
+Qhttp::({[x] httpdo[(curlbin," -sS -L --max-time 30 ",shq[cvec x])]}; {[x;y] httpdo[(curlbin," -sS -L --max-time 30 -H ",shq["Content-Type: application/json"]," --data-binary ",shq[cvec y]," ",shq[cvec x])]})
 / ---- small utilities: args, shell quote, base64url, URL encode ----
 Qarg::{[u] .z.i}
 Qshq::({[x] shq cvec x};monoerr)
@@ -389,3 +389,143 @@ Qservice::({[u] .k.service::1; nul};monoerr)
 / ── gkapldb API bridge ──
 Qgdbdo::(monoerr;{[op;args] .k.gkapldb.opdo[op;args]})
 Qgdbwhere::(monoerr;{[m;t] .k.gkapldb.filtmask[t;m]})
+
+/ ---- curl get/post ----
+/ Result is (status; body). HTTP error status still returns the body.
+/ ⎕curlget url
+/ options ⎕curlget url
+/ body ⎕curlpost url
+/ options ⎕curlpost url
+/ options: header list, or dict with headers, insecure, timeout, body.
+curlunbox:{[h]
+  t:4:h;
+  if[(t=0)&((#h)=1); :h@0];
+  h}
+curlhdrs:{[hs]
+  out:"";
+  t:4:hs;
+  if[(t=6)|(t=(-4)); :out];
+  if[(t=3)|(t=(-3)); :(" -H ",shq[cvec hs])];
+  n:#hs; i:0;
+  while[i<n; out:out," -H ",shq[cvec curlunbox hs@i]; i+:1];
+  out}
+curlopts:{[x]
+  hdrs:();
+  ins:0;
+  tm:30;
+  body:"";
+  t:4:x;
+  if[t=5;
+    ks:!x; i:0; n:#ks;
+    while[i<n;
+      k:keydec[cvec ($ (ks@i))];
+      if[k~"headers"; hdrs:x[ks@i]];
+      if[k~"insecure"; ins:x[ks@i]];
+      if[k~"timeout"; tm:x[ks@i]];
+      if[k~"body"; body:cvec x[ks@i]];
+      i+:1];
+    :(hdrs;ins;tm;body)];
+  if[(t=3)|(t=(-3)); :(hdrs;ins;tm;cvec x)];
+  if[(t=0)|(t=6)|(t=(-4)); :(x;ins;tm;body)];
+  (hdrs;ins;tm;body)}
+curlparse:{[out]
+  n:#out;
+  if[n<4; :(0j;"")];
+  cs:(n-3)_out;
+  bs:ic cs;
+  ok:1; i:0;
+  while[i<3; b:bs@i; if[~((b>47)&(b<58)); ok:0]; i+:1];
+  if[ok=0; :(0j;"")];
+  c:. cs;
+  b:(n-4)#out;
+  (c;b)}
+curldo:{[cmd]
+  r:"" 8:cmd;
+  curlparse[jl r@1]}
+curlcmd:{[method;url;hdrs;ins;tm;body;post]
+  k:$[(ins=1); "-k "; ""];
+  cmd:curlbin," -sS ",k,"--max-time ",($ tm)," -X ",method,curlhdrs[hdrs];
+  if[post; cmd:cmd," -H ",shq["Content-Type: application/json"]," --data-binary ",shq[cvec body]];
+  cmd,(" -w ",shq["\n%{http_code}"]," ",shq[cvec url]," 2>/dev/null")}
+Qcurlget::({[x] o:curlopts (); curldo curlcmd["GET";x;o@0;o@1;o@2;o@3;0]}; {[x;y] o:curlopts x; curldo curlcmd["GET";y;o@0;o@1;o@2;o@3;0]})
+Qcurlpost::(monoerr; {[x;y] o:curlopts x; curldo curlcmd["POST";y;o@0;o@1;o@2;o@3;1]})
+
+/ ---- strings ----
+iswsb:{[b] (b=32)|(b=9)|(b=10)|(b=11)|(b=12)|(b=13)}
+trim1:{[x]
+  s:cvec x; bs:ic s; n:#bs;
+  if[n=0; :""];
+  a:0; while[(a<n)&(iswsb bs@a); a+:1];
+  if[a=n; :""];
+  b:n-1; while[(b>a)&(iswsb bs@b); b-:1];
+  ((b-a)+1)#(a _ s)}
+lower1:{[x]
+  s:cvec x; bs:ic s; n:#bs; i:0; out:"";
+  while[i<n; b:bs@i; if[(b>64)&(b<91); b+:32]; out:out,ci b; i+:1];
+  out}
+Qtrim::({[x] trim1 x}; monoerr)
+Qlower::({[x] lower1 x}; monoerr)
+Qsplitws::({[x]
+  s:cvec x; bs:ic s; n:#bs; out:(); tok:""; i:0;
+  while[i<n;
+    if[iswsb bs@i; if[(#tok)>0; out:out,,tok; tok:""]];
+    if[~(iswsb bs@i); tok:tok,ci bs@i];
+    i+:1];
+  if[(#tok)>0; out:out,,tok];
+  out}; monoerr)
+Qjoin::(monoerr; {[x;y]
+  sep:cvec x;
+  t:4:y;
+  if[(t=3)|(t=(-3)); :cvec y];
+  n:#y;
+  if[n=0; :""];
+  out:cvec curlunbox y@0;
+  i:1;
+  while[i<n; out:out,sep,cvec curlunbox y@i; i+:1];
+  out})
+Qlstripat::({[x]
+  s:cvec x;
+  while[((#s)>0)&((s@0)="@"); s:1_s];
+  s}; monoerr)
+Qfindci::(monoerr; {[x;y]
+  q:trim1 lower1 cvec y;
+  n:#x; i:0;
+  while[i<n;
+    if[(trim1 lower1 cvec curlunbox x@i)~q; :i];
+    i+:1];
+  -1})
+Qfindexact::(monoerr; {[x;y]
+  q:cvec y;
+  n:#x; i:0;
+  while[i<n;
+    if[(cvec curlunbox x@i)~q; :i];
+    i+:1];
+  -1})
+
+/ ---- safe dictionary read: missing key returns ⍬ ----
+Qdget::(monoerr; {[x;y]
+  if[~((4:y)=5); '"DOMAIN ERROR"];
+  k:dkey x;
+  ks:!y; i:0; n:#ks;
+  while[i<n; if[(ks@i)~k; :y[k]]; i+:1];
+  0#`a})
+Qhas::(monoerr; {[x;y]
+  if[~((4:y)=5); '"DOMAIN ERROR"];
+  k:dkey x;
+  ks:!y; i:0; n:#ks;
+  while[i<n; if[(ks@i)~k; :1]; i+:1];
+  0})
+
+/ ---- local epoch seconds and local formatted time, from gk time ----
+epoch0:(jd 19700101)*86400
+epoch1:{[] .z.t-epoch0}
+pad2:{[n] s:$ n; $[((#s)<2); "0",s; s]}
+pad4:{[n] s:$ n; while[(#s)<4; s:"0",s]; s}
+Qepoch::({[u] 0j+epoch1[]}; monoerr)
+Qfmttime::({[x]
+  tm:ltime[(0$$x)+epoch0];
+  d:tm@0; t:tm@1;
+  y:d div 10000; md:d-10000*y;
+  mo:md div 100; dd:md-100*mo;
+  hh:t div 10000; mi:(t-10000*hh) div 100; se:t-((10000*hh)+100*mi);
+  (pad4 y),"-",(pad2 mo),"-",(pad2 dd)," ",(pad2 hh),":",(pad2 mi),":",(pad2 se)}; monoerr)

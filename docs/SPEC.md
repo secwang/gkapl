@@ -497,6 +497,18 @@ arrays, `⎕getenv` returns `''` when unset, and `⎕exit n` exits with status
   `examples/ffi/` (`Makefile`, `ffi.c`, `ffi.gkapl`).
 - Shell / HTTP / WebSocket via shell + curl: `⎕sh cmd`,
   `⎕curl args`, `⎕http url` (GET), `url ⎕http body` (POST JSON),
+  `⎕curlget url` and `options ⎕curlget url`, `body ⎕curlpost url` and
+  `options ⎕curlpost url`. Both return `(status; body)` and keep the body
+  when the HTTP status is an error. Options are a list of header strings,
+  or a dict with `headers`, `insecure`, `timeout`, and for POST `body`.
+  `⎕http` does not pass `--fail`, so an HTTP error still returns the body.
+  String helpers: `⎕trim text`, `⎕lower text`, `⎕splitws text`,
+  `sep ⎕join list`, `⎕lstripat text` (drop leading `@`),
+  `list ⎕findci text`, `list ⎕findexact text`.
+  `key ⎕dget dict` returns the value, or `⍬` when the key is missing.
+  `key ⎕has dict` is 1 when the key is present.
+  `⎕epoch ⍬` is local Unix seconds from gk time. `⎕fmttime epoch` formats
+  that instant in local time as `YYYY-MM-DD HH:MM:SS`.
   `url ⎕ws message` (WebSocket one-shot; curl 8.11+ for `ws://`),
   `⎕arg` (command-line arguments after `--` as a list of strings; when run
   as a script the script path is first), `⎕shq text` (single-quote shell
