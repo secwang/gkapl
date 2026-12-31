@@ -179,7 +179,7 @@ drop2m:{[a;x]
       k-:1];
     out:out,xf@src;
     o+:1];
-  rs[cnt;out]}
+  rs[0j+cnt;out]}
 
 / ---- reverse / rotate ----
 rotlast2:{[a;x]
