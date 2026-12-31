@@ -35,14 +35,11 @@ def gkapl_bin():
 
 
 def gk_bin():
-    for c in (
-        ROOT / "gk",
-        Path("/opt/homebrew/opt/gkapl/libexec/gkapl/gk"),
-        Path("/usr/local/opt/gkapl/libexec/gkapl/gk"),
-    ):
-        if c.is_file() and os.access(c, os.X_OK):
-            return str(c)
-    raise SystemExit("gk not found")
+    runtime = subprocess.check_output([gkapl_bin(), "--where"], text=True).strip()
+    p = Path(runtime) / "gk"
+    if p.is_file() and os.access(p, os.X_OK):
+        return str(p)
+    raise SystemExit("gk not found in gkapl runtime: %s" % p)
 
 
 
@@ -141,7 +138,6 @@ def run_pair(kmode):
     day0, day1 = "20261228", "20261229"
     Path(backup, "date").write_text(day0 + "\n")
     env = os.environ.copy()
-    gk = gk_bin()
     env["GKAPL_TICK_PORT"] = str(tick_port)
     env["GKAPL_RDB_PORT"] = str(rdb_port)
     env["GKAPL_HDB_PORT"] = str(hdb_port)
@@ -151,6 +147,7 @@ def run_pair(kmode):
     hproc = rproc = tproc = fproc = None
     try:
         if kmode:
+            gk = gk_bin()
             hproc, hlog = start([gk, "-q", "examples/k/h.k"], env)
             rproc, rlog = start([gk, "-q", "examples/k/r.k"], env)
             tproc, tlog = start([gk, "-q", "examples/k/tick.k"], env)

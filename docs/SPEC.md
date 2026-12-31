@@ -900,10 +900,10 @@ f 10                     ⍝ 55
   some Linux systems).
 - `bin/gkapl` is a `/bin/sh` shim: it resolves the runtime root (installed
   prefix `libexec/gkapl` or repo layout), supports `--help`,
-  `--version`, `--where` and `-` (stdin), runs `<runtime>/gk`,
-  sets `GKPATH`, sets
+  `--version`, `--where` and `-` (stdin), sets
   `GKAPL_QUIET` for piped stdin, optionally wraps interactive sessions with
-  `rlwrap` when `GKAPL_RLWRAP=1`, and execs `gk -q <runtime>/gkapl.k -- "$@"`.
+  `rlwrap` when `GKAPL_RLWRAP=1`, and execs `<runtime>/gk -q
+  <runtime>/gkapl.k -- "$@"`.
 
 ### Workspace commands
 

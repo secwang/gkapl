@@ -7,8 +7,8 @@ description: Run, write, or test APL with gkapl — a GNU APL-compatible APL sym
 
 gkapl is a lightweight APL implementation built on **gk (K)**.  It is an
 independent MIT-licensed project; the implementation, loader, REPL and tests
-are pure K, with only tiny `/bin/sh` launchers to locate `gk`.  Current
-version: **1.0.0** (main/trunk; no tagged releases).
+are pure K, with only tiny `/bin/sh` launchers to run the runtime's bundled
+`gk`.  Current version: **1.0.0** (main/trunk; no tagged releases).
 
 Use this skill whenever you need to execute APL code, translate APL examples,
 write tests for the language, or use APL's array notation for computation.
@@ -18,12 +18,9 @@ write tests for the language, or use APL's array notation for computation.
 - CLI: `gkapl` (installed via `make install`, default `~/.local/bin/gkapl`) or `./bin/gkapl` inside the repo.
   Flags: `--help`, `--version`, `--where`, `-` (stdin).  The launcher uses
   the runtime beside the command and `<runtime>/gk`.
-  Install with `make install` (default `PREFIX=$HOME/.local`; pinned gk via
-  `make gk`/`make install`, release tarballs via `make dist`).
-- Direct K entry: `gk -q gkapl.k -- script.gkapl` from the project
-  directory (the loader resolves its own directory; directory name and
-  `GKPATH` are not required; set `GKAPL_QUIET=1` when piping stdin directly
-  to `gk -q gkapl.k` to suppress APL prompts).
+  Install with `make install` (default `PREFIX=$HOME/.local`; every install
+  bundles the pinned gk, release tarballs via `make dist`).  In a fresh
+  source checkout run `make gk` once to fetch/build the pinned `./gk`.
 - Language reference: `docs/SPEC.md`.
 - Keyboard chart and espanso input setup: `docs/KEYBOARD.md` (`⎕kb` prints
   the chart; `contrib/espanso/gkapl.yaml` maps `` ` `` + key to APL glyphs).
@@ -85,7 +82,7 @@ printf 'x←⍳5\n+/x\n' | gkapl
 # run an APL script file
 gkapl script.gkapl
 
-# inside the repo without installing
+# inside the repo without installing (run make gk once first)
 printf '2 3⍴⍳6\n' | ./bin/gkapl
 ./t/run_tests
 ```
@@ -179,10 +176,8 @@ Important details for agents:
   after a `\p` line.  `⎕pp←0` and values above 17 select 17.  A negative
   or non-integer assignment is a `DOMAIN ERROR`.  `⎕p` is not `⎕pp`.
   `\zc n` zero-clamps near-zero floats; `\j n` sets gk JSON
-  (`jk`) indentation.  Environment: `GKPATH` is
-  no longer needed for the project loader (it resolves its own directory),
-  and the loader
-  sets `GKAPL_QUIET` for piped stdin; `bin/gkapl` sets these
+  (`jk`) indentation.  Environment: the loader resolves its own directory
+  (no load path is needed); `bin/gkapl` sets `GKAPL_QUIET` for piped stdin
   automatically.  Full details in `docs/SETTINGS.md`.
 - **`⎕←` returns its value** (Dyalog, GNU APL, APL2).  A statement whose
   root is `⎕←` prints once (`⎕←1 2 3`).  Nested, it prints and the session

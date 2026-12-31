@@ -9,7 +9,7 @@ directories tell when it is loaded.
 gkapl.k, load.k         K bootstrap/loader
 Makefile, install.sh    BSD/GNU make install/uninstall/dist and CLI wrapper
 VERSION, GK_VERSION, GK_SHA256   gkapl version and pinned upstream gk version/checksum
-scripts/                bootstrap-gk.sh (fetch/build cache) and make-dist.sh
+scripts/                bootstrap-gk.sh (fetch/build pinned gk cache) and make-dist.sh
 std/*.k                 K kernel (default loaded; includes gk.k and assert.k)
 lib/<pkg>/              optional APL packages (manual ⎕loadlib, not default)
   dfns/dfns.gkapl       pure APL package
@@ -163,7 +163,7 @@ Rules for `.gkapl`:
 
 ## Design principle
 
-Performance work belongs in compilation/lowering toward gk and in thin calls
+Simplicity comes first, including before performance.  Performance work belongs in compilation/lowering toward gk and in thin calls
 to gk builtins.  Aggressive compile-time lowering and simple JIT-style staging
 are fine; keep the runtime simple and avoid shipping a cache layer or mutable
 dispatch state.  See [`docs/DESIGN.md`](DESIGN.md) for the full design

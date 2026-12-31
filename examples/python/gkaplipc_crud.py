@@ -32,19 +32,6 @@ def gkapl_bin(root):
     raise SystemExit("gkapl not found; expected %s" % p)
 
 
-def gk_bin(root):
-    cands = (
-        root / "gk",
-        Path("/opt/homebrew/opt/gkapl/libexec/gkapl/gk"),
-        Path("/usr/local/opt/gkapl/libexec/gkapl/gk"),
-    )
-    for c in cands:
-        if c.is_file() and os.access(c, os.X_OK):
-            return str(c)
-    return None
-
-
-
 def free_port():
     s = socket.socket()
     s.bind(("127.0.0.1", 0))
@@ -66,10 +53,8 @@ def _drain(stream, out):
 
 def start_server(root, port):
     gkapl = gkapl_bin(root)
-    gk = gk_bin(root)
     env = os.environ.copy()
-    if gk:
-            env["GKAPL_DBSERVER_PORT"] = str(port)
+    env["GKAPL_DBSERVER_PORT"] = str(port)
     proc = subprocess.Popen(
         [gkapl, "examples/python/dbserver.gkapl"],
         cwd=str(root),

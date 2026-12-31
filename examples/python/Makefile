@@ -9,10 +9,7 @@
 # gkapl_init inside the library loads load.k.
 # call.py is do/dor, script, getr, and numpy get/set.
 #
-# Source of gk, first hit wins (no PATH search):
-#   GKSRC=/path/to/gk     checkout whose src/k.c exists
-#   <repo>/../gk          sibling checkout
-#   build/gk-src          unpacked pin (downloaded once from the pinned tag)
+# Source of gk: the pinned tag unpacked into build/gk-src (downloaded once).
 
 ROOT    := ../..
 HERE    := $(abspath .)
@@ -41,8 +38,7 @@ GK_SRC_FILES := \
 
 all: libgkapl.so
 
-# Resolve a gk tree, unpacking the pinned tarball into build/gk-src when
-# neither GKSRC nor a sibling checkout is present.
+# Unpack the pinned gk tarball into build/gk-src.
 $(PIN)/src/k.c:
 	@mkdir -p "$(BUILD)"
 	@ver=$$(sed -n '1p' "$(ROOT)/GK_VERSION"); \
@@ -71,12 +67,8 @@ $(PIN)/src/k.c:
 
 libgkapl.so: embed.c
 	@if [ -f libgkapl.so ] && [ libgkapl.so -nt embed.c ]; then exit 0; fi; \
-	src="$(GKSRC)"; \
-	if [ -z "$$src" ] || [ ! -f "$$src/src/k.c" ]; then \
-	  if [ -f "$(ROOT)/../gk/src/k.c" ]; then src="$(abspath $(ROOT)/../gk)"; \
-	  elif [ -f "$(PIN)/src/k.c" ]; then src="$(PIN)"; \
-	  else $(MAKE) "$(PIN)/src/k.c" || exit 1; src="$(PIN)"; fi; \
-	fi; \
+	src="$(PIN)"; \
+	if [ ! -f "$$src/src/k.c" ]; then $(MAKE) "$(PIN)/src/k.c" || exit 1; fi; \
 	if [ ! -f "$$src/src/k.c" ]; then echo "gkapl: gk sources not found" >&2; exit 1; fi; \
 	echo "gkapl: compiling libgkapl.so from $$src"; \
 	files=""; \

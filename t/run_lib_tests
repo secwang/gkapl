@@ -4,7 +4,5 @@ DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 ROOT=$(cd "$DIR/.." && pwd)
 GK=$ROOT/gk
 if [ ! -x "$GK" ]; then echo "gk not found: $GK" >&2; exit 1; fi
-GKPATH=$(dirname "$ROOT")${GKPATH:+:$GKPATH}
-export GKPATH
 cd "$ROOT"
 exec "$GK" -q "$DIR/run_lib_tests.k" -- "$@"

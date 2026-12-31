@@ -4,8 +4,6 @@ ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 cd "$ROOT"
 GK=$ROOT/gk
 if [ ! -x "$GK" ]; then echo "gk not found: $GK" >&2; exit 1; fi
-GKPATH=$(dirname "$ROOT")${GKPATH:+:$GKPATH}
-export GKPATH
 
 TMP=$(mktemp)
 cleanup() { rm -f "$TMP"; }

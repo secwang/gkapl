@@ -4,17 +4,16 @@ set -eu
 
 PREFIX="${PREFIX:-${HOME}/.local}"
 DESTDIR="${DESTDIR:-}"
-BUNDLE_GK="${BUNDLE_GK:-1}"
-GK_BIN="${GK_BIN:-}"
 BREW=0
 
 usage() {
   cat <<'EOF'
-Usage: ./install.sh [--prefix DIR] [--destdir DIR] [--no-gk] [--gk PATH]
+Usage: ./install.sh [--prefix DIR] [--destdir DIR]
        ./install.sh --brew
 
 Default --prefix is $HOME/.local, so the command is installed at
 $HOME/.local/bin/gkapl and the runtime at $HOME/.local/libexec/gkapl.
+Every install bundles the pinned gk binary.
 --brew taps secwang/gkapl from this repository and installs gkapl with
 Homebrew instead (macOS).
 EOF
@@ -38,19 +37,6 @@ while [ "$#" -gt 0 ]; do
       ;;
     --destdir=*)
       DESTDIR=${1#--destdir=}
-      shift
-      ;;
-    --no-gk)
-      BUNDLE_GK=0
-      shift
-      ;;
-    --gk)
-      [ "$#" -ge 2 ] || { echo "install.sh: --gk needs an argument" >&2; exit 2; }
-      GK_BIN=$2
-      shift 2
-      ;;
-    --gk=*)
-      GK_BIN=${1#--gk=}
       shift
       ;;
     --brew)
@@ -77,11 +63,4 @@ fi
 
 DIR=$(CDPATH= cd -P "$(dirname "$0")" && pwd)
 cd "$DIR"
-if [ -n "$GK_BIN" ]; then
-  exec make install PREFIX="$PREFIX" BINDIR="$PREFIX/bin" \
-    LIBEXECDIR="$PREFIX/libexec/gkapl" DESTDIR="$DESTDIR" \
-    BUNDLE_GK="$BUNDLE_GK" GK_BIN="$GK_BIN"
-fi
-exec make install PREFIX="$PREFIX" BINDIR="$PREFIX/bin" \
-  LIBEXECDIR="$PREFIX/libexec/gkapl" DESTDIR="$DESTDIR" \
-  BUNDLE_GK="$BUNDLE_GK"
+exec make install PREFIX="$PREFIX" DESTDIR="$DESTDIR"

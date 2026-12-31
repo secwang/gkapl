@@ -74,10 +74,9 @@ the same gk process (including the gkapl helper runtime).
 
 | variable | used by | purpose |
 |---|---|---|
-| `BUNDLE_GK` / `GK_BIN` | `Makefile`, `install.sh` | bundle `GK_BIN` (default `../gk/gk`) into `<runtime>/gk`; when missing, `make install` runs the pinned bootstrap; `BUNDLE_GK=0` disables |
-| `GK_VERSION` / `GK_SHA256` | `GK_VERSION`, `GK_SHA256`, `Makefile`, `scripts/bootstrap-gk.sh` | pinned upstream gk tag/version and tarball checksum (`v5.6.0` default) |
-| `GK_TARBALL` / `GK_URL` / `GK_CACHE` | `scripts/bootstrap-gk.sh`, `make gk`, `make dist` | local source tarball, download URL override, and build cache dir (default `${XDG_CACHE_HOME:-$HOME/.cache}/gkapl`) |
-| `GKPATH` | gk, `bin/gkapl`, `t/run_tests` | colon-separated load path for gk `\l` packages; optional for gkapl itself (its loader resolves its own directory, so the project directory can have any name) |
+| `GK_VERSION` / `GK_SHA256` | files `GK_VERSION`, `GK_SHA256`; `scripts/bootstrap-gk.sh` | pinned upstream gk tag/version and tarball checksum (`v5.6.0`) |
+| `GK_TARBALL` / `GK_URL` / `GK_CACHE` | `scripts/bootstrap-gk.sh`, `make gk`, `make install`, `make dist` | local source tarball, download URL override, and build cache dir (default `${XDG_CACHE_HOME:-$HOME/.cache}/gkapl`) |
+| `GKPATH` | gk | colon-separated load path for gk `\l` packages; gkapl neither sets nor needs it (its loader resolves its own directory) |
 | `GKAPLPATH` | `load.k` | colon-separated extra directories searched by `⎕loadlib` / `gkapl.loadlib` after current script dir, CWD and `lib/` |
 | `GKAPL_QUIET` | `gkapl.k` | if set, suppresses the REPL prompts (the `bin/gkapl` shim sets it automatically when piped stdin is not a terminal) |
 | `GKAPL_RLWRAP` | `bin/gkapl` | set to `1` to run interactive terminals under `rlwrap` line editing when installed; empty/other values use raw gk input |
@@ -87,28 +86,22 @@ The `bin/gkapl` launcher is only a `/bin/sh` shim.  It resolves symlinks and
 finds the runtime root (repo/`/opt/gkapl` layout via
 `<launcher>/../gkapl.k`, or installed prefix layout via
 `<prefix>/libexec/gkapl/gkapl.k`).  It handles `--help`, `--version`,
-`--where` and `-` (stdin), runs `<runtime>/gk`,
-sets `GKPATH` to the runtime's parent
-directory for convenience with other gk packages, sets `GKAPL_QUIET` for
-piped input, wraps interactive sessions with `rlwrap` only when
-`GKAPL_RLWRAP=1`, and runs `gk -q <runtime>/gkapl.k -- "$@"`.
+`--where` and `-` (stdin), runs the bundled `<runtime>/gk`, sets
+`GKAPL_QUIET` for piped input, wraps interactive sessions with `rlwrap` only
+when `GKAPL_RLWRAP=1`, and runs `<runtime>/gk -q <runtime>/gkapl.k -- "$@"`.
 
-Equivalent direct invocation without the shim (from the project root; no
-`GKPATH` or directory name requirement because `gkapl.k` loads `load.k`
-relative to `.z.filepath`):
-
-```sh
-gk -q gkapl.k                  # REPL
-gk -q gkapl.k -- script.gkapl  # script
-```
+To embed gkapl inside an existing gk process, load `load.k` from its
+absolute path (`\l /path/to/gkapl/load.k`); the loader derives its runtime
+root from its own path, so no directory name or `GKPATH` requirement
+applies.
 
 ## 3. gk basics relevant to gkapl
 
 ### 3.1 Loading and namespaces
 
 - `gkapl.k` dynamically loads `load.k` from its own directory; the directory
-  name does not have to be `gkapl`.  The package form `\l gkapl/load.k`
-  still works when the parent directory is on `GKPATH`.
+  name does not have to be `gkapl`.  Embedding uses an absolute `\l` path
+  to `load.k`.
 - **Standard library `std/` loads by default** (`prim.k`, `ops.k`, `ix.k`, `lex.k`,
   `registry.k`, `gk.k`, `assert.k`, `comp.k`, `run.k`, `ws.k`, `script.k`,
   `builtins.k`, `crypto.k`, `re.k`, `sys.k`) into the `.k.gkapl` namespace.

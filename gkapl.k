@@ -5,7 +5,7 @@ gd:$[(gd~"/"); ""; gd]
 . "\\l ",(gd,"/load.k")
 wsline:{[tr] .k.gkapl.wscmd[tr]}
 / gkapl.k -- pure-K loader / REPL.
-/ Run: bin/gkapl  or  gk -q gkapl.k  or  gk -q gkapl.k -- script.apl
+/ Run: bin/gkapl [script.gkapl].  To embed, load load.k from an existing gk process.
 / Default mode is APL.  A line containing just the backslash character toggles to K (gk) mode and back.
 dep:0
 qst:0

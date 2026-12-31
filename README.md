@@ -80,14 +80,13 @@ CMH25 for a superb implementation.
 
 ## Requirements
 
-- **gk** — the K interpreter this project is built on.  The launcher runs
-  `<runtime>/gk`.
-- A POSIX `/bin/sh` for the launcher shims.  You can bypass them:
-  `gk -q gkapl.k -- script.gkapl` from the project directory (the loader
-  resolves its own directory, so it does not require the directory to be
-  named `gkapl` or a matching `GKPATH`).  To embed gkapl in another K
-  process, load `\l /path/to/gkapl/load.k` at any time (reloads are no-ops),
-  then run scripts with `gkapl.runfile[path]` / `⎕runfile 'path'`.
+- **gk** — the K interpreter this project is built on.  Every gkapl runtime
+  bundles its own pinned gk binary at `<runtime>/gk`, and the launcher runs
+  only that binary.  A source checkout obtains the pinned `./gk` with
+  `make gk`.
+- A POSIX `/bin/sh` for the launcher shims.  To embed gkapl in an existing
+  gk process, load `\l /path/to/gkapl/load.k` at any time (reloads are
+  no-ops), then run scripts with `gkapl.runfile[path]` / `⎕runfile 'path'`.
   From Python, `examples/python` builds the pinned gk sources as gitignored
   `libgkapl.so` (`make -C examples/python`). `gkapl_init` in that library
   loads `load.k` from the library's own location. Python follows J's
@@ -108,6 +107,7 @@ as in `\V`).  It does not read process memory.
 git clone https://github.com/secwang/gkapl.git
 cd gkapl
 
+make gk                      # fetch/build the pinned gk as ./gk
 ./bin/gkapl                  # interactive APL REPL
 ./bin/gkapl script.gkapl     # run an APL file
 printf '2 3⍴⍳6\n' | ./bin/gkapl   # pipe mode (auto-quiet, no prompts)
@@ -155,7 +155,6 @@ make install PREFIX=/usr/local DESTDIR=/tmp/stage   # package staging
 make uninstall PREFIX="$HOME/.local"
 
 ./install.sh --prefix "$HOME/.local" # equivalent wrapper with flags
-./install.sh --prefix "$HOME" --no-gk
 ```
 
 Default layout (`PREFIX=$HOME/.local`):
@@ -164,24 +163,27 @@ Default layout (`PREFIX=$HOME/.local`):
 PREFIX/bin/gkapl              # the only command on PATH
 PREFIX/libexec/gkapl/gkapl.k  # gkapl runtime + load.k + std/ + lib/
 PREFIX/libexec/gkapl/contrib/skills/gkapl/SKILL.md  # installed agent skill
-PREFIX/libexec/gkapl/gk       # optional bundled gk binary
+PREFIX/libexec/gkapl/gk       # bundled gk binary
 ```
 
-gkapl requires gk v5.6.0 or later; v5.6.0 is the version pinned in
-`GK_VERSION` and bundled by default.
+Every installation bundles the pinned gk binary.  `GK_VERSION` records the
+upstream gk version (`v5.6.0`) and `GK_SHA256` its source tarball checksum.
 
-`make install` copies the runtime files and bundles a gk binary by default:
-it uses `../gk/gk` (or `GK_BIN=/path/to/gk`) when executable, otherwise
-`make gk` fetches and builds the upstream version pinned in `GK_VERSION`
-(checksummed by `GK_SHA256`) and caches it under
-`${XDG_CACHE_HOME:-$HOME/.cache}/gkapl/`.  Pass `BUNDLE_GK=0` to skip
-bundling.  The launcher requires `<runtime>/gk`.  `make install` never requires root with the default user prefix.
-Add `$HOME/.local/bin` (or `$HOME/bin` when using `PREFIX=$HOME`) to `PATH`
-once, then run `gkapl` from any directory.
+`make install` copies the runtime files and always bundles the pinned gk:
+it fetches and builds the upstream version pinned in `GK_VERSION`
+(checksummed by `GK_SHA256`), caches it under
+`${XDG_CACHE_HOME:-$HOME/.cache}/gkapl/`, and installs that binary as
+`<runtime>/gk`.  It never uses a sibling gk checkout.  The launcher requires
+`<runtime>/gk`.  `make install` never requires root with the default user
+prefix.  Add `$HOME/.local/bin` (or `$HOME/bin` when using `PREFIX=$HOME`)
+to `PATH` once, then run `gkapl` from any directory.
+
+`make gk` is the source-checkout step: it fetches/builds the same pinned gk
+and places it at `./gk` in the project directory, where `./bin/gkapl` and
+the tests run it.
 
 ```sh
-make gk                              # fetch/build cached pinned gk only
-make gk GK_VERSION=v5.6.0            # test another upstream tag
+make gk                              # fetch/build pinned gk as ./gk
 make gk GK_TARBALL=/path/gk.tar.gz   # build from a local source tarball
 make dist                            # dist/gkapl-<ver>-<os>-<arch>.tar.gz
 ```
@@ -455,10 +457,10 @@ and answers historical queries. `examples/db` is the gkapl rewrite of
 that set. `start.sh` starts the four gkapl servers together.
 
 ```sh
-sleep 120 | gk -q examples/k/h.k
-sleep 120 | gk -q examples/k/r.k
-sleep 120 | gk -q examples/k/tick.k
-sleep 120 | gk -q examples/k/f.k
+sleep 120 | ./gk -q examples/k/h.k
+sleep 120 | ./gk -q examples/k/r.k
+sleep 120 | ./gk -q examples/k/tick.k
+sleep 120 | ./gk -q examples/k/f.k
 python3 examples/python/tick.py --k
 examples/db/start.sh
 python3 examples/python/tick.py --gkapl
@@ -497,8 +499,8 @@ gkapl.k            pure-K loader / REPL:
                      are skipped; three consecutive empty reads = EOF
                    - script mode reads the file named after `--` with 0:
 bin/gkapl          /bin/sh shim: resolve symlinks/runtime root, handle
-                   --help/--version/--where/-, locate gk, set GKPATH,
-                   set quiet flag for piped stdin, exec gk gkapl.k
+                   --help/--version/--where/-, run <runtime>/gk gkapl.k,
+                   set quiet flag for piped stdin
 Makefile, install.sh, VERSION, GK_VERSION, GK_SHA256
                    BSD/GNU make install/uninstall/dist, gk version pin
 scripts/bootstrap-gk.sh, scripts/make-dist.sh   gk fetch/build cache + dist

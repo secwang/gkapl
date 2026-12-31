@@ -1,5 +1,22 @@
 # gkapl design notes
 
+## Design philosophy: simplicity first
+
+Simplicity comes first.  This is the design philosophy of gkapl, and it
+comes before other goals, including performance.
+
+Prefer the simpler correct design: fewer choices, fewer layers, and fewer
+settings.  A user should not have to choose which gkapl runtime or which gk
+to run.  The command uses the runtime beside it and that runtime's `gk`.
+Do not add environment variables, fallbacks, or alternate layouts that let
+the same command run a different gkapl or a different gk.
+
+When a simpler design and a faster design conflict, keep the simpler one
+unless a measurement shows a large gain on a hot path.  If that gain is
+kept, keep the fast path small and stateless, and do not build more layers
+around it.  Performance is pursued by lowering APL to gk and by calling gk
+builtins, not by adding runtime machinery.
+
 ## Positioning: a thin APL compatibility layer on gk
 
 gkapl is a thin APL **compatibility layer** over gk (K).  It is deliberately
@@ -30,8 +47,9 @@ gkapl does not provide a runtime cache layer of its own: no persistent user
 function result caches, no global memo tables, no mutable dispatch caches.
 After compilation, the generated K runs on gk at gk speed.
 
-Simplicity comes before performance, and performance is pursued through
-lowering and thin gk usage rather than runtime performance machinery.
+Simplicity comes first, including before performance.  Performance is
+pursued through lowering and thin gk usage rather than runtime performance
+machinery.
 
 ## Performance principle: compile toward gk, keep the runtime thin
 

@@ -18,10 +18,6 @@ mkdir -p "$STAGE" "$OUTDIR"
 cd "$ROOT"
 
 make install PREFIX=/ DESTDIR="$STAGE" \
-  BUNDLE_GK="${BUNDLE_GK:-1}" \
-  GK_BIN="${GK_BIN:-../gk/gk}" \
-  GK_VERSION="${GK_VERSION:-}" \
-  GK_SHA256="${GK_SHA256:-}" \
   GK_TARBALL="${GK_TARBALL:-}" \
   GK_URL="${GK_URL:-}" \
   GK_CACHE="${GK_CACHE:-}" >&2

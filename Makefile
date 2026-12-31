@@ -1,11 +1,10 @@
 # BSD/GNU make compatible installation Makefile for gkapl.
 #
 # Default install is per-user under ~/.local (no root needed):
+#   make gk                      # fetch/build pinned gk as ./gk
 #   make install                 # PREFIX=${HOME}/.local
-#   make install BUNDLE_GK=0     # do not bundle gk
 #   make install PREFIX=/usr/local
 #   make install DESTDIR=/tmp/stage PREFIX=/usr/local
-#   make gk                      # fetch/build cached pinned gk
 #   make dist                    # self-contained per-platform tarball
 #   make uninstall
 
@@ -14,10 +13,6 @@ BINDIR ?= ${PREFIX}/bin
 LIBEXECDIR ?= ${PREFIX}/libexec/gkapl
 DESTDIR ?=
 INSTALL ?= install
-BUNDLE_GK ?= 1
-GK_BIN ?= ../gk/gk
-GK_VERSION ?=
-GK_SHA256 ?=
 GK_TARBALL ?=
 GK_URL ?=
 GK_CACHE ?=
@@ -28,14 +23,15 @@ DISTDIR ?= dist
 all: help
 
 help:
-	@echo "Usage: make install [PREFIX=...] [DESTDIR=...] [BUNDLE_GK=0]"
+	@echo "Usage: make install [PREFIX=...] [DESTDIR=...]"
 	@echo "Default PREFIX=${HOME}/.local (command: ${HOME}/.local/bin/gkapl)"
 	@echo "Targets: gk, install, dist, uninstall, test, examples"
 
 gk:
-	@GK_VERSION="${GK_VERSION}" GK_SHA256="${GK_SHA256}" \
-		GK_TARBALL="${GK_TARBALL}" GK_URL="${GK_URL}" GK_CACHE="${GK_CACHE}" \
-		./scripts/bootstrap-gk.sh
+	@bin=$$(GK_TARBALL="${GK_TARBALL}" GK_URL="${GK_URL}" GK_CACHE="${GK_CACHE}" \
+		./scripts/bootstrap-gk.sh) || exit 1; \
+	cp "$$bin" ./gk && chmod 0755 ./gk; \
+	echo "gk -> ./gk (from $$bin)"
 
 install:
 	@if [ -z "${PREFIX}" ]; then echo "gkapl: PREFIX is empty" >&2; exit 1; fi
@@ -51,17 +47,10 @@ install:
 	mkdir -p "${DESTDIR}${LIBEXECDIR}/contrib/skills/gkapl" "${DESTDIR}${LIBEXECDIR}/contrib/skills/gk"
 	${INSTALL} -m 0644 contrib/skills/gkapl/SKILL.md "${DESTDIR}${LIBEXECDIR}/contrib/skills/gkapl/"
 	${INSTALL} -m 0644 contrib/skills/gk/SKILL.md "${DESTDIR}${LIBEXECDIR}/contrib/skills/gk/"
-	@if [ "${BUNDLE_GK}" != "0" ]; then \
-		if [ -x "${GK_BIN}" ]; then \
-			gksrc="${GK_BIN}"; \
-		else \
-			gksrc=$$(GK_VERSION="${GK_VERSION}" GK_SHA256="${GK_SHA256}" \
-				GK_TARBALL="${GK_TARBALL}" GK_URL="${GK_URL}" GK_CACHE="${GK_CACHE}" \
-				./scripts/bootstrap-gk.sh) || exit 1; \
-		fi; \
-		${INSTALL} -m 0755 "$$gksrc" "${DESTDIR}${LIBEXECDIR}/gk"; \
-		echo "installed gk -> ${DESTDIR}${LIBEXECDIR}/gk (from $$gksrc)"; \
-	fi
+	@gksrc=$$(GK_TARBALL="${GK_TARBALL}" GK_URL="${GK_URL}" GK_CACHE="${GK_CACHE}" \
+		./scripts/bootstrap-gk.sh) || exit 1; \
+	${INSTALL} -m 0755 "$$gksrc" "${DESTDIR}${LIBEXECDIR}/gk"; \
+	echo "installed gk -> ${DESTDIR}${LIBEXECDIR}/gk (from $$gksrc)"
 	@echo "installed gkapl -> ${DESTDIR}${BINDIR}/gkapl"
 	@echo "runtime         -> ${DESTDIR}${LIBEXECDIR}"
 
@@ -76,9 +65,7 @@ uninstall:
 	@rmdir "${DESTDIR}${BINDIR}" 2>/dev/null || true
 
 dist:
-	@GK_VERSION="${GK_VERSION}" GK_SHA256="${GK_SHA256}" \
-		GK_TARBALL="${GK_TARBALL}" GK_URL="${GK_URL}" GK_CACHE="${GK_CACHE}" \
-		BUNDLE_GK="${BUNDLE_GK}" GK_BIN="${GK_BIN}" \
+	@GK_TARBALL="${GK_TARBALL}" GK_URL="${GK_URL}" GK_CACHE="${GK_CACHE}" \
 		./scripts/make-dist.sh "${DISTDIR}"
 
 test:

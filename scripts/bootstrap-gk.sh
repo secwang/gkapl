@@ -4,10 +4,7 @@
 set -eu
 
 ROOT=$(CDPATH= cd -P "$(dirname "$0")/.." && pwd)
-VERSION=${GK_VERSION:-}
-if [ -z "$VERSION" ]; then
-  VERSION=$(sed -n '1p' "$ROOT/GK_VERSION" 2>/dev/null || true)
-fi
+VERSION=$(sed -n '1p' "$ROOT/GK_VERSION" 2>/dev/null || true)
 if [ -z "$VERSION" ]; then
   echo "gkapl: GK_VERSION is empty" >&2
   exit 1
@@ -24,9 +21,10 @@ if [ -x "$BIN" ]; then
   exit 0
 fi
 
-SHA=${GK_SHA256:-}
-if [ -z "$SHA" ] && [ -f "$ROOT/GK_SHA256" ]; then
-  SHA=$(awk -v v="$VERSION" '$1 == v { print $2; exit }' "$ROOT/GK_SHA256")
+SHA=$(awk -v v="$VERSION" '$1 == v { print $2; exit }' "$ROOT/GK_SHA256" 2>/dev/null || true)
+if [ -z "$SHA" ]; then
+  echo "gkapl: no sha256 pinned for gk $VERSION" >&2
+  exit 1
 fi
 
 TARBALL=${GK_TARBALL:-}
@@ -78,16 +76,12 @@ else
   fetch_url "$URL" "$TGZ"
 fi
 
-if [ -n "$SHA" ]; then
-  GOT=$(sha256_of "$TGZ")
-  if [ "$GOT" != "$SHA" ]; then
-    echo "gkapl: gk sha256 mismatch for $VERSION" >&2
-    echo "  expected $SHA" >&2
-    echo "  got      $GOT" >&2
-    exit 1
-  fi
-else
-  echo "gkapl: no sha256 pinned for gk $VERSION; skipping checksum" >&2
+GOT=$(sha256_of "$TGZ")
+if [ "$GOT" != "$SHA" ]; then
+  echo "gkapl: gk sha256 mismatch for $VERSION" >&2
+  echo "  expected $SHA" >&2
+  echo "  got      $GOT" >&2
+  exit 1
 fi
 
 mkdir -p "$TMP/src"
