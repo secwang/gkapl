@@ -80,9 +80,8 @@ CMH25 for a superb implementation.
 
 ## Requirements
 
-- **gk** — the K interpreter this project is built on.  The launcher checks
-  `GKAPL_GK`, `GK`, a bundled `<runtime>/gk` (for example a dev `../gk/gk`
-  or `make install` with `BUNDLE_GK=1`), then `gk` on `PATH`.
+- **gk** — the K interpreter this project is built on.  The launcher runs
+  `<runtime>/gk`.
 - A POSIX `/bin/sh` for the launcher shims.  You can bypass them:
   `gk -q gkapl.k -- script.gkapl` from the project directory (the loader
   resolves its own directory, so it does not require the directory to be
@@ -176,8 +175,7 @@ it uses `../gk/gk` (or `GK_BIN=/path/to/gk`) when executable, otherwise
 `make gk` fetches and builds the upstream version pinned in `GK_VERSION`
 (checksummed by `GK_SHA256`) and caches it under
 `${XDG_CACHE_HOME:-$HOME/.cache}/gkapl/`.  Pass `BUNDLE_GK=0` to skip
-bundling and let the installed launcher use `GKAPL_GK`, `GK`, or `gk` on
-`PATH`.  `make install` never requires root with the default user prefix.
+bundling.  The launcher requires `<runtime>/gk`.  `make install` never requires root with the default user prefix.
 Add `$HOME/.local/bin` (or `$HOME/bin` when using `PREFIX=$HOME`) to `PATH`
 once, then run `gkapl` from any directory.
 
@@ -205,10 +203,10 @@ gkapl --version
 gkapl --where            # print the resolved runtime directory
 ```
 
-Environment overrides: `GKAPL_HOME` overrides the runtime directory,
-`GKAPL_GK`/`GK` override the gk binary.  The launcher resolves symlinks, so
-`ln -s .../bin/gkapl ~/bin/gkapl` also works.  `gkapl --version` prints both
-the gkapl version (`VERSION`) and pinned gk version (`GK_VERSION`).
+The launcher uses the runtime beside the command and `<runtime>/gk`.
+It resolves symlinks, so `ln -s .../bin/gkapl ~/bin/gkapl` also works.
+`gkapl --version` prints the gkapl version (`VERSION`) and the pinned gk
+version (`GK_VERSION`).
 
 ## Standard library (`std/`) and optional `lib/`
 
@@ -884,9 +882,8 @@ call the helpers directly (e.g. `gkapl.lex`, `gkapl.pe`, `gkapl.oprank`,
 `gkapl.tralist`).  The REPL itself is K: `gkapl.k` uses gk's `0:""` (read
 one stdin line) and `.` (evaluate a K string) inside a K loop, so input,
 parsing, evaluation, the APL↔K mode switch and output all stay inside gk.
-gk is a separate project and dependency; install it separately and point
-`GK`/`GKAPL_GK` at it, or let `make install` bundle a sibling `../gk/gk`
-into the runtime directory.
+gk is a separate project and dependency.  `make install` bundles it as
+`<runtime>/gk`.  A source checkout runs `./gk` in the project directory.
 
 ## License
 

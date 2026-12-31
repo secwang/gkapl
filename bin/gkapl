@@ -17,20 +17,25 @@ while [ -L "$SELF" ]; do
 done
 SDIR=$(CDPATH= cd -P "$(dirname "$SELF")" && pwd)
 
-# Runtime root: GKAPL_HOME, repo/opt layout, or standard prefix libexec layout.
-if [ -n "${GKAPL_HOME:-}" ]; then
-  ROOT=$GKAPL_HOME
-else
-  ROOT=
-  CAND=$(CDPATH= cd -P "$SDIR/.." && pwd)
-  if [ -f "$CAND/gkapl.k" ]; then
-    ROOT=$CAND
-  elif [ -f "$CAND/libexec/gkapl/gkapl.k" ]; then
-    ROOT=$CAND/libexec/gkapl
-  fi
+# Runtime root: the tree beside this launcher, repo/opt layout or prefix libexec.
+# GKAPL_HOME, GKAPL_GK and GK are ignored so an inherited environment cannot
+# pair this gkapl with a different runtime or gk.
+ROOT=
+CAND=$(CDPATH= cd -P "$SDIR/.." && pwd)
+if [ -f "$CAND/gkapl.k" ]; then
+  ROOT=$CAND
+elif [ -f "$CAND/libexec/gkapl/gkapl.k" ]; then
+  ROOT=$CAND/libexec/gkapl
 fi
 if [ -z "$ROOT" ] || [ ! -f "$ROOT/gkapl.k" ]; then
-  echo "gkapl: cannot locate runtime (set GKAPL_HOME or reinstall)" >&2
+  echo "gkapl: cannot locate runtime (reinstall gkapl)" >&2
+  exit 1
+fi
+
+# gk is the binary bundled in this runtime.
+GK=$ROOT/gk
+if [ ! -x "$GK" ]; then
+  echo "gkapl: missing $GK" >&2
   exit 1
 fi
 
@@ -48,10 +53,7 @@ Usage: gkapl [options] [script.gkapl [args...]]
   gkapl --version         show version
   gkapl --where           print runtime directory
 
-Environment:
-  GKAPL_HOME   override the gkapl runtime directory
-  GKAPL_GK     override the gk interpreter path
-  GK           fallback gk interpreter path
+Uses the runtime beside this command and $runtime/gk.
 EOF
       exit 0
       ;;
@@ -84,30 +86,6 @@ EOF
       ;;
   esac
 done
-
-# gk interpreter: env, bundled with runtime, dev sibling, then PATH.
-if [ -n "${GKAPL_GK:-}" ]; then
-  GK=$GKAPL_GK
-  if [ ! -x "$GK" ]; then
-    echo "gkapl: GKAPL_GK is not executable: $GK" >&2
-    exit 1
-  fi
-elif [ -n "${GK:-}" ]; then
-  if [ ! -x "$GK" ]; then
-    echo "gkapl: GK is not executable: $GK" >&2
-    exit 1
-  fi
-elif [ -x "$ROOT/gk" ]; then
-  GK=$ROOT/gk
-elif [ -x "$ROOT/../gk/gk" ]; then
-  GK=$ROOT/../gk/gk
-else
-  GK=$(command -v gk 2>/dev/null || true)
-  if [ -z "$GK" ]; then
-    echo "gkapl: cannot find gk (set GK=/path/to/gk or install gk)" >&2
-    exit 1
-  fi
-fi
 
 GKPATH=$(dirname "$ROOT")${GKPATH:+:$GKPATH}
 export GKPATH

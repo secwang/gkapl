@@ -177,6 +177,7 @@ mkdir "$TMP/renamed"
 mkdir "$TMP/renamed/bin"
 mkdir "$TMP/renamed/std"
 cp "$ROOT/gkapl.k" "$ROOT/load.k" "$TMP/renamed/"
+if [ -x "$ROOT/gk" ]; then cp "$ROOT/gk" "$TMP/renamed/gk"; fi
 for f in "$ROOT/std"/*; do cp "$f" "$TMP/renamed/std/"; done
 cp "$ROOT/bin/gkapl" "$TMP/renamed/bin/gkapl"
 printf '1+2\n' > "$TMP/simple.gkapl"

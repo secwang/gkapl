@@ -74,9 +74,6 @@ the same gk process (including the gkapl helper runtime).
 
 | variable | used by | purpose |
 |---|---|---|
-| `GKAPL_HOME` | `bin/gkapl` shim | explicit gkapl runtime directory (overrides repo/prefix discovery) |
-| `GKAPL_GK` | `bin/gkapl` shim | explicit path to the `gk` binary (highest priority) |
-| `GK` | `bin/gkapl` shim | fallback explicit path to the `gk` binary |
 | `BUNDLE_GK` / `GK_BIN` | `Makefile`, `install.sh` | bundle `GK_BIN` (default `../gk/gk`) into `<runtime>/gk`; when missing, `make install` runs the pinned bootstrap; `BUNDLE_GK=0` disables |
 | `GK_VERSION` / `GK_SHA256` | `GK_VERSION`, `GK_SHA256`, `Makefile`, `scripts/bootstrap-gk.sh` | pinned upstream gk tag/version and tarball checksum (`v5.6.0` default) |
 | `GK_TARBALL` / `GK_URL` / `GK_CACHE` | `scripts/bootstrap-gk.sh`, `make gk`, `make dist` | local source tarball, download URL override, and build cache dir (default `${XDG_CACHE_HOME:-$HOME/.cache}/gkapl`) |
@@ -87,11 +84,11 @@ the same gk process (including the gkapl helper runtime).
 | `PATH` | shell | where `gkapl` / `gk` are found; `make install` defaults to `$HOME/.local/bin/gkapl` |
 
 The `bin/gkapl` launcher is only a `/bin/sh` shim.  It resolves symlinks and
-finds the runtime root (`GKAPL_HOME`, repo/`/opt/gkapl` layout via
+finds the runtime root (repo/`/opt/gkapl` layout via
 `<launcher>/../gkapl.k`, or installed prefix layout via
 `<prefix>/libexec/gkapl/gkapl.k`).  It handles `--help`, `--version`,
-`--where` and `-` (stdin), finds gk (`GKAPL_GK`, `GK`, `<runtime>/gk`,
-dev `../gk/gk`, then `gk` on `PATH`), sets `GKPATH` to the runtime's parent
+`--where` and `-` (stdin), runs `<runtime>/gk`,
+sets `GKPATH` to the runtime's parent
 directory for convenience with other gk packages, sets `GKAPL_QUIET` for
 piped input, wraps interactive sessions with `rlwrap` only when
 `GKAPL_RLWRAP=1`, and runs `gk -q <runtime>/gkapl.k -- "$@"`.

@@ -16,8 +16,8 @@ write tests for the language, or use APL's array notation for computation.
 ## 1. Where things are
 
 - CLI: `gkapl` (installed via `make install`, default `~/.local/bin/gkapl`) or `./bin/gkapl` inside the repo.
-  Flags: `--help`, `--version`, `--where`, `-` (stdin); `GKAPL_HOME` overrides
-  the runtime directory and `GKAPL_GK`/`GK` override the gk binary.
+  Flags: `--help`, `--version`, `--where`, `-` (stdin).  The launcher uses
+  the runtime beside the command and `<runtime>/gk`.
   Install with `make install` (default `PREFIX=$HOME/.local`; pinned gk via
   `make gk`/`make install`, release tarballs via `make dist`).
 - Direct K entry: `gk -q gkapl.k -- script.gkapl` from the project
@@ -71,8 +71,7 @@ write tests for the language, or use APL's array notation for computation.
   CWD.  Absolute package paths may name the `.gkapl` file, its package
   folder, or a suffixless basename.  Startup is ~15-20 ms; `'all'` adds the
   lib load cost.  See `docs/GK.md` for gk runtime quirks.
-- Requires `gk`; locate via `GKAPL_GK`, `GK`, bundled `<runtime>/gk`
-  (e.g. dev `../gk/gk`), or `gk` on `PATH`.
+- Requires `<runtime>/gk`.
 
 ## 2. Agent invocation contract
 
@@ -180,8 +179,7 @@ Important details for agents:
   after a `\p` line.  `⎕pp←0` and values above 17 select 17.  A negative
   or non-integer assignment is a `DOMAIN ERROR`.  `⎕p` is not `⎕pp`.
   `\zc n` zero-clamps near-zero floats; `\j n` sets gk JSON
-  (`jk`) indentation.  Environment: `GKAPL_GK`/`GK` picks the gk binary,
-  `GKAPL_HOME` picks the runtime directory, `GKPATH` is
+  (`jk`) indentation.  Environment: `GKPATH` is
   no longer needed for the project loader (it resolves its own directory),
   and the loader
   sets `GKAPL_QUIET` for piped stdin; `bin/gkapl` sets these
