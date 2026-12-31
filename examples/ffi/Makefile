@@ -4,13 +4,9 @@
 #   make test                # build and run the APL demo
 #   make clean
 #
-# gk.h is taken from the sibling gk checkout (../../../gk/gk.h).
-# Override the location with:
-#   make GKDIR=/path/to/gk          # directory containing gk.h
-#   make GKH=/path/to/gk.h          # explicit header path
+# gk.h is taken from the pinned gk sources fetched and cached by
+# scripts/bootstrap-gk.sh.
 
-GKDIR ?= ../../../gk
-GKH   ?= $(GKDIR)/gk.h
 CC    ?= cc
 CFLAGS ?= -O2 -Wall -Wextra
 ROOT  := ../..
@@ -26,12 +22,9 @@ TARGET := ffi.so
 
 all: $(TARGET)
 
-$(TARGET): ffi.c $(GKH)
-	$(CC) $(CFLAGS) $(SHLIB) -I$(GKDIR) ffi.c -o $@
-
-$(GKH):
-	@echo "gk.h not found at $(GKH); pass GKDIR=/path/to/gk or GKH=/path/to/gk.h" >&2
-	@exit 1
+$(TARGET): ffi.c
+	@src=$$("$(ROOT)/scripts/bootstrap-gk.sh" --sources) || exit 1; \
+	$(CC) $(CFLAGS) $(SHLIB) -I"$$src" ffi.c -o $@
 
 test: $(TARGET)
 	cd $(ROOT) && ./bin/gkapl examples/ffi/ffi.gkapl

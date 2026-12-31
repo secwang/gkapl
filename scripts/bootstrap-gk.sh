@@ -1,6 +1,9 @@
 #!/bin/sh
-# Fetch/build a pinned upstream gk source tarball and cache the resulting binary.
-# Progress goes to stderr; the final resolved binary path is printed on stdout.
+# Fetch/build a pinned upstream gk source tarball and cache the sources and
+# resulting binary.  Usage:
+#   bootstrap-gk.sh            print the cached gk binary (building if needed)
+#   bootstrap-gk.sh --sources  print the cached unpacked gk source tree
+# Progress goes to stderr; the final path is printed on stdout.
 set -eu
 
 ROOT=$(CDPATH= cd -P "$(dirname "$0")/.." && pwd)
@@ -10,14 +13,29 @@ if [ -z "$VERSION" ]; then
   exit 1
 fi
 
+MODE=bin
+if [ "$#" -gt 0 ]; then
+  if [ "$#" -eq 1 ] && [ "$1" = --sources ]; then
+    MODE=sources
+  else
+    echo "usage: bootstrap-gk.sh [--sources]" >&2
+    exit 2
+  fi
+fi
+
 OS=$(uname -s | tr 'ABCDEFGHIJKLMNOPQRSTUVWXYZ' 'abcdefghijklmnopqrstuvwxyz')
 ARCH=$(uname -m)
 CACHE=${GK_CACHE:-${XDG_CACHE_HOME:-${HOME}/.cache}/gkapl}
 DIR="$CACHE/gk-${VERSION}-${OS}-${ARCH}"
 BIN="$DIR/gk"
+SRC="$CACHE/gk-${VERSION}-src"
 
-if [ -x "$BIN" ]; then
+if [ "$MODE" = bin ] && [ -x "$BIN" ]; then
   printf '%s\n' "$BIN"
+  exit 0
+fi
+if [ "$MODE" = sources ] && [ -f "$SRC/gk.h" ]; then
+  printf '%s\n' "$SRC"
   exit 0
 fi
 
@@ -61,37 +79,61 @@ sha256_of() {
   fi
 }
 
-if [ -n "$TARBALL" ]; then
-  if [ ! -f "$TARBALL" ]; then
-    echo "gkapl: gk tarball not found: $TARBALL" >&2
+ensure_sources() {
+  if [ -f "$SRC/gk.h" ]; then return 0; fi
+  if [ -n "$TARBALL" ]; then
+    if [ ! -f "$TARBALL" ]; then
+      echo "gkapl: gk tarball not found: $TARBALL" >&2
+      exit 1
+    fi
+    TGZ=$TARBALL
+  else
+    if [ -z "$URL" ]; then
+      URL="https://github.com/cmh25/gk/archive/${VERSION}.tar.gz"
+    fi
+    TGZ="$TMP/gk-source.tar.gz"
+    echo "gkapl: downloading gk $VERSION from $URL" >&2
+    fetch_url "$URL" "$TGZ"
+  fi
+
+  GOT=$(sha256_of "$TGZ")
+  if [ "$GOT" != "$SHA" ]; then
+    echo "gkapl: gk sha256 mismatch for $VERSION" >&2
+    echo "  expected $SHA" >&2
+    echo "  got      $GOT" >&2
     exit 1
   fi
-  TGZ=$TARBALL
-else
-  if [ -z "$URL" ]; then
-    URL="https://github.com/cmh25/gk/archive/${VERSION}.tar.gz"
+
+  mkdir -p "$CACHE"
+  STAGE="$SRC.tmp.$$"
+  rm -rf "$STAGE"
+  mkdir -p "$STAGE"
+  tar -xzf "$TGZ" -C "$STAGE" --strip-components=1
+  if [ ! -f "$STAGE/gk.h" ]; then
+    rm -rf "$STAGE"
+    echo "gkapl: gk source tarball has no gk.h" >&2
+    exit 1
   fi
-  TGZ="$TMP/gk-source.tar.gz"
-  echo "gkapl: downloading gk $VERSION from $URL" >&2
-  fetch_url "$URL" "$TGZ"
+  rm -rf "$SRC"
+  mv "$STAGE" "$SRC"
+}
+
+if [ "$MODE" = sources ]; then
+  ensure_sources
+  printf '%s\n' "$SRC"
+  exit 0
 fi
 
-GOT=$(sha256_of "$TGZ")
-if [ "$GOT" != "$SHA" ]; then
-  echo "gkapl: gk sha256 mismatch for $VERSION" >&2
-  echo "  expected $SHA" >&2
-  echo "  got      $GOT" >&2
-  exit 1
-fi
-
-mkdir -p "$TMP/src"
-tar -xzf "$TGZ" -C "$TMP/src" --strip-components=1
+ensure_sources
+BUILD="$TMP/src"
+mkdir -p "$BUILD"
+cp -R "$SRC/." "$BUILD/"
 
 MAKE_BIN=${MAKE:-make}
 echo "gkapl: building gk $VERSION (this takes a few seconds)" >&2
-if ! (cd "$TMP/src" && "$MAKE_BIN") >"$TMP/build.log" 2>&1; then
+if ! (cd "$BUILD" && "$MAKE_BIN") >"$TMP/build.log" 2>&1; then
   if [ "$MAKE_BIN" = make ] && command -v gmake >/dev/null 2>&1; then
-    if ! (cd "$TMP/src" && gmake) >"$TMP/build.log" 2>&1; then
+    if ! (cd "$BUILD" && gmake) >"$TMP/build.log" 2>&1; then
       tail -40 "$TMP/build.log" >&2
       echo "gkapl: gk build failed" >&2
       exit 1
@@ -102,13 +144,13 @@ if ! (cd "$TMP/src" && "$MAKE_BIN") >"$TMP/build.log" 2>&1; then
     exit 1
   fi
 fi
-if [ ! -x "$TMP/src/gk" ]; then
+if [ ! -x "$BUILD/gk" ]; then
   echo "gkapl: gk build produced no ./gk binary" >&2
   exit 1
 fi
 
 mkdir -p "$DIR"
-cp "$TMP/src/gk" "$BIN.tmp.$$"
+cp "$BUILD/gk" "$BIN.tmp.$$"
 chmod 0755 "$BIN.tmp.$$"
 mv "$BIN.tmp.$$" "$BIN"
 printf '%s\n' "$VERSION" > "$DIR/GK_VERSION"

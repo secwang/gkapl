@@ -9,9 +9,15 @@ class Gkapl < Formula
 
   uses_from_macos "curl"
 
+  pin_dir = File.expand_path("..", __dir__)
+  gk_version = File.read(File.join(pin_dir, "GK_VERSION")).strip
+  gk_sha256 = File.readlines(File.join(pin_dir, "GK_SHA256"))
+                  .to_h(&:split)
+                  .fetch(gk_version)
+
   resource "gk" do
-    url "https://github.com/cmh25/gk/archive/v5.6.0.tar.gz"
-    sha256 "298f71ee3fef44f37f48a7a39d960970e2dcb44ed140a08dbaa321fc979a6aeb"
+    url "https://github.com/cmh25/gk/archive/#{gk_version}.tar.gz"
+    sha256 gk_sha256
   end
 
   def install

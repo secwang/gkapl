@@ -74,8 +74,8 @@ the same gk process (including the gkapl helper runtime).
 
 | variable | used by | purpose |
 |---|---|---|
-| `GK_VERSION` / `GK_SHA256` | files `GK_VERSION`, `GK_SHA256`; `scripts/bootstrap-gk.sh` | pinned upstream gk tag/version and tarball checksum (`v5.6.0`) |
-| `GK_TARBALL` / `GK_URL` / `GK_CACHE` | `scripts/bootstrap-gk.sh`, `make gk`, `make install`, `make dist` | local source tarball, download URL override, and build cache dir (default `${XDG_CACHE_HOME:-$HOME/.cache}/gkapl`) |
+| `GK_VERSION` / `GK_SHA256` | files `GK_VERSION`, `GK_SHA256`; `scripts/bootstrap-gk.sh`, `Formula/gkapl.rb` | pinned upstream gk tag/version and tarball checksum (`v5.6.0`) |
+| `GK_TARBALL` / `GK_URL` / `GK_CACHE` | `scripts/bootstrap-gk.sh` (binary and `--sources`), `examples/ffi`, `examples/python`, `make gk`, `make install`, `make dist` | local source tarball, download URL override, and pinned source/binary cache dir (default `${XDG_CACHE_HOME:-$HOME/.cache}/gkapl`) |
 | `GKPATH` | gk | colon-separated load path for gk `\l` packages; gkapl neither sets nor needs it (its loader resolves its own directory) |
 | `GKAPLPATH` | `load.k` | colon-separated extra directories searched by `⎕loadlib` / `gkapl.loadlib` after current script dir, CWD and `lib/` |
 | `GKAPL_QUIET` | `gkapl.k` | if set, suppresses the REPL prompts (the `bin/gkapl` shim sets it automatically when piped stdin is not a terminal) |

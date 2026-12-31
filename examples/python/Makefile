@@ -9,12 +9,9 @@
 # gkapl_init inside the library loads load.k.
 # call.py is do/dor, script, getr, and numpy get/set.
 #
-# Source of gk: the pinned tag unpacked into build/gk-src (downloaded once).
+# Source of gk: the pinned sources cached by scripts/bootstrap-gk.sh.
 
 ROOT    := ../..
-HERE    := $(abspath .)
-BUILD   := $(HERE)/build
-PIN     := $(BUILD)/gk-src
 CC      ?= cc
 CFLAGS  ?= -O2 -fPIC -DBUDDY
 
@@ -38,38 +35,9 @@ GK_SRC_FILES := \
 
 all: libgkapl.so
 
-# Unpack the pinned gk tarball into build/gk-src.
-$(PIN)/src/k.c:
-	@mkdir -p "$(BUILD)"
-	@ver=$$(sed -n '1p' "$(ROOT)/GK_VERSION"); \
-	sha=$$(awk -v v="$$ver" '$$1 == v { print $$2; exit }' "$(ROOT)/GK_SHA256"); \
-	url="$${GK_URL:-https://github.com/cmh25/gk/archive/$${ver}.tar.gz}"; \
-	tgz="$(BUILD)/gk-$${ver}.tar.gz"; \
-	if [ -n "$${GK_TARBALL:-}" ]; then tgz="$$GK_TARBALL"; \
-	elif [ ! -f "$$tgz" ]; then \
-	  echo "gkapl: downloading gk $$ver"; \
-	  curl -fsSL -o "$$tgz" "$$url" || exit 1; \
-	fi; \
-	if [ -n "$$sha" ]; then \
-	  if command -v sha256sum >/dev/null 2>&1; then got=$$(sha256sum "$$tgz" | awk '{ print $$1 }'); \
-	  elif command -v shasum >/dev/null 2>&1; then got=$$(shasum -a 256 "$$tgz" | awk '{ print $$1 }'); \
-	  elif command -v sha256 >/dev/null 2>&1; then got=$$(sha256 -q "$$tgz"); \
-	  else echo "gkapl: cannot compute sha256" >&2; exit 1; fi; \
-	  if [ "$$got" != "$$sha" ]; then \
-	    echo "gkapl: gk sha256 mismatch" >&2; \
-	    echo "  expected $$sha" >&2; \
-	    echo "  got      $$got" >&2; \
-	    exit 1; \
-	  fi; \
-	fi; \
-	rm -rf "$(PIN)"; mkdir -p "$(PIN)"; \
-	tar -xzf "$$tgz" -C "$(PIN)" --strip-components=1
-
 libgkapl.so: embed.c
 	@if [ -f libgkapl.so ] && [ libgkapl.so -nt embed.c ]; then exit 0; fi; \
-	src="$(PIN)"; \
-	if [ ! -f "$$src/src/k.c" ]; then $(MAKE) "$(PIN)/src/k.c" || exit 1; fi; \
-	if [ ! -f "$$src/src/k.c" ]; then echo "gkapl: gk sources not found" >&2; exit 1; fi; \
+	src=$$("$(ROOT)/scripts/bootstrap-gk.sh" --sources) || exit 1; \
 	echo "gkapl: compiling libgkapl.so from $$src"; \
 	files=""; \
 	for f in $(GK_SRC_FILES); do files="$$files $$src/$$f"; done; \
@@ -80,4 +48,3 @@ test: libgkapl.so
 
 clean:
 	rm -f libgkapl.so libgkapl.dylib libgk.so libgk.dylib
-	rm -rf "$(BUILD)"

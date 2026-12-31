@@ -87,8 +87,9 @@ CMH25 for a superb implementation.
 - A POSIX `/bin/sh` for the launcher shims.  To embed gkapl in an existing
   gk process, load `\l /path/to/gkapl/load.k` at any time (reloads are
   no-ops), then run scripts with `gkapl.runfile[path]` / `⎕runfile 'path'`.
-  From Python, `examples/python` builds the pinned gk sources as gitignored
-  `libgkapl.so` (`make -C examples/python`). `gkapl_init` in that library
+  From Python, `examples/python` builds the pinned gk sources (shared from
+  the `scripts/bootstrap-gk.sh` cache) as gitignored `libgkapl.so`
+  (`make -C examples/python`). `gkapl_init` in that library
   loads `load.k` from the library's own location. Python follows J's
   client: `do`/`dor` run one sentence, `script` runs a file, `getr` is
   the last display, and `get`/`set` move a rectangular array through
@@ -171,7 +172,7 @@ upstream gk version (`v5.6.0`) and `GK_SHA256` its source tarball checksum.
 
 `make install` copies the runtime files and always bundles the pinned gk:
 it fetches and builds the upstream version pinned in `GK_VERSION`
-(checksummed by `GK_SHA256`), caches it under
+(checksummed by `GK_SHA256`), caches the binary and pinned source tree under
 `${XDG_CACHE_HOME:-$HOME/.cache}/gkapl/`, and installs that binary as
 `<runtime>/gk`.  It never uses a sibling gk checkout.  The launcher requires
 `<runtime>/gk`.  `make install` never requires root with the default user
@@ -584,7 +585,7 @@ examples/gkapl/    APL demos and executable APL tests:
   jthink.gkapl           J wiki ideas in APL: nesting, diamond, axes, slope, the split break
   aplthink.gkapl         Dyalog ideas: suggestivity, tree and Key, brackets, one minimum gap
 examples/ffi/      C extension example (⎕ffi):
-  Makefile               build ffi.so against ../../../gk/gk.h
+  Makefile               build ffi.so against gk.h from the pinned gk sources
   ffi.c                  C extension: GK_FN entry points, gk values, gk_err
   ffi.gkapl              APL calls: lib ⎕ffi ('c_add' 2), strings, vectors
 examples/python/   Python calls gkapl (stdlib only, no PATH lookup):
