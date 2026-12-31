@@ -112,7 +112,7 @@ cd gkapl
 ./bin/gkapl                  # interactive APL REPL
 ./bin/gkapl script.gkapl     # run an APL file
 printf '2 3⍴⍳6\n' | ./bin/gkapl   # pipe mode (auto-quiet, no prompts)
-./t/run_tests                # run core APL language tests (678 cases)
+./t/run_tests                # run core APL language tests (735 cases)
 ./t/run_lib_tests            # run optional package tests (56 cases)
 ```
 
@@ -716,10 +716,13 @@ and evaluates it in gk's `gkapl` namespace via dot-eval.  This gives:
 
 ## Status / known limitations
 
-Implemented and covered by the core K test suite (678 core cases):
+Implemented and covered by the core K test suite (735 core cases):
 
-- core arithmetic, comparisons, match/tally/depth, residue/log/power/circle,
-  factorial/binomial, lcm/gcd, nand/nor, nub sieve (`≠`);
+- core arithmetic, comparisons, match/tally/depth, residue/log/power/circle
+  (including real-valued extended circle codes 9..12 and ¯9/¯10),
+  factorial/binomial, lcm/gcd, nand/nor, nub sieve (`≠`), division-by-zero
+  `DOMAIN ERROR` (with `0÷0=1`), vector-shape `⍳`, last-axis matrix
+  partition, and parenthesised structural selective assignment;
 - `⍴ ⍳ , ⍒ ⍋ ⌽ ⊖ ⍉ ↑ ↓ ⊂ ⊃ ∊ ⍷ ⍸ ⌷ ⍕ ⍎ ⊥ ⊤ ⍟ ⌹ ∪ ∩ ∼ ⊣ ⊢ ⎕←`
   (including monadic `∼`/`~` not, GNU APL/APL2 dyadic `⊂` partition,
   dyadic `\`/`⍀` expand, and dyadic `⊣`/`⊢`);
@@ -776,16 +779,12 @@ Not implemented (some return `NYI` or `DOMAIN ERROR`):
   `lib/dfns/dfns.gkapl` and return UTF-8 newline-separated box strings);
 - **`⎕IO` support**: index origin is always 0 following gk; `⎕IO←0` and
   any other `⎕IO` setting are unsupported (bare `⎕IO` read returns 0);
-- parenthesised selective assignment `(EXP X)←Y` (indexed assignment and
-  At-based selective updates are supported);
 - tradfns, namespaces, most classic `⎕` system functions
   (`⎕FIO`, `⎕CR`, `⎕FX`, …) — `⎕←`, `⎕`/`⍎`, `⎕TS`, `⎕AI`
   and the lowercase exposure in §9.1 / `lib/gkapldb/gkapldb.gkapl` and the SQL package
   (`⎕sql`, file/shell/JSON/CSV/crypto/...) are wired;
-- GNU APL's 1-element `⊤`/`⊥` edge cases, vector `⍳` shape arrays, matrix partition, etc.;
+- GNU APL's 1-element `⊤`/`⊥` edge cases;
 - exact APL display alignment (column rules beyond gk's `\p` / `⎕pp`);
-- division by zero currently exposes gk's infinities instead of APL
-  `DOMAIN ERROR`;
 - interactive line editing (arrows/history/cursor).
 
 Known issues, accepted as gk limits:
@@ -798,12 +797,15 @@ Known issues, accepted as gk limits:
 - A leading 0 axis is not stored. `0 3⍴x` collapses to an empty vector
   (`⍴0 3⍴5` is `,0`). A 0 that is not leading remains: `⍴2 0⍴5` is
   `2 0`, and `⍴3 0⍴5` is `3 0`.
+- Vector-shape `⍳` and uniform matrix partition report gk's trailing shape
+  axes (`⍴⍳2 3` is `2 3 2`; `⍴(1 0⊂3 2⍴⍳6)` is `3 1 1`) while values and
+  indexing match GNU APL.
 
 ## Tests
 
 ```sh
 ./t/run_tests        # K runner plus shell checks (redirect, K-mode x, workspace, lib loading, embedding, renamed loader)
-# => passed 678/678
+# => passed 735/735
 # => PASS shell checks (redirect, K mode x, workspace, directives, )off, runfile, recursion, lib loading, package folders, GKAPLPATH, quad W, quad ffi, display trains, embedding, renamed loader, error location, quad p, quad output, quad pp)
 ./t/run_lib_tests    # optional packages (loads 'all'): 56 cases
 ./examples/k/exampletests  # local: lib, SQL, gkapldb, HKEX, JSON, YAML, ALE, jthink, aplthink, serialization, python embed
@@ -864,13 +866,13 @@ Known issues, accepted as gk limits:
 
 ## Benchmarks
 
-See [`docs/BENCHMARK.md`](docs/BENCHMARK.md) for the full table.  Highlights
-(wall-clock per process, 3-run minimum, includes ~15-20 ms core gkapl startup):
-`+/⍳10000000` 35.5 ms vs GNU APL 74.2 ms; scan 1M 16.9 ms vs 89.5 ms;
-grade 1M 18.2 ms vs 268.8 ms; index-of 10M 28.9 ms vs 364.1 ms; `-¨` over
-10M 33.5 ms vs 661.1 ms; dfn each 1M 132.4 ms vs GNU APL timeout; transpose
-1000×1000 35.7 ms vs 9.8 ms and axis sum 24.0 ms vs 14.0 ms (GNU APL
-faster there).  The HKEX matching engine benchmark (100–1600 orders) runs
+See [`docs/BENCHMARK.md`](docs/BENCHMARK.md) for the current table and exact
+commands.  Re-measured 2026-12-31 (in-process minimum of 5 runs; core gkapl
+startup is about 64 ms including gk): `+/⍳10000000` 30.7 ms, scan 1M 1.0 ms,
+grade 1M 4.4 ms, where 10M bits 20.7 ms, transpose 1000×1000 15.1 ms, each
+over 10M 16.4 ms, dfn each 1M 5.3 ms, matmul 300×300 17.9 ms, axis sum
+1000×1000 4.5 ms, and index-of 10M 357.7 ms (gk `?/`-bound).  The HKEX
+matching engine benchmark (100–1600 orders) runs
 at roughly 720–780 order inserts/s and 370–395 matches/s after the gkapl /
 gkapldb fast-path fixes (about 2.3–2.7× faster than the initial APL
 baseline); see the HKEX matching engine section in `docs/BENCHMARK.md`.

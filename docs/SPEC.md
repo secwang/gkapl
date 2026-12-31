@@ -265,12 +265,12 @@ ERROR` (or `NYI` where noted).
 | `+` | plus | conjugate (identity on reals) | add |
 | `-` | minus | negate | subtract |
 | `×` | times | signum | multiply |
-| `÷` | divide | reciprocal | divide |
+| `÷` | divide | reciprocal (any zero is `DOMAIN ERROR`) | divide (`x÷y`; zero divisors give `DOMAIN ERROR`, except `0÷0=1`) |
 | `⌈` | ceiling | ceiling | maximum |
 | `⌊` | floor | floor | minimum |
 | `\|` / `∣` | abs | absolute value | residue (`x\|y = y-x×⌊y÷x`) |
 | `!` | binom | factorial | binomial `x!y = y choose x` |
-| `○` | circle | pi times | circle functions (codes 0..7, ¯1..¯7) |
+| `○` | circle | pi times | circle functions (codes 0..7, ¯1..¯7, 9..12, ¯9, ¯10; 8/¯8/¯11/¯12 need complex results and raise `COMPLEX`; other codes `DOMAIN ERROR`) |
 | `∧` | and | error | lcm (boolean AND) |
 | `∨` | or | error | gcd (boolean OR) |
 | `⍲` | nand | error | boolean NAND |
@@ -288,20 +288,20 @@ ERROR` (or `NYI` where noted).
 | `⍪` | comma1 | identity | catenate along first axis (vectors and matching higher-rank arrays) |
 | `⌽` | rev | reverse last axis | rotate last axis (`a⌽x` left by `a`; array `a` matches the frame shape) |
 | `⊖` | rev1 | reverse first axis | rotate first axis (array `a` matches the trailing shape) |
-| `⍉` | transpose | reverse axes | transpose by permutation (`p⍉x`, always 0-based) |
+| `⍉` | transpose | reverse axes | generalized transpose (`p⍉x`, always 0-based; permutations transpose axes, repeated labels diagonalize the grouped axes) |
 | `↑` | take | first item | take (left length = rank; negative counts from the end; scalar left applies to the first axis; scalar right extends to the left shape) |
 | `↓` | drop | error | drop (left length = rank; scalar left applies to the first axis) |
-| `⊂` | enclose | box (enlist approximation) | GNU APL/APL2 partition of vector `x` by mask `a` (non-negative integer scalar/vector; new group on `a[i]>a[i-1]`, zeros drop items; scalar/1-item extends; `⊂⍨` via commute) |
+| `⊂` | enclose | box (enlist approximation) | GNU APL/APL2 partition of `x` along its last axis by mask `a` (non-negative integer scalar/vector matching the last-axis length; new group on `a[i]>a[i-1]`, zeros drop items; scalar/1-item extends; `⊂⍨` via commute; higher-rank right arguments partition every leading cell) |
 | `⊃` | pick | first / disclose approximation | pick by index path |
 | `⌷` | index | error | index (same as pick, basic) |
 | `∊` | member | enlist / flatten | membership |
 | `⍷` | find | error | find pattern in vector (`x⍷y`) |
 | `⍸` | interval | where (indices of 1s, always 0-based) | interval index (Dyalog/GNU count semantics) |
-| `⍳` / `ι` | iota | index generator (scalar `n`, 0-based) | index of (vector `x`, not found = `≢x`, 0-based) |
+| `⍳` / `ι` | iota | index generator (scalar `n` or shape vector, 0-based; vector shape returns coordinate items) | index of (vector `x`, not found = `≢x`, 0-based) |
 | `⍋` | gradeup | grade ascending (always 0-based) | grade by collating sequence `a` (character/symbol vector) |
 | `⍒` | gradedown | grade descending | grade by collating sequence `a` (character/symbol vector) |
 | `⍕` | format | format value to characters | numeric format (precision `p` or width/precision `w p`; `p` in 0..9) |
-| `⍎` | execute | execute APL string; a root call of an assignment or monadic `⊣` returns the value and does not display it | NYI |
+| `⍎` | execute | execute APL string; a root call of an assignment or monadic `⊣` returns the value and does not display it | NYI (GNU APL raises `VALENCE ERROR`) |
 | `⌹` | domino | reciprocal / vector, square inverse, rectangular pseudo-inverse | least-squares solve `x⌹y` for scalar/vector/rank-2 `y` (normal equations for tall `y`) |
 | `⊥` | decode | error | base-value decode (`a⊥x`) |
 | `⊤` | encode | error | encode (`a⊤x`, scalar or vector bases) |
@@ -797,6 +797,12 @@ only the innermost lambda; gkapl maintains the dfn call-frame stack.
    approximations using gk nested lists; nested indexed assignment replaces
    whole elements instead of treating strings as element lists, and nested
    dyadic `⍳` matches items across box-shape unit dimensions.
+   dyadic `⍳` matches items across box-shape unit dimensions.  Vector-shape
+   `⍳` returns coordinate vectors; because gk promotes equal-length nested
+   items, `⍴⍳2 3` is `2 3 2` (GNU APL reports shape `2 3` with nested
+   vector items), and uniform matrix-partition cells can likewise report
+   trailing uniform shape axes (for example `⍴(1 0⊂3 2⍴⍳6)` is `3 1 1`;
+   GNU APL's nested shape is `3 1`).  Values and indexing agree.
 2. **Numbers**: no complex, bignum or rational arithmetic (i64/f64 only;
    factorial overflow raises `DOMAIN ERROR` instead of producing a bignum).
    Comparison is exact.  `⎕CT` is not supported.  `⌈/⍬` and `⌊/⍬` are both 0.
@@ -804,9 +810,12 @@ only the innermost lambda; gkapl maintains the dfn call-frame stack.
    stacks rows.  `⌹` supports rectangular
    overdetermined least-squares/pseudo-inverse; underdetermined `m<n` and
    singular systems are domain errors.  `≡` compares numeric values across
-   int/real representation.  Dyadic `⊂` follows GNU APL/APL2 partition rather
-   than Dyalog partitioned enclose.  Parenthesised selective assignment
-   `(EXP X)←Y` is not supported; indexed and At-based updates are.  Take,
+   int/real representation.  Dyadic `⊂` follows GNU APL/APL2 last-axis
+   partition rather than Dyalog partitioned enclose.  Parenthesised selective
+   assignment `(EXP X)←Y` supports structural selections over simple arrays:
+   take/drop, reverse/rotate, transpose (including repeated-axis diagonals),
+   pick and bracket indexing; non-structural expressions are rejected as in
+   GNU APL.  Take,
    drop, indexing, indexed assignment, inner product, laminate, dyadic
    format, dyadic grade and both expands support arrays beyond rank 2.
 4. **Operators**: `⌸`/`⌺` support major cells and windows of any rank;
@@ -839,8 +848,7 @@ only the innermost lambda; gkapl maintains the dfn call-frame stack.
    default `std/sys.k` exposes lowercase system functions;
    `lib/gkapldb/gkapldb.gkapl` and `lib/sql/sql.gkapl` (with their K
    backends) expose database/SQL quad functions after `⎕loadlib` (§9.1–§9.2).
-8. **Display**: no APL box-drawing/column alignment; division by zero yields
-   gk infinities.  `⎕pp` follows gk's `\p` (1..17, with 0 meaning 17), not
+8. **Display**: no APL box-drawing/column alignment.  `⎕pp` follows gk's `\p` (1..17, with 0 meaning 17), not
    Dyalog's wider significant-digit range.
 9. **Side-effect order**: parsing and evaluation are right-to-left, including
    inline assignments, modified/multiple assignment and derived-function

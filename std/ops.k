@@ -63,7 +63,8 @@ rgo:{[f;x;n] rgsetd f; rgo1[x;n]}
 redgen:{[f;x] $[(axn x)=0; redid f; rgo[f;x;axn x]]}
 red1r:{[f;x;r] $[nul~r; redgen[f;x]; r]}
 red1:{[f;x] $[isat x; x; $[((axn x)=0); redid f; red1r[f;x;redfast[f;x]]]]}
-redlast:{[f;x] if[isbvx x; :red1[f;x]]; $[((#^x)<2); red1[f;x]; (redlast[f;])' x]}
+redrow:{[f;x] g:redrowget[f]; if[nul~g; :nul]; g[x]}
+redlast:{[f;x] if[isbvx x; :red1[f;x]]; if[((#^x)<2); :red1[f;x]]; if[((#^x)=2)&((#x)>0)&numty[4:x@0]; r:redrow[f;x]; if[~(nul~r); :r]]; (redlast[f;])' x}
 redfirst:{[f;x] red1[f;x]}
 
 keep:{[a;v] v}
@@ -118,12 +119,16 @@ scanseedax:{[f;ax;s;x]
 
 / named registry handlers (keep std/registry.k entries short)
 rfplus:{[x] $[isivec[x]; redplus x; +/x]}
+rfrowplus:{[x] +/'x}
 sfplus:{[x] $[isivec[x]; scanplus x; +\x]}
 rftimes:{[x] $[isivec[x]; redtimes x; */x]}
+rfrowtimes:{[x] */'x}
 sftimes:{[x] $[isivec[x]; scantimes x; *\x]}
 rfmin:{[x] &/x}
+rfrowmin:{[x] &/'x}
 sfmin:{[x] &\x}
 rfmax:{[x] |/x}
+rfrowmax:{[x] |/'x}
 sfmax:{[x] |\x}
 rflcm:{[x] lcm/x}
 rfgcd:{[x] gcd/x}

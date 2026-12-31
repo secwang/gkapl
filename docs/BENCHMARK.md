@@ -1,55 +1,55 @@
 # gkapl performance notes
 
-> Historical measurements: these numbers were recorded before later changes
-> and have not been re-measured.  Re-run the commands in this document for
-> current figures.
+Re-measured 2026-12-31: Apple Silicon macOS, minimum of 5 runs per case.
+"wall" is per-process wall-clock time including startup; "in-process" is
+`\t .k.gkapl.runstr["EXPR"]` after loading `load.k` in one gk process.
+Current core startup (default `std/` modules, no optional `lib/` packages) is
+about 64 ms including gk itself (`1+1` script wall time; before the in-place
+registry construction change it measured about 160–200 ms in this
+environment).  gk alone is about 2.5 ms and GNU APL about 4 ms.  The numbers
+below use explicit parentheses where leading trains would change parsing
+(`z←⍴(⍋(⌽⍳1000000))` and `z←⍴(+\⍳1000000)`); `A⍳B` uses a 10M reversed
+permutation against `⍳10000000`.
 
-Measurements: Apple Silicon macOS, wall-clock time per process invocation,
-minimum of 3 runs, including process/loader startup.  Default core startup
-(language core only; optional `lib/` modules are not loaded) is about
-15-20 ms; `⎕loadlib 'all'` adds the lib load cost; gk alone about 2.5 ms;
-GNU APL about 4 ms.  Times below include startup, so small cases are
-startup-dominated.
-
-| case | gkapl | gk (K) | GNU APL |
-|---|---:|---:|---:|
-| iota+sum 10M (`+/⍳10000000`) | 35.5 ms | 12.3 ms | 74.2 ms |
-| add+sum 10M (`+/1+⍳10000000`) | 37.9 ms | 19.1 ms | 152.0 ms |
-| mul+sum 1M (`+/A×A`) | 17.8 ms | 3.9 ms | 18.4 ms |
-| scan 1M (`⍴+\⍳1000000`) | 16.9 ms | 4.1 ms | 89.5 ms |
-| grade 1M reverse (`⍴⍋⌽⍳1000000`) | 18.2 ms | 5.2 ms | 268.8 ms |
-| where 10M bits (`⍴⍸10000000⍴1 0`) | 37.1 ms | 22.4 ms | 96.2 ms |
-| transpose 1000×1000 | 35.7 ms | 20.8 ms | 9.8 ms |
-| index-of 10M (`A⍳B`) | 28.9 ms | 15.1 ms | 364.1 ms |
-| each − over 10M (`⍴-¨⍳10000000`) | 33.5 ms | 282.3 ms | 661.1 ms |
-| dfn each 1M (`+/ {⍵+1}¨⍳1000000`) | 132.4 ms | 86.8 ms | TIMEOUT (>25 s) |
-| matmul 300×300 (`A+.×B`) | 54.4 ms | 25.6 ms | 220.3 ms |
-| axis sum 1000×1000 (`⍴+/[1]`) | 24.0 ms | 7.2 ms | 14.0 ms |
+| case | exact expression | wall (ms) | in-process (ms) |
+|---|---|---:|---:|
+| iota+sum 10M | `z←+/⍳10000000` | 106.0 | 30.7 |
+| add+sum 10M | `z←+/1+⍳10000000` | 125.7 | 53.1 |
+| mul+sum 1M | `A←⍳1000000 ⋄ z←+/A×A` | 71.4 | 8.9 |
+| scan 1M | `z←⍴(+\⍳1000000)` | 69.8 | 1.0 |
+| grade 1M reverse | `z←⍴(⍋(⌽⍳1000000))` | 69.6 | 4.4 |
+| where 10M bits | `z←⍴⍸10000000⍴1 0` | 90.1 | 20.7 |
+| transpose 1000×1000 | `z←⍉1000 1000⍴⍳1000000` | 83.2 | 15.1 |
+| index-of 10M | `A←⌽⍳10000000 ⋄ B←⍳10000000 ⋄ z←A⍳B` | 459.5 | 357.7 |
+| each − over 10M | `z←⍴(-¨⍳10000000)` | 88.3 | 16.4 |
+| dfn each 1M | `z←+/ {⍵+1}¨⍳1000000` | 71.0 | 5.3 |
+| matmul 300×300 | `A←300 300⍴⍳90000 ⋄ B←300 300⍴⌽⍳90000 ⋄ z←A+.×B` | 86.3 | 17.9 |
+| axis sum 1000×1000 | `z←⍴(+/[1]1000 1000⍴⍳1000000)` | 71.6 | 4.5 |
 
 Notes:
 
+- Compared with the pre-change same-machine in-process measurements, the
+  retained wins are matrix row reduce (`+/[1]` 9.8 ms → 4.5 ms via
+  registry-generated gk row handlers) and startup (in-place registry dict
+  construction); most other cases are unchanged within run noise.
+- Index-of is bound by gk's `?/` (about 320–350 ms for this 10M lookup
+  workload in gk itself) and transpose by gk `+` on i64 matrices; gkapl's
+  wrapper overhead is small for both, so no extra runtime machinery is kept.
+- Historical measurements (2026-12-27, prior gk/gkapl code, wall-clock
+  including startup) were: iota+sum 35.5 ms, add+sum 37.9 ms, mul+sum
+  17.8 ms, scan 16.9 ms, grade 18.2 ms, where 37.1 ms, transpose 35.7 ms,
+  index-of 28.9 ms, each 33.5 ms, dfn each 132.4 ms, matmul 54.4 ms, axis
+  sum 24.0 ms (gk 12.3–282.3 ms, GNU APL 9.8 ms–timeout on the same cases).
+  Current wall-clock values above are dominated by the ~64 ms loader
+  startup; compare the in-process column for primitive throughput.
 - Results agree with GNU APL where compared, with gkapl/gk always using
   index origin 0 (gkapl does not support `⎕IO`; do not write `⎕IO←0`), so
   raw sums/axis shapes differ from 1-based GNU APL by construction.
-- Optimisations added after the first measurement pass:
-  - reduce/scan fast paths for associative primitives using gk's C-level
-    reduce/scan (`+/`, `*/`, `&/`, `|/`, `lcm/`, `gcd/`, `+\`, `*\`, ...),
-    iterative fold fallback for arbitrary functions (avoids recursion-limit
-    errors on large vectors);
-  - monadic each fast paths for primitive scalar functions (`-¨x` becomes
-    gk `-x`, etc.), direct verb invocation for user dfns (`fv' x`), no
-    per-item wrapper;
-  - compiler inlines simple arithmetic/comparison glyph applications into
-    direct gk expressions inside compiled dfn bodies;
-  - matrix inner product fast path via gk `mul` for `+.×`;
-  - rank-2 transpose via gk `+x`, simple reshape via gk `#`, rank-2 axis
-    reduce/scan/reverse/rotate avoid general transpose loops;
-  - fast vector formatting (single gk `,/` join).
-- gkapl is generally 1.2–2× gk on bulk primitives (wrapper/compile/startup
-  overhead) and much faster than GNU APL on scan, grade, index-of, each,
-  and dfn-per-element workloads; GNU APL remains faster on transpose and
-  axis sum, which are dominated by its tighter C array loops vs gkapl's
-  wrapper layer.
+- Retained optimisations include gk C-level reduce/scan and primitive wrappers,
+  compiler lowering of simple arithmetic, direct primitive forms and scalar
+  dfn each, gk `mul` for `+.×`, rank-2 transpose via gk `+x`, mixed radix
+  display `5:`, native schema CSV, gk set/member/interval/decode wrappers,
+  and gk row-reduce handlers for rank-2 numeric `+ × ⌈ ⌊`.
 
 ## gkapldb vs DuckDB
 

@@ -152,8 +152,13 @@ tparseseq:{[ts] r:kv 0#0; rest:ts; ok:1;
     if[(p@0)=0; q:p@1; if[nul~q; ok:0]; if[~(nul~q); r:r,,q@0; rest:q@1]]];
   if[ok=0; :nul]; if[(#rest)>0; :nul]; r}
 
+seltarget:{[ts] tgt:nul; d:0; i:0; n:#ts; while[i<n; t:ts@i; if[(d=0)&((t@0)=`name); tgt:t]; if[isp[t;`lb]|isp[t;`lp]|isp[t;`lc]; d+:1]; if[isp[t;`rb]|isp[t;`rp]|isp[t;`rc]; d-:1]; i+:1]; tgt}
+pesrc:{[ts;ctx] oldst:stmtix; oldrt:rootstmt; r:@[{[a] pe[a@0;a@1]};(ts;ctx);:]; stmtix::oldst; rootstmt::oldrt; if[(r@0)=1; :nul]; q:r@1; if[~((#(q@1))=0); :nul]; q@0}
+selok:{[ts] d:0; ok:1; i:0; n:#ts; while[(i<n)&ok; t:ts@i; k:t@0; if[(d=0)&(k=`fn); v:t@1; if[~((v=`take)|(v=`drop)|(v=`rev)|(v=`rev1)|(v=`transpose)|(v=`pick)|(v=`index)); ok:0]]; if[(d=0)&(k=`op); ok:0]; if[isp[t;`lb]|isp[t;`lp]|isp[t;`lc]; d+:1]; if[isp[t;`rb]|isp[t;`rp]|isp[t;`rc]; d-:1]; i+:1]; ok}
+selparse:{[inner;ctx] if[(#inner)=0; :nul]; nn:0; i:0; while[i<#inner; if[~(((inner@i)@0)=`name); nn:1]; i+:1]; if[nn=0; :nul]; if[~(selok inner); :nul]; tgt:seltarget inner; if[nul~tgt; :nul]; isrc:pesrc[inner;ctx]; if[nul~isrc; :nul]; (tgt@1;isrc)}
 parseassign:{[ts;ctx] ai:findassign[ts]; if[ai<0; :nul]; lhs:ai#ts; rhs:(ai+1)_ts; n:#lhs;
   if[n=0; :nul];
+  if[isp[lhs@0;`lp]; br:blk[lhs;`lp;`rp]; if[(#(br@1))=0; sel:selparse[br@0;ctx]; if[~(nul~sel); :(`sel;sel;rhs)]]];
   k:n-1; found:nul;
   while[(k>0)&(nul~found);
     tt:k#lhs; ft:k_lhs;
@@ -218,9 +223,11 @@ passigmulti:{[tg;rhsT;ctx;mod;fs] r:pe[rhsT;ctx]; rsrc:r@0; rest:r@1; tmp:newtmp
   body:joins[";";seq];
   src:sx[("$[0<#(";body;");";tmp;";0]")];
   (src;rest)}
+passignsel:{[d;ctx] sel:d@1; tnm:sel@0; isrc:sel@1; rhs:d@2; r:pe[rhs;ctx]; if[~((#(r@1))=0); '"SYNTAX ERROR"]; tvar:men tnm; kd:vkind[ctx;tnm]; op:$[kd~`glob; "::"; ":"]; lam:sx[("({[";tvar;"]";isrc;"}[selprobe[";tvar;"]])")]; src:sx[("(";tvar;op;"selupd[";tvar;";";lam;";";(r@0);"])")]; if[op~"::"; wsrec[tvar;""]; src:sx[("gvbump[";src;"]")]]; (src; r@1)}
 passignnew:{[d;ctx] ty:d@0;
   if[ty~`mod; :passigmulti[d@1;d@3;ctx;1;d@2]];
   if[ty~`multi; :passigmulti[d@1;d@2;ctx;0;""]];
+  if[ty~`sel; :passignsel[d;ctx]];
   '"SYNTAX ERROR"}
 passignany:{[ts;ctx] ai:findassign[ts]; if[ai<0; '"SYNTAX ERROR"']; lhs:ai#ts; if[(#lhs)=0; '"SYNTAX ERROR"']; t0:lhs@0;
   if[isglassign[lhs]; :passign[ts;ctx]];

@@ -108,6 +108,15 @@ more layers around it.
 | dynamic derived operands (`f/`, `f\`, `f¨` with function variables) | runtime `opred`/`opscan`/`opeach` closure creation ~40–250 µs/call | direct `redlast`/`scanlast`/`eachmrt`/`eachdrt` helpers ~2–8 µs/call | thin runtime helpers, keep |
 | generic user reduce/scan fallback (`rgo`/`scanvb`) | gk function-arg + locals fixed ~30 µs/call | global slot + local-free wrappers ~4 µs fixed | remove gk closure-copy pattern, keep |
 | reduce/scan primitive dispatch after helper fix | `+/`/`+\` small inputs ~50–140 µs/call | ~5–10 µs/call | measured hot-path gain, keep |
+| registry dict construction | rebuild `reg`/`gd`/`freg`/... with `@[...]` copies, startup ~160 ms | in-place `d[k]:v` updates, startup ~64 ms | remove repeated global dict copy, keep |
+| gk row-reduce dispatch for rank-2 arrays | `+/[1]` 1000×1000 ~9.8 ms | `+/'x` row handlers ~4.5 ms | thin gk-verb wrapper, keep |
+| `numpair`/overflow guard scalar micro-fast paths | no measurable change | — | reverted, keep simple generic path |
+
+Matrix row reductions for the static associative primitives (`+`/`×`/`⌈`/`⌊`) use
+registry-generated row handlers (`+/'x`, ...) on rank-2 numeric arrays; the
+generic fallback stays for other functions and types.  Transpose and index-of
+remain bound by gk primitives (`+x` on i64 matrices, `?/`); their wrapper
+overhead is small and no extra runtime machinery is added.
 
 Nested dfns that capture outer locals keep the generic each path because
 their body is compiled inside the wrapper's scope; their fast path would
