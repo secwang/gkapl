@@ -497,10 +497,12 @@ arrays, `⎕getenv` returns `''` when unset, and `⎕exit n` exits with status
   `examples/ffi/` (`Makefile`, `ffi.c`, `ffi.gkapl`).
 - Shell / HTTP / WebSocket via shell + curl: `⎕sh cmd`,
   `⎕curl args`, `⎕http url` (GET), `url ⎕http body` (POST JSON),
-  `⎕curlget url` and `options ⎕curlget url`, `body ⎕curlpost url` and
-  `options ⎕curlpost url`. Both return `(status; body)` and keep the body
-  when the HTTP status is an error. Options are a list of header strings,
-  or a dict with `headers`, `insecure`, `timeout`, and for POST `body`.
+  `⎕curlget`, `⎕curlpost`, `⎕curlput` and `⎕curldelete` share one API:
+  `⎕curlget url` and `options ⎕curlget url`, and the same two forms for
+  post, put and delete. Each returns `(status; body)` and keeps the body
+  when the HTTP status is an error. Options are a dict with `headers`,
+  `body`, `insecure` and `timeout`. A list of header strings is also
+  accepted, and a string is the request body.
   `⎕http` does not pass `--fail`, so an HTTP error still returns the body.
   String helpers: `⎕trim text`, `⎕lower text`, `⎕splitws text`,
   `sep ⎕join list`, `⎕lstripat text` (drop leading `@`),

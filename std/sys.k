@@ -390,13 +390,15 @@ Qservice::({[u] .k.service::1; nul};monoerr)
 Qgdbdo::(monoerr;{[op;args] .k.gkapldb.opdo[op;args]})
 Qgdbwhere::(monoerr;{[m;t] .k.gkapldb.filtmask[t;m]})
 
-/ ---- curl get/post ----
-/ Result is (status; body). HTTP error status still returns the body.
-/ ⎕curlget url
-/ options ⎕curlget url
-/ body ⎕curlpost url
-/ options ⎕curlpost url
-/ options: header list, or dict with headers, insecure, timeout, body.
+/ ---- curl get/post/put/delete ----
+/ Same API for all four. Result is (status; body).
+/ HTTP error status still returns the body.
+/ ⎕curlget url          options ⎕curlget url
+/ ⎕curlpost url         options ⎕curlpost url
+/ ⎕curlput url          options ⎕curlput url
+/ ⎕curldelete url       options ⎕curldelete url
+/ options: dict with headers, body, insecure, timeout.
+/ A header list is also accepted. A string is the request body.
 curlunbox:{[h]
   t:4:h;
   if[(t=0)&((#h)=1); :h@0];
@@ -428,27 +430,29 @@ curlopts:{[x]
   if[(t=3)|(t=(-3)); :(hdrs;ins;tm;cvec x)];
   if[(t=0)|(t=6)|(t=(-4)); :(x;ins;tm;body)];
   (hdrs;ins;tm;body)}
-curlparse:{[out]
-  n:#out;
-  if[n<4; :(0j;"")];
-  cs:(n-3)_out;
-  bs:ic cs;
-  ok:1; i:0;
-  while[i<3; b:bs@i; if[~((b>47)&(b<58)); ok:0]; i+:1];
-  if[ok=0; :(0j;"")];
-  c:. cs;
-  b:(n-4)#out;
-  (c;b)}
+curlcode:{[cs]
+  cs:cvec cs;
+  n:#cs;
+  if[n=0; :0];
+  bs:ic cs; i:0; ok:1;
+  while[i<n; b:bs@i; if[~((b>47)&(b<58)); ok:0]; i+:1];
+  if[ok=0; :0];
+  . cs}
 curldo:{[cmd]
   r:"" 8:cmd;
-  curlparse[jl r@1]}
+  (curlcode[jl r@2]; jl r@1)}
 curlcmd:{[method;url;hdrs;ins;tm;body;post]
   k:$[(ins=1); "-k "; ""];
   cmd:curlbin," -sS ",k,"--max-time ",($ tm)," -X ",method,curlhdrs[hdrs];
   if[post; cmd:cmd," -H ",shq["Content-Type: application/json"]," --data-binary ",shq[cvec body]];
-  cmd,(" -w ",shq["\n%{http_code}"]," ",shq[cvec url]," 2>/dev/null")}
-Qcurlget::({[x] o:curlopts (); curldo curlcmd["GET";x;o@0;o@1;o@2;o@3;0]}; {[x;y] o:curlopts x; curldo curlcmd["GET";y;o@0;o@1;o@2;o@3;0]})
-Qcurlpost::(monoerr; {[x;y] o:curlopts x; curldo curlcmd["POST";y;o@0;o@1;o@2;o@3;1]})
+  cmd,(" -w ",shq["%{stderr}%{http_code}"]," ",shq[cvec url])}
+curlgo:{[method;url;o;withbody]
+  send:withbody|((#cvec o@3)>0);
+  curldo curlcmd[method;url;o@0;o@1;o@2;o@3;send]}
+Qcurlget::({[x] curlgo["GET";x;curlopts ();0]}; {[x;y] curlgo["GET";y;curlopts x;0]})
+Qcurlpost::({[x] curlgo["POST";x;curlopts ();1]}; {[x;y] curlgo["POST";y;curlopts x;1]})
+Qcurlput::({[x] curlgo["PUT";x;curlopts ();1]}; {[x;y] curlgo["PUT";y;curlopts x;1]})
+Qcurldelete::({[x] curlgo["DELETE";x;curlopts ();0]}; {[x;y] curlgo["DELETE";y;curlopts x;0]})
 
 / ---- strings ----
 iswsb:{[b] (b=32)|(b=9)|(b=10)|(b=11)|(b=12)|(b=13)}
