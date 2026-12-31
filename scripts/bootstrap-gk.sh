@@ -108,7 +108,24 @@ ensure_sources() {
   STAGE="$SRC.tmp.$$"
   rm -rf "$STAGE"
   mkdir -p "$STAGE"
-  tar -xzf "$TGZ" -C "$STAGE" --strip-components=1
+  tar -xzf "$TGZ" -C "$STAGE"
+  if [ ! -f "$STAGE/gk.h" ]; then
+    inner=
+    for d in "$STAGE"/*; do
+      if [ -d "$d" ] && [ -f "$d/gk.h" ]; then
+        if [ -n "$inner" ]; then
+          inner=
+          break
+        fi
+        inner=$d
+      fi
+    done
+    if [ -n "$inner" ]; then
+      mv "$inner" "$STAGE.inner"
+      rm -rf "$STAGE"
+      mv "$STAGE.inner" "$STAGE"
+    fi
+  fi
   if [ ! -f "$STAGE/gk.h" ]; then
     rm -rf "$STAGE"
     echo "gkapl: gk source tarball has no gk.h" >&2

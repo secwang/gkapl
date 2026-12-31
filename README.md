@@ -156,6 +156,7 @@ make install PREFIX=/usr/local DESTDIR=/tmp/stage   # package staging
 make uninstall PREFIX="$HOME/.local"
 
 ./install.sh --prefix "$HOME/.local" # equivalent wrapper with flags
+# On OpenBSD and FreeBSD, ./install.sh defaults to PREFIX=/usr/local
 ```
 
 Default layout (`PREFIX=$HOME/.local`):
