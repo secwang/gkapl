@@ -321,7 +321,7 @@ Important details for agents:
   `examples/gkapl/serialization.gkapl` (gk `⎕1` binary serialization round-trip),
   `examples/gkapl/hkex_matching.gkapl` (HKEX matching engine ported in APL style
   over gkapldb, with `examples/data/dummydata.csv`); benchmark:
-  `../gk/gk -q examples/k/gkapldb_bench.k`, or `./examples/k/bench_compare.sh`
+  `./gk -q examples/k/gkapldb_bench.k`, or `./examples/k/bench_compare.sh`
   for gkapldb vs DuckDB (`examples/data/duckdb_bench.sql`).  See
   `docs/SPEC.md` §9.2 and `docs/BENCHMARK.md`.
 - **No complex, bignum or rational arithmetic**; i64/f64 only; integer

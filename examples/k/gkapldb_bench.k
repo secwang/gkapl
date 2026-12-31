@@ -1,6 +1,6 @@
 / gkapldb core benchmark: functional query/sort/join/fby on a synthetic table.
 / Run from repository root:
-/   ../gk/gk -q examples/k/gkapldb_bench.k
+/   ./gk -q examples/k/gkapldb_bench.k
 /   ./examples/k/bench_compare.sh   (same workload vs DuckDB)
 fp:.z.filepath
 pli:0; i:0; while[i<#fp; if[(fp@i)="/"; pli:i]; i+:1]

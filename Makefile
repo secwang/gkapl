@@ -2,7 +2,7 @@
 #
 # Default install is per-user under ~/.local (no root needed):
 #   make install                 # PREFIX=${HOME}/.local
-#   make install BUNDLE_GK=0     # use gk from GKAPL_GK/GK/PATH
+#   make install BUNDLE_GK=0     # do not bundle gk
 #   make install PREFIX=/usr/local
 #   make install DESTDIR=/tmp/stage PREFIX=/usr/local
 #   make gk                      # fetch/build cached pinned gk

@@ -698,7 +698,7 @@ from the repository root:
 
 - `./bin/gkapl examples/gkapl/sql.gkapl` — DDL/DML/select/save/load/partition demo
 - `./bin/gkapl examples/gkapl/gkapldb.gkapl` — gkapldb core API + time types demo
-- `../gk/gk -q examples/k/gkapldb_bench.k` — 100k-row benchmark
+- `./gk -q examples/k/gkapldb_bench.k` — 100k-row benchmark
   (filter/group/sort/join/fby/asof/wj timings via gk `\t`)
 - `./examples/k/bench_compare.sh` — runs gkapldb and DuckDB (`examples/data/duckdb_bench.sql`)
   on the same 100k-row workload and prints side-by-side timings

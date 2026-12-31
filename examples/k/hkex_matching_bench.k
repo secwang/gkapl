@@ -1,6 +1,6 @@
 / HKEX matching engine benchmark (in-process, gk \t timing in ms).
 / Run from repository root:
-/   ../gk/gk -q examples/k/hkex_matching_bench.k
+/   ./gk -q examples/k/hkex_matching_bench.k
 / Workloads:
 /   inserts : limit bids below the best ask (BidCond1 -> AddBid)
 /   matches : crossing bids at the best ask, 20 qty each (BidCond2 ->

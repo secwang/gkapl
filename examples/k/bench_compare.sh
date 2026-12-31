@@ -3,9 +3,8 @@
 set -eu
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 cd "$ROOT"
-GK=${GK:-../gk/gk}
-if [ ! -x "$GK" ]; then GK=$(command -v gk 2>/dev/null || true); fi
-if [ -z "$GK" ]; then echo "gk not found; set GK=/path/to/gk" >&2; exit 1; fi
+GK=$ROOT/gk
+if [ ! -x "$GK" ]; then echo "gk not found: $GK" >&2; exit 1; fi
 TMP=$(mktemp -d)
 trap 'rm -rf "$TMP"' EXIT
 "$GK" -q examples/k/gkapldb_bench.k > "$TMP/gk.out" 2>&1

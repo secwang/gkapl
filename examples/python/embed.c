@@ -1,7 +1,7 @@
 /* libgkapl.so: gk's sources plus this file.
  *
  * gk ships an executable. This file is linked with those sources so Python
- * can dlopen one library. gkapl_init loads load.k itself: GKAPL_HOME/load.k
+ * can dlopen one library. gkapl_init loads load.k itself from the library location
  * when that variable is set, otherwise the load.k two directories above
  * this library (examples/python/libgkapl.so -> <repo>/load.k). The path is
  * realpath'd, so .z.filepath has no "..". No PATH and no GKPATH. load.k
@@ -89,27 +89,21 @@ static K evals(const char *src) {
   return r;
 }
 
-/* Absolute load.k. GKAPL_HOME, else two directories above this library. */
+/* Absolute load.k, two directories above this library. */
 static int stdlib_path(char *out, size_t n) {
-  const char *home = getenv("GKAPL_HOME");
   char raw[PATH_MAX];
   char resolved[PATH_MAX];
-  if (home && home[0]) {
-    if (snprintf(raw, sizeof raw, "%s/load.k", home) >= (int)sizeof raw)
-      return -1;
-  } else {
-    Dl_info info;
-    char dir[PATH_MAX];
-    char *slash;
-    if (!dladdr((void *)gkapl_init, &info) || !info.dli_fname) return -1;
-    if (snprintf(dir, sizeof dir, "%s", info.dli_fname) >= (int)sizeof dir)
-      return -1;
-    slash = strrchr(dir, '/');
-    if (!slash) return -1;
-    *slash = 0;
-    if (snprintf(raw, sizeof raw, "%s/../../load.k", dir) >= (int)sizeof raw)
-      return -1;
-  }
+  Dl_info info;
+  char dir[PATH_MAX];
+  char *slash;
+  if (!dladdr((void *)gkapl_init, &info) || !info.dli_fname) return -1;
+  if (snprintf(dir, sizeof dir, "%s", info.dli_fname) >= (int)sizeof dir)
+    return -1;
+  slash = strrchr(dir, '/');
+  if (!slash) return -1;
+  *slash = 0;
+  if (snprintf(raw, sizeof raw, "%s/../../load.k", dir) >= (int)sizeof raw)
+    return -1;
   if (!realpath(raw, resolved)) return -1;
   if (strlen(resolved) + 1 > n) return -1;
   memcpy(out, resolved, strlen(resolved) + 1);

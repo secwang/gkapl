@@ -367,7 +367,7 @@ entry and `lib/sql/sql.k` is the auto-loaded K backend (`⎕loadlib 'sql'`;
 ./bin/gkapl examples/gkapl/gkapldb.gkapl # gkapldb core API + time types demo
 make -C examples/ffi && ./bin/gkapl examples/ffi/ffi.gkapl  # C extension via ⎕ffi
 make -C examples/python && python3 examples/python/call.py  # do/dor, script, get/set
-../gk/gk -q examples/k/gkapldb_bench.k   # gkapldb 100k-row benchmark
+./gk -q examples/k/gkapldb_bench.k   # gkapldb 100k-row benchmark
 ./examples/k/bench_compare.sh             # gkapldb vs DuckDB (needs duckdb)
 ```
 
@@ -400,7 +400,7 @@ uses gk monadic `=`, key joins use adaptive lookup or coordinate-compressed
 composite keys with sorted binary search (single and multi-key), `aj` uses
 grouped binary search, `wj` uses prefix sums and sparse tables, and pure
 projections/full slices share columns without copying.  Run
-`../gk/gk -q examples/k/gkapldb_bench.k` for the 100k-row benchmark, or
+`./gk -q examples/k/gkapldb_bench.k` for the 100k-row benchmark, or
 `./examples/k/bench_compare.sh` to compare gkapldb with DuckDB on the same workload.
 
 ### IPC database (KDB-style client/server)

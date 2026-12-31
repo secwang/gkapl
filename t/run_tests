@@ -2,10 +2,8 @@
 set -eu
 DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 ROOT=$(dirname "$DIR")
-GK=${GK:-$ROOT/../gk/gk}
-if [ ! -x "$GK" ]; then
-  GK=$(command -v gk) || { echo "gk not found" >&2; exit 1; }
-fi
+GK=$ROOT/gk
+if [ ! -x "$GK" ]; then echo "gk not found: $GK" >&2; exit 1; fi
 GKPATH=$(dirname "$ROOT")${GKPATH:+:$GKPATH}
 export GKPATH
 cd "$ROOT" || exit 1
@@ -181,13 +179,13 @@ if [ -x "$ROOT/gk" ]; then cp "$ROOT/gk" "$TMP/renamed/gk"; fi
 for f in "$ROOT/std"/*; do cp "$f" "$TMP/renamed/std/"; done
 cp "$ROOT/bin/gkapl" "$TMP/renamed/bin/gkapl"
 printf '1+2\n' > "$TMP/simple.gkapl"
-OUT=$(GK="$GK" "$TMP/renamed/bin/gkapl" "$TMP/simple.gkapl" 2>&1)
+OUT=$("$TMP/renamed/bin/gkapl" "$TMP/simple.gkapl" 2>&1)
 if [ "$OUT" != "3" ]; then
   echo "FAIL renamed loader: got [$OUT]" >&2
   exit 1
 fi
 printf "z←⎕loadlib 'sys'\n⎕md5 'abc'\n" > "$TMP/libmod.gkapl"
-OUT=$(GK="$GK" "$TMP/renamed/bin/gkapl" "$TMP/libmod.gkapl" 2>&1)
+OUT=$("$TMP/renamed/bin/gkapl" "$TMP/libmod.gkapl" 2>&1)
 if [ "$OUT" != "900150983cd24fb0d6963f7d28e17f72" ]; then
   echo "FAIL renamed lib load: got [$OUT]" >&2
   exit 1

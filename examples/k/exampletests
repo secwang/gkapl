@@ -2,11 +2,8 @@
 set -eu
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 cd "$ROOT"
-GK=${GK:-$ROOT/../gk/gk}
-if [ ! -x "$GK" ]; then
-  GK=$(command -v gk 2>/dev/null || true)
-fi
-if [ -z "$GK" ]; then echo "gk not found; set GK=/path/to/gk" >&2; exit 1; fi
+GK=$ROOT/gk
+if [ ! -x "$GK" ]; then echo "gk not found: $GK" >&2; exit 1; fi
 GKPATH=$(dirname "$ROOT")${GKPATH:+:$GKPATH}
 export GKPATH
 
@@ -140,9 +137,9 @@ echo "== python ipc bench (gkapl process; APL, and K with a k prefix) =="
 if ! command -v python3 >/dev/null 2>&1; then
   echo "SKIP python ipc: python3 not found"
 else
-  GK="$GK" GKAPL_GK="$GK" python3 examples/python/ipcbench.py
-  GK="$GK" GKAPL_GK="$GK" python3 examples/python/gkaplipc_crud.py
-  GK="$GK" GKAPL_GK="$GK" python3 examples/python/tick.py
+  python3 examples/python/ipcbench.py
+  python3 examples/python/gkaplipc_crud.py
+  python3 examples/python/tick.py
 fi
 
 echo "== python embed (numpy; no PATH lookup) =="

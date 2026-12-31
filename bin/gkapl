@@ -18,8 +18,6 @@ done
 SDIR=$(CDPATH= cd -P "$(dirname "$SELF")" && pwd)
 
 # Runtime root: the tree beside this launcher, repo/opt layout or prefix libexec.
-# GKAPL_HOME, GKAPL_GK and GK are ignored so an inherited environment cannot
-# pair this gkapl with a different runtime or gk.
 ROOT=
 CAND=$(CDPATH= cd -P "$SDIR/.." && pwd)
 if [ -f "$CAND/gkapl.k" ]; then

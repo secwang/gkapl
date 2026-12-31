@@ -35,22 +35,15 @@ def gkapl_bin():
 
 
 def gk_bin():
-    for key in ("GKAPL_GK", "GK"):
-        p = os.environ.get(key)
-        if p and os.access(p, os.X_OK):
-            return p
     for c in (
         ROOT / "gk",
-        ROOT.parent / "gk" / "gk",
         Path("/opt/homebrew/opt/gkapl/libexec/gkapl/gk"),
         Path("/usr/local/opt/gkapl/libexec/gkapl/gk"),
     ):
         if c.is_file() and os.access(c, os.X_OK):
             return str(c)
-    found = shutil.which("gk")
-    if found:
-        return found
     raise SystemExit("gk not found")
+
 
 
 def free_port():
@@ -149,8 +142,6 @@ def run_pair(kmode):
     Path(backup, "date").write_text(day0 + "\n")
     env = os.environ.copy()
     gk = gk_bin()
-    env["GKAPL_GK"] = gk
-    env["GK"] = gk
     env["GKAPL_TICK_PORT"] = str(tick_port)
     env["GKAPL_RDB_PORT"] = str(rdb_port)
     env["GKAPL_HDB_PORT"] = str(hdb_port)

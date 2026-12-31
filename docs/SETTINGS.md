@@ -81,7 +81,7 @@ the same gk process (including the gkapl helper runtime).
 | `GKAPLPATH` | `load.k` | colon-separated extra directories searched by `⎕loadlib` / `gkapl.loadlib` after current script dir, CWD and `lib/` |
 | `GKAPL_QUIET` | `gkapl.k` | if set, suppresses the REPL prompts (the `bin/gkapl` shim sets it automatically when piped stdin is not a terminal) |
 | `GKAPL_RLWRAP` | `bin/gkapl` | set to `1` to run interactive terminals under `rlwrap` line editing when installed; empty/other values use raw gk input |
-| `PATH` | shell | where `gkapl` / `gk` are found; `make install` defaults to `$HOME/.local/bin/gkapl` |
+| `PATH` | shell | where the `gkapl` command is found; `make install` defaults to `$HOME/.local/bin/gkapl`. It does not choose gk. |
 
 The `bin/gkapl` launcher is only a `/bin/sh` shim.  It resolves symlinks and
 finds the runtime root (repo/`/opt/gkapl` layout via

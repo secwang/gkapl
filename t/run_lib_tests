@@ -2,8 +2,8 @@
 set -eu
 DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 ROOT=$(cd "$DIR/.." && pwd)
-GK=${GK:-$ROOT/../gk/gk}
-if [ ! -x "$GK" ]; then GK=$(command -v gk) || { echo "gk not found" >&2; exit 1; }; fi
+GK=$ROOT/gk
+if [ ! -x "$GK" ]; then echo "gk not found: $GK" >&2; exit 1; fi
 GKPATH=$(dirname "$ROOT")${GKPATH:+:$GKPATH}
 export GKPATH
 cd "$ROOT"

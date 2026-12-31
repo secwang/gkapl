@@ -168,5 +168,5 @@ Notes:
   these sizes.
 - The benchmark loops are chunked (20 orders per chunk) to stay below gk's
   recursion limit.
-- Reproduce: `../gk/gk -q examples/k/hkex_matching_bench.k` from the
+- Reproduce: `./gk -q examples/k/hkex_matching_bench.k` from the
   repository root.

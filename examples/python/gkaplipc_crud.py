@@ -33,20 +33,16 @@ def gkapl_bin(root):
 
 
 def gk_bin(root):
-    for key in ("GKAPL_GK", "GK"):
-        p = os.environ.get(key)
-        if p and os.access(p, os.X_OK):
-            return p
     cands = (
         root / "gk",
-        root.parent / "gk" / "gk",
         Path("/opt/homebrew/opt/gkapl/libexec/gkapl/gk"),
         Path("/usr/local/opt/gkapl/libexec/gkapl/gk"),
     )
     for c in cands:
         if c.is_file() and os.access(c, os.X_OK):
             return str(c)
-    return shutil.which("gk")
+    return None
+
 
 
 def free_port():
@@ -73,9 +69,7 @@ def start_server(root, port):
     gk = gk_bin(root)
     env = os.environ.copy()
     if gk:
-        env["GKAPL_GK"] = gk
-        env["GK"] = gk
-    env["GKAPL_DBSERVER_PORT"] = str(port)
+            env["GKAPL_DBSERVER_PORT"] = str(port)
     proc = subprocess.Popen(
         [gkapl, "examples/python/dbserver.gkapl"],
         cwd=str(root),
