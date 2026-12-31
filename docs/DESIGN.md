@@ -69,6 +69,13 @@ Performance work belongs in **translation and lowering**:
   load time from the registry.  This is load-time code generation from
   static data, not dynamic caching.
 
+gk keeps a parse tree for every lambda statement, so many multi-statement
+lambdas make the retained standard library dominate process memory in
+long-running services.  Write multi-statement K lambdas and compiler-emitted
+dfn bodies as one `if[1; ...; :result]` expression so each lambda has a single
+statement; this roughly halves empty-runtime and service footprint without
+changing language behaviour.
+
 The runtime should stay thin around gk:
 
 - Prefer calling a gk builtin over reimplementing a loop in K.  Examples:

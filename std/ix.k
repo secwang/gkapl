@@ -2,13 +2,13 @@
 / At (@) stays in std/ops.k and calls these helpers at runtime.
 
 / ---- bracket application / indexing ----
-bap:{[f;args] a:$[((4:args)>0); ,args; args]; n:#a; $[(n=1); ap1[f;a@0]; $[(n=2); ap2[f;a@0;a@1]; '"VALENCE ERROR"]]}
+bap:{[f;args]if[1; a:$[((4:args)>0); ,args; args]; n:#a; :($[(n=1); ap1[f;a@0]; $[(n=2); ap2[f;a@0;a@1]; '"VALENCE ERROR"]])]}
 / dict keys: gk dict keys are C identifiers (letters/digits, no leading digit,
 / no underscore).  Encode other bytes as X<hex> so APL string keys round-trip
 / through `d['open_ms']`, `⎕keys`, and gk native CSV headers.
 khex:"0123456789abcdef"
 khexv:{[b] $[((b>47)&(b<58)); b-48; $[((b>96)&(b<103)); b-87; -1]]}
-keyenc:{[s]
+keyenc:{[s]if[1;
   bs:ic cvec s; n:#bs; o:""; i:0;
   while[i<n;
     b:bs@i;
@@ -18,8 +18,8 @@ keyenc:{[s]
     if[ok; o:o,ci b];
     if[~ok; o:o,"X",(khex@(b div 16)),(khex@(b-16*(b div 16)))];
     i+:1];
-  o}
-keydec:{[s]
+  :(o)]}
+keydec:{[s]if[1;
   bs:ic cvec s; n:#bs; o:""; i:0;
   while[i<n;
     b:bs@i; done:0;
@@ -28,8 +28,8 @@ keydec:{[s]
       if[(h>(-1))&(l>(-1)); o:o,ci[(16*h)+l]; i:i+2; done:1]];
     if[done=0; o:o,ci b];
     i:i+1];
-  o}
-dkey:{[i]
+  :(o)]}
+dkey:{[i]if[1;
   t:4:i;
   if[(t=4)|(t=(-4)); :i];
   if[(t=3)|(t=(-3)); :`$keyenc[cvec i]];
@@ -41,8 +41,8 @@ dkey:{[i]
       if[(te=4)|(te=(-4)); ks:ks,,($ e)];
       j+:1];
     :`$ ks];
-  `$ $[t=3; ,i; i]}
-ixd1:{[x;i]
+  :(`$ $[t=3; ,i; i])]}
+ixd1:{[x;i]if[1;
   if[nul~i; :x . ()];
   k:dkey i;
   kt:4:k;
@@ -58,10 +58,10 @@ ixd1:{[x;i]
     if[ok=0; '"INDEX ERROR"];
     :v];
   if[~((k in ks)); '"INDEX ERROR"];
-  :v}
-unboxidx:{[i] if[isbxx i; :first1[i]]; i}
-l1:{[x] r:kv(1#0); r[0]:x; r}
-ixfirst:{[x;i]
+  :v]}
+unboxidx:{[i]if[1; if[isbxx i; :first1[i]]; :(i)]}
+l1:{[x]if[1; r:kv(1#0); r[0]:x; :(r)]}
+ixfirst:{[x;i]if[1;
   if[((4:x)=5); :ixd1[x;i]];
   i:unboxidx i;
   r:rnk x;
@@ -78,13 +78,13 @@ ixfirst:{[x;i]
   if[~(isnumarr vf); '"DOMAIN ERROR"];
   jf:vf-sIO;
   if[(|/ (jf<0))|(|/ (~(jf<n))); '"INDEX ERROR"];
-  :x@(i-sIO)}
-ix1:{[x;i] if[((4:x)=5); :ixd1[x;i]]; :ixfirst[x;i]}
-ix2:{[x;i;j] s:^x; r1:ixrow[x;i]; $[(nul~j); r1; ixcol[r1;j]]}
+  :x@(i-sIO)]}
+ix1:{[x;i]if[1; if[((4:x)=5); :ixd1[x;i]]; :ixfirst[x;i]]}
+ix2:{[x;i;j]if[1; s:^x; r1:ixrow[x;i]; :($[(nul~j); r1; ixcol[r1;j]])]}
 ixrow:{[x;i] $[(nul~i); x; ix1[x;i]]}
-ixcol:{[x;j] if[(rnk x)=1; :ixfirst[x;j]]; jj:$[isat j; ,j; j]; js:jj-sIO; n:((^x)@1); $[(|/ (js<0))|(|/ (~(js<n))); '"INDEX ERROR"; ({[r;jj] r@jj}[;js])' x]}
-ix:{[v;ax] if[((#ax)=2)&((ax@0)~`ax); if[~isfn v; if[(rnk v)<3; :ix1[v;ax@1]]]]; args:1_ax; $[isfn v; bap[v;args]; ixarr[v;args]]}
-ixn:{[v;args]
+ixcol:{[x;j]if[1; if[(rnk x)=1; :ixfirst[x;j]]; jj:$[isat j; ,j; j]; js:jj-sIO; n:((^x)@1); :($[(|/ (js<0))|(|/ (~(js<n))); '"INDEX ERROR"; ({[r;jj] r@jj}[;js])' x])]}
+ix:{[v;ax]if[1; if[((#ax)=2)&((ax@0)~`ax); if[~isfn v; if[(rnk v)<3; :ix1[v;ax@1]]]]; args:1_ax; :($[isfn v; bap[v;args]; ixarr[v;args]])]}
+ixn:{[v;args]if[1;
   r:rnk v; sh:^v; xf:fl v; xa:#args;
   if[xa>r; '"INDEX ERROR"];
   sels:kv(r#0); lens:kv(r#0j); keep:kv(r#0);
@@ -114,8 +114,8 @@ ixn:{[v;args]
     out:out,xf@src;
     o+:1];
   if[(#odsh)=0; :out@0];
-  rs[odsh;out]}
-ixarr:{[v;args]
+  :(rs[odsh;out])]}
+ixarr:{[v;args]if[1;
   n:#args;
   if[((4:v)=5);
     if[n=0; :v . ()];
@@ -127,9 +127,9 @@ ixarr:{[v;args]
     v0:ixd1[v;args@0];
     :ixarr[v0;1_args]];
   if[n=0; :v];
-  r:rnk v; if[n=1; :ixfirst[v;args@0]]; $[(r=2); ix2[v;args@0;args@1]; ixn[v;args]]}
-selidx:{[sel;n] if[nul~sel; :!n]; sel:unboxidx sel; if[isat sel; j:sel-sIO; if[(j<0)|(~(j<n)); '"INDEX ERROR"]; :,j]; if[(4:sel)=0; sel:fl sel]; if[~(isnumarr sel); '"DOMAIN ERROR"]; j:sel-sIO; if[(|/ (j<0))|(|/ (~(j<n))); '"INDEX ERROR"]; j}
-setbox1:{[v;j;b]
+  r:rnk v; if[n=1; :ixfirst[v;args@0]]; :($[(r=2); ix2[v;args@0;args@1]; ixn[v;args]])]}
+selidx:{[sel;n]if[1; if[nul~sel; :!n]; sel:unboxidx sel; if[isat sel; j:sel-sIO; if[(j<0)|(~(j<n)); '"INDEX ERROR"]; :,j]; if[(4:sel)=0; sel:fl sel]; if[~(isnumarr sel); '"DOMAIN ERROR"]; j:sel-sIO; if[(|/ (j<0))|(|/ (~(j<n))); '"INDEX ERROR"]; :(j)]}
+setbox1:{[v;j;b]if[1;
   it:$[isbxx b; first1[b]; b];
   n:#v; m:n#0; k:0;
   while[k<#j; m[j@k]:1; k+:1];
@@ -138,8 +138,8 @@ setbox1:{[v;j;b]
     if[(m@i)=1; out[i]:it];
     if[(m@i)=0; out[i]:v@i];
     i+:1];
-  out}
-setgen1:{[v;j;rhs]
+  :(out)]}
+setgen1:{[v;j;rhs]if[1;
   n:#v; m:#j;
   out:kv(n#0); i:0;
   while[i<n; out[i]:v@i; i+:1];
@@ -151,15 +151,15 @@ setgen1:{[v;j;rhs]
   if[m=1; out[j@0]:rhs@0; :out];
   if[~(rn=m); '"LENGTH ERROR"];
   k:0; while[k<m; out[j@k]:rhs@k; k+:1];
-  out}
-setix1:{[v;ii;rhs]
+  :(out)]}
+setix1:{[v;ii;rhs]if[1;
   n:axn v; j:selidx[ii;n];
   if[isbxx rhs; :setbox1[v;j;rhs]];
   if[((4:v)=0)|((4:rhs)=0); :setgen1[v;j;rhs]];
   if[((4:rhs)<0)&((#rhs)=1)&((#j)>1); :setbox1[v;j;rhs]];
-  @[v;j;:;rhs]}
-setfnrows:{[v;ii;rhs] n:axn v; j:selidx[ii;n]; if[(#j)=0; :v]; out:(); i:0; while[i<n; out:out,,v@i; i+:1]; k:0; while[k<#j; out[j@k]:rhs; k+:1]; out}
-setix2:{[v;args;rhs]
+  :(@[v;j;:;rhs])]}
+setfnrows:{[v;ii;rhs]if[1; n:axn v; j:selidx[ii;n]; if[(#j)=0; :v]; out:(); i:0; while[i<n; out:out,,v@i; i+:1]; k:0; while[k<#j; out[j@k]:rhs; k+:1]; :(out)]}
+setix2:{[v;args;rhs]if[1;
   a0:args@0; a1:$[((#args)>1); args@1; nul];
   if[isfn rhs; if[nul~a1; :setfnrows[v;a0;rhs]]];
   m:axn v; w:((^v)@1);
@@ -176,8 +176,8 @@ setix2:{[v;args;rhs]
       bj+:1];
     out:@[out;r;:;row];
     ai+:1];
-  out}
-setixn:{[v;args;rhs]
+  :(out)]}
+setixn:{[v;args;rhs]if[1;
   r:rnk v; sh:^v; xf:fl v; xa:#args;
   if[xa>r; '"INDEX ERROR"];
   sels:kv(r#0); lens:kv(r#0j);
@@ -209,14 +209,14 @@ setixn:{[v;args;rhs]
     if[~(vi<0); out:out,vals@vi];
     if[vi<0; out:out,xf@p];
     p+:1];
-  rs[sh;out]}
-setixd:{[v;args;rhs]
+  :(rs[sh;out])]}
+setixd:{[v;args;rhs]if[1;
   r:rnk v; n:#args;
   if[r=1; if[n=1; :setix1[v;args@0;rhs]]; '"INDEX ERROR"];
   if[r=2; if[n=1; :setix2[v;(args@0;nul);rhs]]; if[n=2; :setix2[v;args;rhs]]; '"INDEX ERROR"];
-  setixn[v;args;rhs]}
-setdict1:{[v;idx;rhs] k:dkey idx; @[v;k;:;rhs]}
-setdictp:{[v;args;rhs]
+  :(setixn[v;args;rhs])]}
+setdict1:{[v;idx;rhs]if[1; k:dkey idx; :(@[v;k;:;rhs])]}
+setdictp:{[v;args;rhs]if[1;
   if[((#args)=1); :setdict1[v;args@0;rhs]];
   path:(); i:0; n:#args;
   while[i<n;
@@ -224,16 +224,16 @@ setdictp:{[v;args;rhs]
     if[~nul~a;
       path:path,,$[isnumarr[a]; a; dkey[a]]];
     i+:1];
-  .[v;path;:;rhs]}
-ixnat:{[v;i;x] if[~((4:i)>0); :0]; if[~(((4:i)=1)|((4:i)=2)|((4:i)=8)|((4:i)=9)); :0]; if[~((#^v)=1); :0]; if[((4:v)=(-1))|((4:v)=(-2))|((4:v)=(-8))|((4:v)=(-9)); if[(4:x)>0; :1]; if[(#x)=1; :1]; :0]; if[(4:v)=0; :1]; if[((4:v)=(-3))|((4:v)=(-4)); if[(4:x)>0; :1]; if[((4:x)=0)&((#x)=1); :1]; :0]; 0}
-ixval:{[v;x] if[((4:x)=0)&((#x)=1); :x@0]; if[((#^v)=1)&((((4:v)=(-1))|((4:v)=(-2))|((4:v)=(-8))|((4:v)=(-9)))&((4:x)<0)&((#x)=1)); :x@0]; x}
-setix:{[v;idx;rhs]
+  :(.[v;path;:;rhs])]}
+ixnat:{[v;i;x]if[1; if[~((4:i)>0); :0]; if[~(((4:i)=1)|((4:i)=2)|((4:i)=8)|((4:i)=9)); :0]; if[~((#^v)=1); :0]; if[((4:v)=(-1))|((4:v)=(-2))|((4:v)=(-8))|((4:v)=(-9)); if[(4:x)>0; :1]; if[(#x)=1; :1]; :0]; if[(4:v)=0; :1]; if[((4:v)=(-3))|((4:v)=(-4)); if[(4:x)>0; :1]; if[((4:x)=0)&((#x)=1); :1]; :0]; :(0)]}
+ixval:{[v;x]if[1; if[((4:x)=0)&((#x)=1); :x@0]; if[((#^v)=1)&((((4:v)=(-1))|((4:v)=(-2))|((4:v)=(-8))|((4:v)=(-9)))&((4:x)<0)&((#x)=1)); :x@0]; :(x)]}
+setix:{[v;idx;rhs]if[1;
   if[((4:idx)=0)&((#idx)>0);
     if[(idx@0)~`ax;
       if[((4:v)=5); :setdictp[v;1_idx;rhs]];
       :setixd[v;1_idx;rhs]]];
   if[((4:v)=5); :setdict1[v;idx;rhs]];
-  if[isat idx; t:4:v; if[((t=(-1))|(t=(-2))|(t=(-8))|(t=(-9)))&((rnk v)=1); j:selidx[idx;axn v]; :@[v;j;:;rhs]]]; if[(rnk v)=1; s:$[isat idx; ,idx; idx]; :setix1[v;s;rhs]]; setixn[v;,idx;rhs]}
+  if[isat idx; t:4:v; if[((t=(-1))|(t=(-2))|(t=(-8))|(t=(-9)))&((rnk v)=1); j:selidx[idx;axn v]; :@[v;j;:;rhs]]]; if[(rnk v)=1; s:$[isat idx; ,idx; idx]; :setix1[v;s;rhs]]; :(setixn[v;,idx;rhs])]}
 
 modix:{[v;idx;f;y] args:idx; if[((#args)>1)&((args@0)~`ax); args:1_args];
   if[((4:v)=5);

@@ -9,7 +9,7 @@ Q2::({[x] 2:x};{[x;y] x 2:y})
 / gk 2: wants an i32 valence; APL integers are i64.
 toi32::{[x] 0$$x}
 ffimk::{[lf;v] $[(v=0); ({[x] lf[]};monoerr); $[(v=1); ({[x] lf[x]};monoerr); $[(v=2); (monoerr;{[x;y] lf[x;y]}); '"DOMAIN ERROR"]]]}
-Qffi::(monoerr;{[lib;spec] v:toi32 spec@1; if[(v<0)|(v>2); '"DOMAIN ERROR"]; p:cvec lib; nm:cvec spec@0; lf:p 2:(nm;v); ffimk[lf;v]})
+Qffi::(monoerr;{[lib;spec]if[1; v:toi32 spec@1; if[(v<0)|(v>2); '"DOMAIN ERROR"]; p:cvec lib; nm:cvec spec@0; lf:p 2:(nm;v); :(ffimk[lf;v])]})
 Q3::({[x] 3:x};{[x;y] x 3:y})
 Q4::({[x] 4:x};{[x;y] x 4:y})
 Q5::({[x] 5:x};monoerr)
@@ -18,7 +18,7 @@ Q8::({[x] 8:cvec x};{[x;y] x 8:y})
 Q0::({[x] 0:cvec x};{[x;y] (cvec x) 0:cvec y})
 Qgk::({[x] . cvec x};monoerr)
 / UTF-8 byte string <-> Unicode codepoint vector
-u8dec::{[s]
+u8dec::{[s]if[1;
   s:cvec s;
   if[(#s)=0; :0#0j];
   bs:ic s;
@@ -51,8 +51,8 @@ u8dec::{[s]
       out:out,0j+cp; i:i+ln;
     ];
   ];
-  out}
-u8enc::{[x]
+  :(out)]}
+u8enc::{[x]if[1;
   tx:4:x;
   if[~((tx=1)|(tx=2)|(tx=8)|(tx=9)|(tx=(-1))|(tx=(-2))|(tx=(-8))|(tx=(-9))); '"DOMAIN ERROR"];
   if[(#x)=0; :""];
@@ -75,8 +75,8 @@ u8enc::{[x]
     if[cp>65535; out:out,(240+(cp div 262144)),(128+((cp div 4096)!64)),(128+((cp div 64)!64)),(128+(cp!64))];
     i:i+1;
   ];
-  ci 0$$out}
-Qucs::({[x] t:4:x; $[(t=3)|(t=(-3)); u8dec x; u8enc x]};monoerr)
+  :(ci 0$$out)]}
+Qucs::({[x]if[1; t:4:x; :($[(t=3)|(t=(-3)); u8dec x; u8enc x])]};monoerr)
 
 shq::{[s] "'",ssr[s;"'";"'\\''"],"'"}
-jl::{[r] n:#r; o:""; i:0; while[i<n; if[i>0; o:o,"\n"]; o:o,r@i; i+:1]; o}
+jl::{[r]if[1; n:#r; o:""; i:0; while[i<n; if[i>0; o:o,"\n"]; o:o,r@i; i+:1]; :(o)]}

@@ -21,14 +21,14 @@
 / regbuild derives gd (glyph table), dfnglyph, f<name> globals, reduce/scan
 / tables, inverse entries and operator dispatch from reg.
 
-mkd:{[ps] d:.(); i:0; while[i<#ps; kk:ps@i; vv:ps@(i+1); d[kk]:vv; i+:2]; d}
+mkd:{[ps]if[1; d:.(); i:0; while[i<#ps; kk:ps@i; vv:ps@(i+1); d[kk]:vv; i+:2]; :(d)]}
 reg:.()
-defreg:{[nm;k;g;a;x] x[`k]:k; x[`g]:g; x[`a]:a; reg[nm]:x; nul}
-deffn:{[nm;g;a;p;s] x:mkd s; x[`p]:p; defreg[nm;`fn;g;a;x]}
+defreg:{[nm;k;g;a;x]if[1; x[`k]:k; x[`g]:g; x[`a]:a; reg[nm]:x; :(nul)]}
+deffn:{[nm;g;a;p;s]if[1; x:mkd s; x[`p]:p; :(defreg[nm;`fn;g;a;x])]}
 defp:{[nm;g;p] deffn[nm;g;();p;()]}
 defa:{[nm;g;a;p] deffn[nm;g;a;p;()]}
 defi:{[nm;g;p] deffn[nm;g;();p;(`inv;1)]}
-defop:{[nm;g;a;c;m;s] x:mkd s; x[`c]:c; x[`m]:m; defreg[nm;`op;g;a;x]}
+defop:{[nm;g;a;c;m;s]if[1; x:mkd s; x[`c]:c; x[`m]:m; :(defreg[nm;`op;g;a;x])]}
 defsym:{[nm;k;g;a] defreg[nm;k;g;a;.()]}
 
 / ---- primitive functions ----
@@ -172,27 +172,27 @@ defsym[`arrow;`punct;"→";()]
 defsym[`highminus;`punct;"¯";()]
 
 / ---- derive tables and globals from reg ----
-regbuild:{[]
-  gd::.()
-  dfnglyph::.()
-  freg::.()
-  invreg::()
-  redidreg::()
-  scaninvreg::()
-  dyinvreg::()
-  rolereg::.()
-  inlm::.()
-  inld::.()
-  opreg::.()
-  opdy::.()
-  opbare::.()
-  oplead::.()
-  lrf:""
-  lrr:""
-  lsf:""
-  lev:""
-  ks:!reg
-  i:0
+regbuild:{[]if[1;
+  gd::.();
+  dfnglyph::.();
+  freg::.();
+  invreg::();
+  redidreg::();
+  scaninvreg::();
+  dyinvreg::();
+  rolereg::.();
+  inlm::.();
+  inld::.();
+  opreg::.();
+  opdy::.();
+  opbare::.();
+  oplead::.();
+  lrf:"";
+  lrr:"";
+  lsf:"";
+  lev:"";
+  ks:!reg;
+  i:0;
   while[i<#ks;
     nm:ks@i; e:reg[nm]; k:e[`k]; g:e[`g]
     dfnglyph[nm]:g
@@ -210,8 +210,8 @@ regbuild:{[]
       freg[nm]:p
       @[`.k.gkapl;`$("f",$nm);:;p]
     ]
-    i+:1]
-  i:0
+    i+:1];
+  i:0;
   while[i<#ks;
     nm:ks@i; e:reg[nm]; k:e[`k]
     if[k=`fn;
@@ -232,14 +232,14 @@ regbuild:{[]
       v:e[`dy]; if[~(nul~v); opdy[nm]:v; oplead[nm]:1]
       v:e[`bare]; if[~(nul~v); opbare[nm]:v]
     ]
-    i+:1]
-  lsrc:".k.gkapl.redfastget::{ [f] ",lrf,"nul}\n.k.gkapl.redrowget::{ [f] ",lrr,"nul}\n.k.gkapl.scanfget::{ [f] ",lsf,"nul}\n.k.gkapl.evecget::{ [f] ",lev,"nul}"
-  . lsrc
-  ks:!inl; i:0
+    i+:1];
+  lsrc:".k.gkapl.redfastget::{ [f] ",lrf,"nul}\n.k.gkapl.redrowget::{ [f] ",lrr,"nul}\n.k.gkapl.scanfget::{ [f] ",lsf,"nul}\n.k.gkapl.evecget::{ [f] ",lev,"nul}";
+  . lsrc;
+  ks:!inl; i:0;
   while[i<#ks;
     nm:ks@i; mc:inl[nm]; key:`$("f",$nm)
     if[((#(mc@0))>0); inlm[key]:mc@0]
     if[((#(mc@1))>0); inld[key]:mc@1]
-    i+:1]
-  nul}
+    i+:1];
+  :(nul)]}
 regbuild[]

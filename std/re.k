@@ -4,22 +4,22 @@
 / Matching is full-string (anchored at start and end), as in nsl re.k Match.
 
 rxat::{[p;j] $[(j<#p); p@j; -1]}
-rxliteral::{[c] m:256#0; m[c]:1; m}
-rxdigits::{[rxinv] m:256#0; i:48; while[i<58; m[i]:1; i+:1]; $[rxinv=1; 1-m; m]}
-rxletters::{[rxinv] m:256#0; i:65; while[i<91; m[i]:1; i+:1]; i:97; while[i<123; m[i]:1; i+:1]; $[rxinv=1; 1-m; m]}
-rxword::{[rxinv] m:rxletters[0]|rxdigits[0]; m[95]:1; $[rxinv=1; 1-m; m]}
-rxspace::{[rxinv] m:256#0; m[32]:1; m[9]:1; m[10]:1; m[13]:1; $[rxinv=1; 1-m; m]}
+rxliteral::{[c]if[1; m:256#0; m[c]:1; :(m)]}
+rxdigits::{[rxinv]if[1; m:256#0; i:48; while[i<58; m[i]:1; i+:1]; :($[rxinv=1; 1-m; m])]}
+rxletters::{[rxinv]if[1; m:256#0; i:65; while[i<91; m[i]:1; i+:1]; i:97; while[i<123; m[i]:1; i+:1]; :($[rxinv=1; 1-m; m])]}
+rxword::{[rxinv]if[1; m:rxletters[0]|rxdigits[0]; m[95]:1; :($[rxinv=1; 1-m; m])]}
+rxspace::{[rxinv]if[1; m:256#0; m[32]:1; m[9]:1; m[10]:1; m[13]:1; :($[rxinv=1; 1-m; m])]}
 
-rxescmask::{[c]
+rxescmask::{[c]if[1;
   if[(c=100)|(c=68); :$[c=100; rxdigits[0]; rxdigits[1]]];
   if[(c=119)|(c=87); :$[c=119; rxword[0]; rxword[1]]];
   if[(c=115)|(c=83); :$[c=115; rxspace[0]; rxspace[1]]];
   if[c=110; :rxliteral[10]];
   if[c=116; :rxliteral[9]];
   if[c=114; :rxliteral[13]];
-  :rxliteral[c]}
+  :rxliteral[c]]}
 
-rxparseclass::{[p;i]
+rxparseclass::{[p;i]if[1;
   n:#p; j:i; neg:0;
   if[(j<n)&((rxat[p;j])=94); neg:1; j+:1];
   m:256#0;
@@ -46,9 +46,9 @@ rxparseclass::{[p;i]
   if[~(j<n); '"REGEX ERROR"];
   if[~((rxat[p;j])=93); '"REGEX ERROR"];
   if[neg=1; m:1-m];
-  (m;j+1)}
+  :((m;j+1))]}
 
-rxparsequant::{[p;i;node]
+rxparsequant::{[p;i;node]if[1;
   n:#p; j:i; nd:node;
   if[j<n;
     c:rxat[p;j];
@@ -75,9 +75,9 @@ rxparsequant::{[p;i;node]
       nd:(`rrep;nd;mn;mx)];
     if[(j<n)&((rxat[p;j])=63); j+:1];
   ];
-  (nd;j)}
+  :((nd;j))]}
 
-rxparseatom::{[p;i]
+rxparseatom::{[p;i]if[1;
   n:#p; j:i;
   if[~(j<n); '"REGEX ERROR"];
   c:rxat[p;j];
@@ -97,9 +97,9 @@ rxparseatom::{[p;i]
     if[~((j+1)<n); '"REGEX ERROR"];
     :((`rcls;rxescmask[rxat[p;j+1]]);j+2)];
   if[(c=42)|(c=43)|(c=63)|(c=123); '"REGEX ERROR"];
-  :((`rcls;rxliteral[c]);j+1)}
+  :((`rcls;rxliteral[c]);j+1)]}
 
-rxparseseq::{[p;i]
+rxparseseq::{[p;i]if[1;
   n:#p; o:kv 0#0; j:i; go:1;
   while[(j<n)&go;
     c:rxat[p;j];
@@ -111,9 +111,9 @@ rxparseseq::{[p;i]
       o:o,,(r2@0);
       j:r2@1]];
   nd:$[(#o)=0; (`rseq;()); $[(#o)=1; o@0; (`rseq;o)]];
-  (nd;j)}
+  :((nd;j))]}
 
-rxparsealt::{[p;i]
+rxparsealt::{[p;i]if[1;
   n:#p;
   r:rxparseseq[p;i];
   parts:kv 0#0; parts:parts,,(r@0); j:r@1;
@@ -123,26 +123,26 @@ rxparsealt::{[p;i]
     parts:parts,,(r@0);
     j:r@1];
   nd:$[(#parts)=1; parts@0; (`ralt;parts)];
-  (nd;j)}
+  :((nd;j))]}
 
-rxstep::{[m;pos;txt]
+rxstep::{[m;pos;txt]if[1;
   n:#txt; out:(n+1)#0; i:0;
   while[i<n;
     if[pos@i;
       if[(m@(txt@i))=1; out[i+1]:1]];
     i+:1];
-  out}
+  :(out)]}
 
-rxstarfrom::{[atom;pos;txt]
+rxstarfrom::{[atom;pos;txt]if[1;
   seen:pos; front:pos; go:1;
   while[go;
     nxt:rxmnode[atom;front;txt];
     new:nxt&(~seen);
     if[(1=+/new); seen:seen|new; front:new];
     if[~(1=+/new); go:0]];
-  seen}
+  :(seen)]}
 
-rxmnode::{[node;pos;txt]
+rxmnode::{[node;pos;txt]if[1;
   tag:node@0;
   if[tag~`rcls; :rxstep[node@1;pos;txt]];
   if[tag~`rbol;
@@ -186,9 +186,9 @@ rxmnode::{[node;pos;txt]
       front:nxt;
       k+:1];
     :seen];
-  '"REGEX ERROR"}
+  :('"REGEX ERROR")]}
 
-rxmatch::{[p;t]
+rxmatch::{[p;t]if[1;
   pat:0j+ic cvec p;
   txt:0j+ic cvec t;
   n:#pat;
@@ -198,7 +198,7 @@ rxmatch::{[p;t]
   pos:(1+#txt)#0;
   pos[0]:1;
   res:rxmnode[nd;pos;txt];
-  res@(#txt)}
+  :(res@(#txt))]}
 
 Qre::(monoerr;{[p;t] rxmatch[p;t]})
 Qregex::Qre
