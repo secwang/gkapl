@@ -172,6 +172,42 @@ if [ "$OUT" != "before off" ]; then
   exit 1
 fi
 
+# shebang header: skipped as a script argument, in pipes, and on direct exec
+printf '#!/usr/bin/env gkapl\n⎕←6×7\n' > "$TMP/shebang.gkapl"
+OUT=$("$ROOT/bin/gkapl" "$TMP/shebang.gkapl" 2>&1)
+if [ "$OUT" != "42" ]; then
+  echo "FAIL shebang script: got [$OUT]" >&2
+  exit 1
+fi
+printf '#!/usr/bin/env gkapl\n1+1\n' > "$TMP/shebang.in"
+OUT=$("$ROOT/bin/gkapl" < "$TMP/shebang.in" 2>&1)
+if [ "$OUT" != "2" ]; then
+  echo "FAIL shebang pipe: got [$OUT]" >&2
+  exit 1
+fi
+printf '#!/usr/bin/env gkapl\n⎕←6×7\n' > "$TMP/shebang_exec.gkapl"
+chmod +x "$TMP/shebang_exec.gkapl"
+OUT=$(PATH="$ROOT/bin:$PATH" "$TMP/shebang_exec.gkapl" 2>&1)
+if [ "$OUT" != "42" ]; then
+  echo "FAIL shebang direct exec: got [$OUT]" >&2
+  exit 1
+fi
+printf "#!/usr/bin/env gkapl -S 'quoted'\n1+1\n" > "$TMP/shebang_quote.gkapl"
+OUT=$("$ROOT/bin/gkapl" "$TMP/shebang_quote.gkapl" 2>&1)
+if [ "$OUT" != "2" ]; then
+  echo "FAIL shebang with quote: got [$OUT]" >&2
+  exit 1
+fi
+printf '#!/usr/bin/env gkapl\n1+\n' > "$TMP/shebang_err.gkapl"
+if "$ROOT/bin/gkapl" "$TMP/shebang_err.gkapl" > "$TMP/shebang_err.out" 2> "$TMP/shebang_err.err"; then
+  echo "FAIL shebang error status" >&2
+  exit 1
+fi
+if ! grep -Fq "$TMP/shebang_err.gkapl:2: SYNTAX ERROR" "$TMP/shebang_err.err"; then
+  echo "FAIL shebang line numbering: $(cat "$TMP/shebang_err.err")" >&2
+  exit 1
+fi
+
 # the loader must work when the project directory is renamed
 mkdir "$TMP/renamed"
 mkdir "$TMP/renamed/bin"
@@ -734,4 +770,4 @@ if grep -Eq '^[ ]*\^$' "$TMP/proddevenv.err" || grep -Fq "in dfn" "$TMP/proddeve
   exit 1
 fi
 
-echo "PASS shell checks (redirect, K mode x, no workspace save/load, directives, )off, runfile, recursion, lib loading, package folders, GKAPLPATH, quad W, quad ffi, display trains, embedding, renamed loader, error location, debug flag not consumed, quad p, quad output, quad pp)"
+echo "PASS shell checks (redirect, K mode x, no workspace save/load, directives, )off, shebang, runfile, recursion, lib loading, package folders, GKAPLPATH, quad W, quad ffi, display trains, embedding, renamed loader, error location, debug flag not consumed, quad p, quad output, quad pp)"

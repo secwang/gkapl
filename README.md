@@ -113,11 +113,13 @@ make gk                      # fetch/build the pinned gk as ./gk
 ./bin/gkapl                  # interactive APL REPL
 ./bin/gkapl script.gkapl     # run an APL file
 printf '2 3⍴⍳6\n' | ./bin/gkapl   # pipe mode (auto-quiet, no prompts)
-./t/run_tests                # run core APL language tests (735 cases)
-./t/run_lib_tests            # run optional package tests (56 cases)
+./t/run_tests                # run core APL language tests (740 cases)
+./t/run_lib_tests            # run optional package tests (63 cases)
 ```
 
-APL source files use the default extension `.gkapl`.
+APL source files use the default extension `.gkapl`.  A leading `#!` line is
+ignored, so scripts can start with `#!/usr/bin/env gkapl` and run directly
+after `chmod +x`; line numbers in error messages still count that first line.
 
 Classic APL workspace `)save`/`)load` are not supported.  They were removed
 for performance and memory rather than retained for feature completeness;
@@ -717,7 +719,7 @@ and evaluates it in gk's `gkapl` namespace via dot-eval.  This gives:
 
 ## Status / known limitations
 
-Implemented and covered by the core K test suite (735 core cases):
+Implemented and covered by the core K test suite (740 core cases):
 
 - core arithmetic, comparisons, match/tally/depth, residue/log/power/circle
   (including real-valued extended circle codes 9..12 and ¯9/¯10),
@@ -805,10 +807,10 @@ Known issues, accepted as gk limits:
 ## Tests
 
 ```sh
-./t/run_tests        # K runner plus shell checks (redirect, K-mode x, removed workspace commands, lib loading, embedding, renamed loader)
-# => passed 735/735
-# => PASS shell checks (redirect, K mode x, no workspace save/load, directives, )off, runfile, recursion, lib loading, package folders, GKAPLPATH, quad W, quad ffi, display trains, embedding, renamed loader, error location, debug flag not consumed, quad p, quad output, quad pp)
-./t/run_lib_tests    # optional packages (loads 'all'): 56 cases
+./t/run_tests        # K runner plus shell checks (redirect, K-mode x, shebang, removed workspace commands, lib loading, embedding, renamed loader)
+# => passed 740/740
+# => PASS shell checks (redirect, K mode x, no workspace save/load, directives, )off, shebang, runfile, recursion, lib loading, package folders, GKAPLPATH, quad W, quad ffi, display trains, embedding, renamed loader, error location, debug flag not consumed, quad p, quad output, quad pp)
+./t/run_lib_tests    # optional packages (loads 'all'): 63 cases
 ./examples/k/exampletests  # local: lib, SQL, gkapldb, HKEX, JSON, YAML, ALE, jthink, aplthink, serialization, python embed
 ```
 

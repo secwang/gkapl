@@ -57,6 +57,10 @@ statement separator).
 ### 2.1 Comments and separators
 
 - `⍝` starts a comment to end of line.
+- A source starting with `#!` skips that first line (shebang); `#` is not a
+  comment elsewhere.  Script files and loaded packages may therefore begin
+  with `#!/usr/bin/env gkapl`, and file:line error locations still count
+  the shebang line.
 - `⋄` and newline separate statements.  Inside a dfn, newline and `⋄` both
   separate dfn clauses/statements.
 - `;` separates bracket index axes (inside `[...]`).
@@ -948,4 +952,6 @@ error without touching the filesystem.
   repeatedly from another K process; only the first load executes, preserving
   APL state, and `gkapl.runfile[path]` / `⎕runfile 'path'` execute further
   scripts.  Script and `runfile` execution passes gk directives (`\p`,
-  `\zc`, `\j`) through and honours `)off` as a clean stop.
+  `\zc`, `\j`) through and honours `)off` as a clean stop.  A script file
+  whose first line starts with `#!` skips that line, so executable
+  `#!/usr/bin/env gkapl` scripts run directly.

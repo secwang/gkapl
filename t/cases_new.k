@@ -562,3 +562,10 @@ cs5:cs5,,("dfn_display_source";"f←{⍵+1}\nf";"{[x]add2[x;1j]} {[x;y]add2[y;1j
 cs5:cs5,,("dfn_display_quad_source";"g←{⎕←1}\ng";"{[x]ap1[fdisplay;1j]} {[x;y]ap1[fdisplay;1j]}")
 cs5:cs5,,("dfn_guard_no_fallback";"f←{⍵=0:1}\nf 1";"DOMAIN ERROR")
 cs5:cs5,,("mod_outer_undef";"{zzmodout+←1} 0";"VALUE ERROR")
+
+/ ---- shebang header ----
+cs5:cs5,,("shebang_skip";"#!/usr/bin/env gkapl\n1+2";"3")
+cs5:cs5,,("shebang_dfn";"#!gkapl\nf←{⍵×2}\nf 4";"8")
+cs5:cs5,,("shebang_only";"#!/usr/bin/env gkapl";"")
+cs5:cs5,,("hash_not_shebang";"1+#2";"SYNTAX ERROR")
+cs5:cs5,,("shebang_quote";"#!/x -S 'q'\n1+2";"3")

@@ -30,11 +30,11 @@ write tests for the language, or use APL's array notation for computation.
 - Settings / precision / gk basics: `docs/SETTINGS.md`.
 - Benchmarks: `docs/BENCHMARK.md`.
 - Tests: `./t/run_tests` (loads `t/cases.k`, `t/cases_tacit.k`,
-  `t/cases_new.k`; 735 core cases, plus shell checks for redirect, K-mode
+  `t/cases_new.k`; 740 core cases, plus shell checks for redirect, K-mode
   `x`, removed workspace save/load commands, optional lib loading/`GKAPLPATH`, embedding and
   reload, and renamed-directory loading).  Companion gk skill:
   `contrib/skills/gk/SKILL.md`.  Optional package tests: `./t/run_lib_tests`
-  (56 cases; loads `'all'`).  Example tests: `./examples/k/exampletests` runs
+  (63 cases; loads `'all'`).  Example tests: `./examples/k/exampletests` runs
   lib + example tests (SQL, gkapldb, ALE, YAML, JSON, serialization, HKEX,
   jthink, aplthink).  The runner does not make outbound requests.
   `web.gkapl` is a hand-run demo.
@@ -81,7 +81,7 @@ stdin is piped or a file argument is given.
 # one expression per line, evaluated with shared session state
 printf 'x←⍳5\n+/x\n' | gkapl
 
-# run an APL script file
+# run an APL script file (a leading #! shebang line is skipped)
 gkapl script.gkapl
 
 # inside the repo without installing (run make gk once first)
