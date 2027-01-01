@@ -51,9 +51,9 @@ Simplicity comes first, including before performance.  Performance is
 pursued through lowering and thin gk usage rather than runtime performance
 machinery.
 
-## Performance over completeness (性能优于完善)
+## Performance over completeness
 
-Performance comes before completeness: 性能优于完善.  Simplicity still comes
+Performance comes before completeness.  Simplicity still comes
 first, including before performance; this principle applies when deciding
 whether to keep an extra feature, source record, or table merely for
 completeness.  Prefer the smaller, faster, leaner runtime over feature
@@ -119,7 +119,7 @@ concrete, common need:
   lambdas and drops those tables after each statement, emitting compile-time
   runtime class checks (`isfn`/`isopv`/`gcls`) so global reassignments do
   not need source retention or recompilation.  Per "performance over
-  completeness" (性能优于完善), workspace source replay was removed rather
+  completeness", workspace source replay was removed rather
   than retained for `)save`/`)load`.  Aggressive compile-time lowering and
   simple JIT-style compilation are allowed; runtime caching is the boundary.
 - A second runtime/array engine independent of gk.  Compilation must target
@@ -160,7 +160,7 @@ more layers around it.
 | gk statement filename interning + production debug-slot omission | per-statement filename copies, empty-runtime ~41 MB | ~30 MB dev / ~24 MB prod footprint | keep, memory |
 | gk dict initial capacity 0 + dynamic growth | 128-slot dict buffers for every empty/small dict | ~7 MB saved in the boot workspace | keep, memory |
 | gk dynamic `params[]` pool + removing dead `locals[]` pool | fixed 2.1 MB + 4.26 MB pools | ~6.3 MB saved in empty runtime | keep, memory |
-| Workspace `)save`/`)load` and global-assignment source replay (`wssrc`) | source retention and serialization tables for workspace snapshots | feature removed | remove, performance over completeness (性能优于完善) |
+| Workspace `)save`/`)load` and global-assignment source replay (`wssrc`) | source retention and serialization tables for workspace snapshots | feature removed | remove, performance over completeness |
 
 Matrix row reductions for the static associative primitives (`+`/`×`/`⌈`/`⌊`) use
 registry-generated row handlers (`+/'x`, ...) on rank-2 numeric arrays; the

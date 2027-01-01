@@ -122,7 +122,7 @@ APL source files use the default extension `.gkapl`.
 
 Classic APL workspace `)save`/`)load` are not supported.  They were removed
 for performance and memory rather than retained for feature completeness;
-see `docs/DESIGN.md` ("Performance over completeness (性能优于完善)").
+see `docs/DESIGN.md` ("Performance over completeness").
 `)`-prefixed input other than `)off` is not a workspace command and is
 parsed as APL, so it fails without reading or writing `.gkws` files.
 
