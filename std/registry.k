@@ -1,245 +1,186 @@
-/ gkapl primitive and operator registry: the single declaration point.
-/ Simplicity comes first: each entry declares only the primitive data.
-/   k  kind (`fn / `op / `spec / `punct)
-/   g  primary display glyph
-/   a  extra accepted glyph spellings (GNU APL aliases)
-/ Function entries (`fn) add:
-/   p    function pair value (monadic; dyadic) or axis-capable 4-list
-/   inv  1 marks the pair as its own inverse (optional)
-/   di   dyadic power-inverse lambda (optional)
-/   si   scan-inverse pair or `selfscan (optional)
-/   rid  reduce identity (optional)
-/   rf   fast reduce handler (optional)
-/   sf   fast scan handler (optional)
-/   e    1 marks an elementwise primitive for fast each (optional)
-/   role fast-path role: `plus / `times for native inner product (optional)
-/ Operator entries (`op) add:
-/   c    constructor function name (global emitted by the compiler)
-/   m    mode: `post (c[base]), `arg (c[base;operand]), `jot (special)
-/   dy   value-left dyadic handler name, e.g. "slashd" (optional)
-/   bare bare-operator pair name, e.g. "fslash" (optional)
-/ regbuild derives gd (glyph table), dfnglyph, f<name> globals, reduce/scan
-/ tables, inverse entries and operator dispatch from reg.
+/ primitive function pair globals referenced by compiled gk source
+fplus::(fasn;add2)
+fminus::(sneg;sub2)
+ftimes::(sgnv;mul2)
+fdivide::(div1;div2)
+fceiling::(apceil;mx)
+ffloor::(apfloor;mn)
+fabs::(sabs;resv)
+fbinom::(factv;chov)
+fcircle::({[x] x*3.141592653589793};circ2v)
+fand::(monoerr;lcmv)
+for::(monoerr;gcdv)
+fnand::(monoerr;nand2)
+fnor::(monoerr;nor2)
+fless::(monoerr;lt2)
+fle::(monoerr;le)
+fequal::(monoerr;eq2)
+fge::(monoerr;ge)
+fgreater::(monoerr;gt2)
+fneq::(nubmask;neq)
+fmatch::(depth;matcheq)
+fnotmatch::(tally;{[x;y] 1-matcheq[x;y]})
+frho::(shp0;rho2)
+fcomma::(ravel;cat2)
+fcomma1::(fasn;lam2)
+frev::(revlast;rotlast2;revaxm;rotaxd)
+frev1::(revfirst;rotfirst2;revaxm;rotaxd)
+ftranspose::(trans;trans2;nyi2;nyi2)
+ftake::(first1;take2m;nyi2;nyi2)
+fdrop::(monoerr;drop2m;nyi2;nyi2)
+fenclose::(box;part2)
+fpick::(first1;pick2)
+findex::(monoerr;index2)
+fmember::(enlist1;member2)
+ffind::(monoerr;find2)
+finterval::(where1;interval2)
+fiota::(iota1;iota2)
+fgradeup::({[x] sIO+<x};gradeup2)
+fgradedown::({[x] sIO+>x};gradedown2)
+fformat::({[x] fmtval x};fmt2)
+fexecute::(execstr;nyi2)
+fdomino::(dom1;dom2)
+fdecode::(monoerr;decode2)
+fencode::(monoerr;encode2)
+floga::({[x] log x};{[x;y] (log y)%log x})
+froll::(roll1;roll2)
+fpower::({[x] exp x};pow2)
+finter::(monoerr;inter2)
+funion::(uniq;union2)
+fwithout::(without1;without2)
+fleft::(hide1;{[x;y] x})
+fright::(fasn;{[x;y] y})
+fdisplay::(disp;monoerr)
 
-mkd:{[ps]if[1; d:.(); i:0; while[i<#ps; kk:ps@i; vv:ps@(i+1); d[kk]:vv; i+:2]; :(d)]}
-reg:.()
-defreg:{[nm;k;g;a;x]if[1; x[`k]:k; x[`g]:g; x[`a]:a; reg[nm]:x; :(nul)]}
-deffn:{[nm;g;a;p;s]if[1; x:mkd s; x[`p]:p; :(defreg[nm;`fn;g;a;x])]}
-defp:{[nm;g;p] deffn[nm;g;();p;()]}
-defa:{[nm;g;a;p] deffn[nm;g;a;p;()]}
-defi:{[nm;g;p] deffn[nm;g;();p;(`inv;1)]}
-defop:{[nm;g;a;c;m;s]if[1; x:mkd s; x[`c]:c; x[`m]:m; :(defreg[nm;`op;g;a;x])]}
-defsym:{[nm;k;g;a] defreg[nm;k;g;a;.()]}
+/ flat registry rows: (name; kind; glyph; aliases; data...)
+regr:((`plus;`fn;"+";();(`inv;1;`rid;0j;`rf;`rfplus;`rr;`rfrowplus;`sf;`sfplus;`si;(invscanplus;monoerr);`di;diadd;`role;`plus;`e;1));(`minus;`fn;"-";();(`inv;1;`rid;0j;`di;disub;`e;1));(`times;`fn;"×";();(`rid;1j;`rf;`rftimes;`rr;`rfrowtimes;`sf;`sftimes;`di;dimul;`role;`times;`e;1));(`divide;`fn;"÷";();(`inv;1;`rid;1j;`di;didiv;`e;1));(`ceiling;`fn;"⌈";();(`rid;0j;`rf;`rfmax;`rr;`rfrowmax;`sf;`sfmax;`e;1));(`floor;`fn;"⌊";();(`rid;0j;`rf;`rfmin;`rr;`rfrowmin;`sf;`sfmin;`e;1));(`abs;`fn;"|";(,"∣");());(`binom;`fn;"!";();());(`circle;`fn;"○";();());(`and;`fn;"∧";();(`rid;1j;`rf;`rflcm));(`or;`fn;"∨";();(`rid;0j;`rf;`rfgcd));(`nand;`fn;"⍲";();());(`nor;`fn;"⍱";();());(`less;`fn;"<";();(`e;1));(`le;`fn;"≤";();());(`equal;`fn;"=";();(`e;1));(`ge;`fn;"≥";();());(`greater;`fn;">";();(`e;1));(`neq;`fn;"≠";();(`si;`selfscan));(`match;`fn;"≡";();());(`notmatch;`fn;"≢";();());(`rho;`fn;"⍴";(,"ρ");());(`comma;`fn;",";();(`rid;emp));(`comma1;`fn;"⍪";();());(`rev;`fn;"⌽";();(`inv;1));(`rev1;`fn;"⊖";();(`inv;1));(`transpose;`fn;"⍉";();(`inv;1));(`take;`fn;"↑";();());(`drop;`fn;"↓";();());(`enclose;`fn;"⊂";();());(`pick;`fn;"⊃";();());(`index;`fn;"⌷";();());(`member;`fn;"∊";(,"ϵ");());(`find;`fn;"⍷";();());(`interval;`fn;"⍸";();());(`iota;`fn;"⍳";(,"ι");());(`gradeup;`fn;"⍋";();());(`gradedown;`fn;"⍒";();());(`format;`fn;"⍕";();());(`execute;`fn;"⍎";();());(`domino;`fn;"⌹";();());(`decode;`fn;"⊥";();());(`encode;`fn;"⊤";();());(`loga;`fn;"⍟";();());(`roll;`fn;"?";();());(`power;`fn;"⋆";(,"*");());(`inter;`fn;"∩";();());(`union;`fn;"∪";();());(`without;`fn;"∼";(,"~");());(`left;`fn;"⊣";();());(`right;`fn;"⊢";();(`inv;1));(`display;`fn;"⎕←";();());(`each;`op;"¨";();"opeach";`post;());(`slash;`op;"/";();"opred";`post;(`dy;"slashd";`bare;"fslash"));(`slash1;`op;"⌿";();"opred1";`post;(`dy;"slash1d";`bare;"fslash"));(`bslash;`op;"\\";();"opscan";`post;(`dy;"bslashd";`bare;"fbslash"));(`bslash1;`op;"⍀";();"opscan1";`post;(`dy;"bslash1d";`bare;"fbslash"));(`dot;`op;".";();"opinner";`arg;());(`jot;`op;"∘";();"";`jot;());(`rank;`op;"⍤";();"oprank";`arg;());(`powerop;`op;"⍣";();"oppow";`arg;());(`commute;`op;"⍨";();"opcomm";`post;());(`key;`op;"⌸";();"opkey";`post;());(`stencil;`op;"⌺";();"opstencil";`arg;());(`variant;`op;"⍠";();"opvariant";`arg;());(`over;`op;"⍥";();"opover";`arg;());(`at;`op;"@";();"opat";`arg;());(`alpha;`spec;"⍺";());(`omega;`spec;"⍵";());(`zilde;`spec;"⍬";());(`nabla;`spec;"∇";());(`quad;`spec;"⎕";());(`alphaop;`spec;"⍺⍺";());(`omegaop;`spec;"⍵⍵";());(`nablaop;`spec;"∇∇";());(`lp;`punct;"(";());(`rp;`punct;")";());(`lb;`punct;"[";());(`rb;`punct;"]";());(`lc;`punct;"{";());(`rc;`punct;"}";());(`semi;`punct;";";());(`colon;`punct;":";());(`assign;`punct;"←";());(`diamond;`punct;"⋄";(,"◊"));(`comment;`punct;"⍝";());(`arrow;`punct;"→";());(`highminus;`punct;"¯";()))
 
-/ ---- primitive functions ----
-deffn[`plus;"+";();(fasn;add2);(`inv;1;`rid;0j;`rf;`rfplus;`rr;`rfrowplus;`sf;`sfplus;`si;(invscanplus;monoerr);`di;diadd;`role;`plus;`e;1)]
-deffn[`minus;"-";();(sneg;sub2);(`inv;1;`rid;0j;`di;disub;`e;1)]
-deffn[`times;"×";();(sgnv;mul2);(`rid;1j;`rf;`rftimes;`rr;`rfrowtimes;`sf;`sftimes;`di;dimul;`role;`times;`e;1)]
-deffn[`divide;"÷";();(div1;div2);(`inv;1;`rid;1j;`di;didiv;`e;1)]
-deffn[`ceiling;"⌈";();(apceil;mx);(`rid;0j;`rf;`rfmax;`rr;`rfrowmax;`sf;`sfmax;`e;1)]
-deffn[`floor;"⌊";();(apfloor;mn);(`rid;0j;`rf;`rfmin;`rr;`rfrowmin;`sf;`sfmin;`e;1)]
-defa[`abs;"|";(,"∣");(sabs;resv)]
-defp[`binom;"!";(factv;chov)]
-defp[`circle;"○";({[x] x*3.141592653589793};circ2v)]
-deffn[`and;"∧";();(monoerr;lcmv);(`rid;1j;`rf;`rflcm)]
-deffn[`or;"∨";();(monoerr;gcdv);(`rid;0j;`rf;`rfgcd)]
-defp[`nand;"⍲";(monoerr;nand2)]
-defp[`nor;"⍱";(monoerr;nor2)]
-deffn[`less;"<";();(monoerr;lt2);(`e;1)]
-defp[`le;"≤";(monoerr;le)]
-deffn[`equal;"=";();(monoerr;eq2);(`e;1)]
-defp[`ge;"≥";(monoerr;ge)]
-deffn[`greater;">";();(monoerr;gt2);(`e;1)]
-deffn[`neq;"≠";();(nubmask;neq);(`si;`selfscan)]
-defp[`match;"≡";(depth;matcheq)]
-defp[`notmatch;"≢";(tally;{[x;y] 1-matcheq[x;y]})]
-defa[`rho;"⍴";(,"ρ");(shp0;rho2)]
-deffn[`comma;",";();(ravel;cat2);(`rid;emp)]
-defp[`comma1;"⍪";(fasn;lam2)]
-defi[`rev;"⌽";(revlast;rotlast2;revaxm;rotaxd)]
-defi[`rev1;"⊖";(revfirst;rotfirst2;revaxm;rotaxd)]
-defi[`transpose;"⍉";(trans;trans2;nyi2;nyi2)]
-defp[`take;"↑";(first1;take2m;nyi2;nyi2)]
-defp[`drop;"↓";(monoerr;drop2m;nyi2;nyi2)]
-defp[`enclose;"⊂";(box;part2)]
-defp[`pick;"⊃";(first1;pick2)]
-defp[`index;"⌷";(monoerr;index2)]
-defa[`member;"∊";(,"ϵ");(enlist1;member2)]
-defp[`find;"⍷";(monoerr;find2)]
-defp[`interval;"⍸";(where1;interval2)]
-defa[`iota;"⍳";(,"ι");(iota1;iota2)]
-defp[`gradeup;"⍋";({[x] sIO+<x};gradeup2)]
-defp[`gradedown;"⍒";({[x] sIO+>x};gradedown2)]
-defp[`format;"⍕";({[x] fmtval x};fmt2)]
-defp[`execute;"⍎";(execstr;nyi2)]
-defp[`domino;"⌹";(dom1;dom2)]
-defp[`decode;"⊥";(monoerr;decode2)]
-defp[`encode;"⊤";(monoerr;encode2)]
-defp[`loga;"⍟";({[x] log x};{[x;y] (log y)%log x})]
-defp[`roll;"?";(roll1;roll2)]
-defa[`power;"⋆";(,"*");({[x] exp x};pow2)]
-defp[`inter;"∩";(monoerr;inter2)]
-defp[`union;"∪";(uniq;union2)]
-defa[`without;"∼";(,"~");(without1;without2)]
-deffn[`left;"⊣";();(hide1;{[x;y] x});()]
-defi[`right;"⊢";(fasn;{[x;y] y})]
-defp[`display;"⎕←";(disp;monoerr)]
+/ inline implementation globals: canonical name -> (monadic; dyadic)
+inlr:((`plus;("fasn";"add2"));(`minus;("sneg";"sub2"));(`times;("sgnv";"mul2"));(`divide;("div1";"div2"));(`ceiling;("apceil";"mx"));(`floor;("apfloor";"mn"));(`abs;("sabs";"resv"));(`rho;("shp0";"rho2"));(`comma;("ravel";"cat2"));(`iota;("iota1";"iota2"));(`less;("";"lt2"));(`le;("";"le"));(`equal;("";"eq2"));(`ge;("";"ge"));(`greater;("";"gt2"));(`neq;("";"neq"));(`nand;("";"nand2"));(`nor;("";"nor2"));(`and;("";"lcmv"));(`or;("";"gcdv"));(`decode;("";"decode2"));(`encode;("";"encode2"));(`match;("depth";"matcheq"));(`notmatch;("tally";""));(`interval;("where1";"interval2"));(`find;("";"find2"));(`without;("without1";"without2"));(`union;("uniq";"union2"));(`member;("enlist1";"member2"));(`inter;("";"inter2"));(`take;("first1";"take2m"));(`drop;("";"drop2m"));(`rev;("revlast";"rotlast2"));(`rev1;("revfirst";"rotfirst2"));(`transpose;("trans";"trans2"));(`enclose;("box";"part2"));(`pick;("first1";"pick2"));(`index;("";"index2"));(`power;("";"pow2"));(`circle;("";"circ2v"));(`binom;("factv";"chov"));(`roll;("roll1";"roll2"));(`domino;("dom1";"dom2")))
 
-/ ---- primitive operators ----
-defop[`each;"¨";();"opeach";`post;()]
-defop[`slash;"/";();"opred";`post;(`dy;"slashd";`bare;"fslash")]
-defop[`slash1;"⌿";();"opred1";`post;(`dy;"slash1d";`bare;"fslash")]
-defop[`bslash;"\\";();"opscan";`post;(`dy;"bslashd";`bare;"fbslash")]
-defop[`bslash1;"⍀";();"opscan1";`post;(`dy;"bslash1d";`bare;"fbslash")]
-defop[`dot;".";();"opinner";`arg;()]
-defop[`jot;"∘";();"";`jot;()]
-defop[`rank;"⍤";();"oprank";`arg;()]
-defop[`powerop;"⍣";();"oppow";`arg;()]
-defop[`commute;"⍨";();"opcomm";`post;()]
-defop[`key;"⌸";();"opkey";`post;()]
-defop[`stencil;"⌺";();"opstencil";`arg;()]
-defop[`variant;"⍠";();"opvariant";`arg;()]
-defop[`over;"⍥";();"opover";`arg;()]
-defop[`at;"@";();"opat";`arg;()]
-
-/ ---- inline implementation globals: canonical name -> (monadic; dyadic) ----
-inl:.()
-inl[`plus]:("fasn";"add2")
-inl[`minus]:("sneg";"sub2")
-inl[`times]:("sgnv";"mul2")
-inl[`divide]:("div1";"div2")
-inl[`ceiling]:("apceil";"mx")
-inl[`floor]:("apfloor";"mn")
-inl[`abs]:("sabs";"resv")
-inl[`rho]:("shp0";"rho2")
-inl[`comma]:("ravel";"cat2")
-inl[`iota]:("iota1";"iota2")
-inl[`less]:("";"lt2")
-inl[`le]:("";"le")
-inl[`equal]:("";"eq2")
-inl[`ge]:("";"ge")
-inl[`greater]:("";"gt2")
-inl[`neq]:("";"neq")
-inl[`nand]:("";"nand2")
-inl[`nor]:("";"nor2")
-inl[`and]:("";"lcmv")
-inl[`or]:("";"gcdv")
-inl[`decode]:("";"decode2")
-inl[`encode]:("";"encode2")
-inl[`match]:("depth";"matcheq")
-inl[`notmatch]:("tally";"")
-inl[`interval]:("where1";"interval2")
-inl[`find]:("";"find2")
-inl[`without]:("without1";"without2")
-inl[`union]:("uniq";"union2")
-inl[`member]:("enlist1";"member2")
-inl[`inter]:("";"inter2")
-inl[`take]:("first1";"take2m")
-inl[`drop]:("";"drop2m")
-inl[`rev]:("revlast";"rotlast2")
-inl[`rev1]:("revfirst";"rotfirst2")
-inl[`transpose]:("trans";"trans2")
-inl[`enclose]:("box";"part2")
-inl[`pick]:("first1";"pick2")
-inl[`index]:("";"index2")
-inl[`power]:("";"pow2")
-inl[`circle]:("";"circ2v")
-inl[`binom]:("factv";"chov")
-inl[`roll]:("roll1";"roll2")
-inl[`domino]:("dom1";"dom2")
-
-/ ---- special names and punctuation ----
-defsym[`alpha;`spec;"⍺";()]
-defsym[`omega;`spec;"⍵";()]
-defsym[`zilde;`spec;"⍬";()]
-defsym[`nabla;`spec;"∇";()]
-defsym[`quad;`spec;"⎕";()]
-defsym[`alphaop;`spec;"⍺⍺";()]
-defsym[`omegaop;`spec;"⍵⍵";()]
-defsym[`nablaop;`spec;"∇∇";()]
-defsym[`lp;`punct;"(";()]
-defsym[`rp;`punct;")";()]
-defsym[`lb;`punct;"[";()]
-defsym[`rb;`punct;"]";()]
-defsym[`lc;`punct;"{";()]
-defsym[`rc;`punct;"}";()]
-defsym[`semi;`punct;";";()]
-defsym[`colon;`punct;":";()]
-defsym[`assign;`punct;"←";()]
-defsym[`diamond;`punct;"⋄";(,"◊")]
-defsym[`comment;`punct;"⍝";()]
-defsym[`arrow;`punct;"→";()]
-defsym[`highminus;`punct;"¯";()]
-
-/ ---- derive tables and globals from reg ----
+/ ---- derive tables and globals from regr / inlr ----
 regbuild:{[]if[1;
-  gd::.();
+  gdt::.();
   dfnglyph::.();
-  freg::.();
   invreg::();
   redidreg::();
   scaninvreg::();
   dyinvreg::();
   rolereg::.();
+  inl::.();
   inlm::.();
   inld::.();
   opreg::.();
   opdy::.();
   opbare::.();
   oplead::.();
-  lrf:"";
-  lrr:"";
-  lsf:"";
-  lev:"";
-  ks:!reg;
+  elem::.();
+  nr:#regr;
+  dn:(nr#`a);
+  dg:kv(nr#0);
+  gcp:();
+  gkk:();
+  gnn:();
+  maxcp:-1;
+  lrf:();
+  lrr:();
+  lsf:();
+  lev:();
   i:0;
-  while[i<#ks;
-    nm:ks@i; e:reg[nm]; k:e[`k]; g:e[`g]
-    dfnglyph[nm]:g
-    gls:,(g)
-    aa:e[`a]
-    if[~(nul~aa); j:0; while[j<#aa; gls:gls,,aa@j; j+:1]]
-    j:0
+  while[i<nr;
+    r:regr@i;
+    nm:r@0;
+    k:r@1;
+    g:r@2;
+    aa:r@3;
+    dn[i]:nm;
+    dg[i]:g;
+    gls:,(g);
+    if[~((#aa)=0); j:0; while[j<#aa; gls:gls,,aa@j; j+:1]];
+    j:0;
     while[j<#gls;
-      gs:gls@j; bs:tovec ic gs
-      if[(#bs)>0; dd:ud[bs;0]; if[(#bs)=(dd@1); gk:`$("p",$dd@0); if[~(nul~gd[gk]); '"REGISTRY ERROR"]; gd[gk]:(k;nm)]]
-      j+:1]
+      gs:gls@j;
+      bs:tovec ic gs;
+      if[(#bs)>0;
+        dd:ud[bs;0];
+        if[(#bs)=(dd@1);
+          cp:dd@0;
+          gcp:gcp,,cp;
+          gkk:gkk,,k;
+          gnn:gnn,,nm;
+          if[cp>maxcp; maxcp:cp];
+        ];
+      ];
+      j+:1;
+    ];
     if[k=`fn;
-      p:e[`p]
-      if[~(isfn[p]); '"REGISTRY ERROR"]
-      freg[nm]:p
-      @[`.k.gkapl;`$("f",$nm);:;p]
-    ]
-    i+:1];
-  i:0;
-  while[i<#ks;
-    nm:ks@i; e:reg[nm]; k:e[`k]
-    if[k=`fn;
-      p:e[`p]
-      v:e[`inv]; if[~(nul~v); invadd[p;p]]
-      v:e[`rid]; if[~(nul~v); redidreg::redidreg,,(p;v)]
-      v:e[`rf]; if[~(nul~v); lrf:lrf,("if[f~f",($nm),";:",($v),"];")]
-      v:e[`rr]; if[~(nul~v); lrr:lrr,("if[f~f",($nm),";:",($v),"];")]
-      v:e[`sf]; if[~(nul~v); lsf:lsf,("if[f~f",($nm),";:",($v),"];")]
-      v:e[`si]; if[~(nul~v); iv:$[(v~`selfscan); opscanraw[p]; v]; scaninvreg::scaninvreg,,(p;iv)]
-      v:e[`di]; if[~(nul~v); dyinvreg::dyinvreg,,(p;v)]
-      v:e[`e]; if[~(nul~v); lev:lev,("if[f~f",($nm),";:1];")]
-      v:e[`role]; if[~(nul~v); rolereg[v]:p]
-    ]
+      props:r@4;
+      pidx:0;
+      while[pidx<#props;
+        pk:props@pidx;
+        v:props@(pidx+1);
+        if[(pk=`inv)|(pk=`rid)|(pk=`si)|(pk=`di); pr:@[.;("f",$nm);:]; if[(pr@0)=1; '"REGISTRY ERROR"']; p:pr@1];
+        if[pk=`inv; invadd[p;p]];
+        if[pk=`rid; redidreg::redidreg,,(p;v)];
+        if[pk=`rf; lrf:lrf,,("if[f~f",($nm),";:",($v),"];")];
+        if[pk=`rr; lrr:lrr,,("if[f~f",($nm),";:",($v),"];")];
+        if[pk=`sf; lsf:lsf,,("if[f~f",($nm),";:",($v),"];")];
+        if[pk=`si; iv:$[(v~`selfscan); opscanraw[p]; v]; scaninvreg::scaninvreg,,(p;iv)];
+        if[pk=`di; dyinvreg::dyinvreg,,(p;v)];
+        if[pk=`e; lev:lev,,("if[f~f",($nm),";:1];"); elem[nm]:1];
+        if[pk=`role; rolereg[v]:p];
+        pidx:pidx+2;
+      ];
+    ];
     if[k=`op;
-      if[(nul~(e[`c]))|(nul~(e[`m])); '"REGISTRY ERROR"]
-      opreg[nm]:e
-      v:e[`dy]; if[~(nul~v); opdy[nm]:v; oplead[nm]:1]
-      v:e[`bare]; if[~(nul~v); opbare[nm]:v]
-    ]
-    i+:1];
-  lsrc:".k.gkapl.redfastget::{ [f] ",lrf,"nul}\n.k.gkapl.redrowget::{ [f] ",lrr,"nul}\n.k.gkapl.scanfget::{ [f] ",lsf,"nul}\n.k.gkapl.evecget::{ [f] ",lev,"nul}";
+      opreg[nm]:.((`c;r@4);(`m;r@5));
+      props:r@6;
+      pidx:0;
+      while[pidx<#props;
+        pk:props@pidx;
+        v:props@(pidx+1);
+        if[pk=`dy; opdy[nm]:v; oplead[nm]:1];
+        if[pk=`bare; opbare[nm]:v];
+        pidx:pidx+2;
+      ];
+    ];
+    i+:1;
+  ];
+  dfnglyph::.+(dn;dg);
+  gdt::((maxcp+1)#nul);
+  i:0;
+  while[i<#gcp;
+    cp:gcp@i;
+    if[~(nul~gdt[cp]); '"REGISTRY ERROR"];
+    gdt[cp]:(gkk@i;gnn@i);
+    i+:1;
+  ];
+  lsrc:(".k.gkapl.redfastget::{ [f] ",(,/lrf),"nul}\n.k.gkapl.redrowget::{ [f] ",(,/lrr),"nul}\n.k.gkapl.scanfget::{ [f] ",(,/lsf),"nul}\n.k.gkapl.evecget::{ [f] ",(,/lev),"nul}");
   . lsrc;
-  ks:!inl; i:0;
-  while[i<#ks;
-    nm:ks@i; mc:inl[nm]; key:`$("f",$nm)
-    if[((#(mc@0))>0); inlm[key]:mc@0]
-    if[((#(mc@1))>0); inld[key]:mc@1]
-    i+:1];
-  :(nul)]}
-regbuild[]
+  ni:#inlr;
+  inlk:(ni#`a);
+  inlv:kv(ni#0);
+  imk:(ni#`a);
+  imv:kv(ni#0);
+  idk:(ni#`a);
+  idv:kv(ni#0);
+  i:0;
+  while[i<ni;
+    row:inlr@i;
+    nm:row@0;
+    mc:row@1;
+    key:`$("f",$nm);
+    inlk[i]:nm;
+    inlv[i]:mc;
+    imk[i]:key;
+    imv[i]:mc@0;
+    idk[i]:key;
+    idv[i]:mc@1;
+    i+:1;
+  ];
+  inl::.+(inlk;inlv);
+  inlm::.+(imk;imv);
+  inld::.+(idk;idv);
+  :(nul);
+]}
+regbuild[];

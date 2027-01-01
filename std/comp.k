@@ -37,7 +37,7 @@ zself:{[f] $[(zk@f)=`self; (zn@f)~"zzself"; 0]}
 zinn:{[f;tab]if[1; k:zk@f; if[~((k=`prim)|(k=`raw)|(k=`self)); :nul]; if[(#(zc@f))>0; :nul]; :(tab[`$zn@f])]}
 zinlm:{[f] zinn[f;inlm]}
 zinld:{[f] zinn[f;inld]}
-zelem:{[f]if[1; if[~((zk@f)=`prim); :0]; s:zn@f; if[~((#s)>1); :0]; bs:ic s; if[~((bs@0)=102); :0]; nm:`$1_s; e:reg[nm]; if[nul~e; :0]; if[~((e[`k])=`fn); :0]; v:e[`e]; if[nul~v; :0]; :(v=1)]}
+zelem:{[f]if[1; if[~((zk@f)=`prim); :0]; s:zn@f; if[~((#s)>1); :0]; bs:ic s; if[~((bs@0)=102); :0]; :$[~(nul~elem[`$1_s]);1;0]]}
 zdfnid:{[f] $[((zk@f)=`dfn); zi@f; -1]}
 zems:{[xs]if[1; n:#xs; o:(); i:0; while[i<n; o:o,,zemit[xs@i]; i+:1]; :(o)]}
 zjoin:{[sep;xs] joins[sep;zems xs]}
@@ -293,8 +293,8 @@ passignix:{[ts;ctx]if[1; sok:stmtix; stmtix::0; lhs:lhsvar[ts@0]; if[lhs~"sIO"; 
 
 
 dfnvecok:{[ts]if[1; n:#ts; ok:1; ow:0; pv:0; i:0; while[(i<n)&ok; t:ts@i; k:t@0; vst:0; ven:0; if[k=`num; vst:1; ven:1]; if[k=`spec; if[~((t@1)~`omega); ok:0]; if[ok; ow:1; vst:1; ven:1]]; if[k=`fn; if[nul~pmeta t@1; ok:0]]; if[k=`punct; if[~(((t@1)=`lp)|((t@1)=`rp)); ok:0]; if[(t@1)=`lp; vst:1]; if[(t@1)=`rp; ven:1]]; if[~((k=`num)|(k=`spec)|(k=`fn)|(k=`punct)); ok:0]; if[(ok=1)&(pv=1)&(vst=1); ok:0]; pv:ven; i+:1]; if[(ok=0)|(ow=0); :0]; c:mctx[1;.()]; c:setspec[c;`omega;"Vztmp"]; olddin:dfxin; dfxin::1; r:@[{pe[ts;c]};0;:]; dfxin::olddin; if[(r@0)=1; :0]; q:r@1; if[~((#(q@1))=0); :0]; src:q@0; if[(#ss[src;"ap1[fless;"])>0; :0]; if[(#ss[src;"ap1[fequal;"])>0; :0]; if[(#ss[src;"ap1[fgreater;"])>0; :0]; :(1)]}
-pmeta:{[nm]if[1; r:nul; e:reg[nm]; if[~nul~e; if[((e[`k])~`fn)&(~(nul~e[`e])); if[(e[`e])=1; r:1]]]; :(r)]}
-dfnlowpat:{[id]if[1; r:nul; if[(id<0)|(~(id<#dfninner)); :nul]; ts:dfninner@id; n:#ts; if[n=1; if[iskv[ts@0;`spec;`omega]; r:(`vecid;"")]]; if[n=2; t0:ts@0; t1:ts@1; if[((t0@0)=`fn)&iskv[t1;`spec;`omega]; nm:t0@1; if[~(nul~pmeta nm); p:reg[nm][`p]; if[~((p@0)~monoerr); pb:"f",$nm; r:(`vecm;pb;inlm[`$pb])]]]]; if[n=3; t0:ts@0; t1:ts@1; t2:ts@2; if[iskv[t0;`spec;`omega]; if[((t1@0)=`fn)&((t2@0)=`num); nm:t1@1; if[~(nul~pmeta nm); pb:"f",$nm; r:(`vecd;pb;inld[`$pb];0;ntok t2)]]]; if[((t0@0)=`num)&((t1@0)=`fn)&iskv[t2;`spec;`omega]; nm:t1@1; if[~(nul~pmeta nm); pb:"f",$nm; r:(`vecd;pb;inld[`$pb];1;ntok t0)]]]; if[nul~r; if[dfnvecok[ts]=1; r:(`vecdfn;id)]]; :(r)]}
+pmeta:{[nm] $[~(nul~elem[nm]);1;nul]}
+dfnlowpat:{[id]if[1; r:nul; if[(id<0)|(~(id<#dfninner)); :nul]; ts:dfninner@id; n:#ts; if[n=1; if[iskv[ts@0;`spec;`omega]; r:(`vecid;"")]]; if[n=2; t0:ts@0; t1:ts@1; if[((t0@0)=`fn)&iskv[t1;`spec;`omega]; nm:t0@1; if[~(nul~pmeta nm); pb:"f",$nm; if[((#inlm[`$pb])>0); r:(`vecm;pb;inlm[`$pb])]]]]; if[n=3; t0:ts@0; t1:ts@1; t2:ts@2; if[iskv[t0;`spec;`omega]; if[((t1@0)=`fn)&((t2@0)=`num); nm:t1@1; if[~(nul~pmeta nm); pb:"f",$nm; r:(`vecd;pb;inld[`$pb];0;ntok t2)]]]; if[((t0@0)=`num)&((t1@0)=`fn)&iskv[t2;`spec;`omega]; nm:t1@1; if[~(nul~pmeta nm); pb:"f",$nm; r:(`vecd;pb;inld[`$pb];1;ntok t0)]]]; if[nul~r; if[dfnvecok[ts]=1; r:(`vecdfn;id)]]; :(r)]}
 
 numvecsrc:{[srcs]if[1; hasf:0; i:0; while[i<#srcs; s:srcs@i; if[("." in s)|("e" in s); hasf:1]; i+:1]; out:joins[" ";srcs]; if[hasf>0; o:kv 0#0; i:0; while[i<#srcs; s:srcs@i; if[~(("." in s)|("e" in s)); s:((-1)_s),".0"]; o:o,,s; i+:1]; out:joins[" ";o]]; :(out)]}
 startsval:{[ts;ctx]if[1; t:ts@0; k:t@0; :($[(k=`num);1; $[(k=`str);1; $[(k=`quad); qstartsval[ts]; $[(k=`name); $[isfname[t@1;ctx];0;1]; $[(isp[t;`lp]); $[isparenfn[ts;ctx];0;1]; $[(k=`spec); ((iskv[t;`spec;`zilde])|(iskv[t;`spec;`alpha])|(iskv[t;`spec;`omega])); 0]]]]]])]}

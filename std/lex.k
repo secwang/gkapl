@@ -6,7 +6,7 @@
 ud:{[bs;i]if[1; b:bs@i; :($[b<128;(b;1); b<224;((((b-192)*64)+(bs@i+1)-128);2); b<240;(((((b-224)*4096)+((bs@i+1)-128)*64)+((bs@i+2)-128));3); (((((((b-240)*262144)+((bs@i+1)-128)*4096)+((bs@i+2)-128)*64))+((bs@i+3)-128));4)])]}
 
 / glyph token by codepoint (nul when absent)
-gl:{[cp] gd[`$"p",$cp]}
+gl:{[cp] $[(cp<#gdt); gdt@cp; nul]}
 
 apc:{[s;c] s,ci c}
 gbt:{[bs;k] $[k<#bs; bs@k; 0]}
