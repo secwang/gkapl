@@ -113,7 +113,7 @@ make gk                      # fetch/build the pinned gk as bin/gk
 ./bin/gkapl                  # interactive APL REPL
 ./bin/gkapl script.gkapl     # run an APL file
 printf '2 3⍴⍳6\n' | ./bin/gkapl   # pipe mode (auto-quiet, no prompts)
-./t/run_tests                # run core APL language tests (740 cases)
+./t/run_tests                # run core APL language tests (747 cases)
 ./t/run_lib_tests            # run optional package tests (63 cases)
 ```
 
@@ -504,10 +504,11 @@ load.k             entry/loader: resolves std/ and lib/, loads std/ by default,
                    is idempotent, provides `⎕loadlib` / `gkapl.loadlib`,
                    path search and embedding helpers
 std/               K kernel (always loaded by default):
-  registry.k       single primitive/operator registry: canonical names, glyphs
-                   and GNU APL aliases, function pairs, display glyphs,
-                   reduce/scan handlers, inverses and operator dispatch;
-                   derives gd, dfnglyph, f<name> globals and lookup tables
+  registry.k       single primitive/operator registry as flat data rows:
+                   canonical names, glyphs and GNU APL aliases, direct
+                   f<name> pair globals, inline names, reduce/scan handlers,
+                   inverses and operator dispatch; derives the dense codepoint
+                   glyph table gdt, dfnglyph and lookup tables
   lex.k            UTF-8 APL lexer: numbers (¯, .4, E, J-detection),
                    strings, names, quad names, glyphs, comments, newlines
   prim.k           runtime: function objects, array helpers, primitive impls
@@ -520,9 +521,12 @@ std/               K kernel (always loaded by default):
                    - runtime name resolution: dfns compile directly to gk
                      lambdas and emit runtime class checks; temporary
                      compiler tables drop after each top-level statement
+                   - preallocated node table, single-join source emission
                    - assignment (name, indexed), bracket indexing
                    - dfn compilation (monadic/dyadic closures, guards, ∇,
-                     locals, nested dfns, dfn operators with ⍺⍺/⍵⍵)
+                     locals, nested dfns, dfn operators with ⍺⍺/⍵⍵);
+                     dyadic bodies compile lazily on first use and cache
+                     their source/compiled lambda
                    - trains: 2-train atop, 3-train fork, longer nesting,
                      Agh-forks, inline leading trains
                    - branch arrows / labels inside dfns
@@ -532,11 +536,12 @@ std/               K kernel (always loaded by default):
   run.k            run chunks: split on ⋄/newline, compile, evaluate, format
   script.k         script chunking + runfile/⎕runfile
   assert.k         native ⎕assert and assert alias
-  builtins.k       gk reserved builtins exposed as ⎕<name> (one name list)
+  builtins.k       gk reserved builtins exposed as ⎕<name> via direct .r pairs
   crypto.k         pure-K Keccak-256 + secp256k1 + Hyperliquid signer (.k.crypto)
   re.k             pure-K regex NFA matcher exposed as ⎕re / ⎕regex
-  sys.k            APL-callable system exposure (files, shell, curl HTTP/WS,
-                   timer, IPC, JSON, CSV, time/⎕TS/⎕AI, crypto, ⎕w, ⎕kb)
+  sys.k            APL-callable system exposure (files, shell, lazy-resolved
+                   curl HTTP/WS, timer, IPC, JSON, CSV, time/⎕TS/⎕AI, crypto,
+                   ⎕w, ⎕kb)
 contrib/espanso/gkapl.yaml   espanso input configuration (see docs/KEYBOARD.md)
                    ` prefix snippets for all non-ASCII APL glyphs
 lib/               optional APL packages (manual ⎕loadlib, not loaded by default):
@@ -550,7 +555,7 @@ t/run_tests        sh shim: core tests + shell checks
 t/run_tests.k      K test runner (newline-preserving comparison)
 t/cases.k          core compatibility cases (156)
 t/cases_tacit.k    dfn + dop + tacit/train cases (60)
-t/cases_new.k      assignment/At/Over/partition/expand/format/grade/rank-N/stencil/key/variant/power/trains/n-wise/bug-regression cases (462)
+t/cases_new.k      assignment/At/Over/partition/expand/format/grade/rank-N/stencil/key/variant/power/trains/n-wise/bug-regression cases (531)
 t/cases_lib.k      optional package test cases (56)
 t/run_lib_tests    optional package test runner (sh)
 t/run_lib_tests.k  K runner for t/cases_lib.k
@@ -626,20 +631,21 @@ LICENSE            MIT license
 
 Primitive and operator registration is data-driven from one place,
 `std/registry.k`.  Adding a primitive means adding its implementation helpers
-in `std/prim.k` (or reusing existing helpers) and one `deffn[...]` entry with
-its canonical name, glyph(s), pair value and optional properties (semantic
+in `std/prim.k` (or reusing existing helpers), defining its `f<name>` pair
+global, and adding one row to the flat `regr` table with its canonical name,
+kind, glyph(s), optional aliases and optional properties (semantic
 `inv`/`di`/`si`/`rid`, `rf`/`sf` reduce and scan handlers, `e` fast each,
-`role` inner-product fast path, `inl` inline call names);
-In `std/registry.k`, the `inl` table maps common primitives to direct K
-implementation globals for compiler inlining (e.g. `+` → `add2`).
-`regbuild[]` derives the glyph table `gd`, display table `dfnglyph`,
-`f<name>` runtime globals, reduce/scan tables, inverse registry and operator
-dispatch.  Adding an operator means implementing its constructor in
-`std/ops.k` and adding one `defop[...]` entry (`post`/`arg`/`jot` mode,
-optional value-left handler and bare pair).  System functions are
-`Q<lowercase-name>::pair` definitions (as in `std/sys.k`); `⎕name` resolves
-case-insensitively to that global.  Reserved gk builtins are wrapped
-automatically from the single name list in `std/builtins.k`.
+`role` inner-product fast path).  The `inlr` rows map common primitives to
+direct K implementation globals for compiler inlining (e.g. `+` → `add2`).
+`regbuild[]` derives the dense codepoint glyph table `gdt`, display table
+`dfnglyph`, inline lookup tables, reduce/scan/each tables, inverse registry
+and operator dispatch directly from those rows.  Adding an operator means
+implementing its constructor in `std/ops.k` and adding one `op` row
+(`post`/`arg`/`jot` mode, optional value-left handler and bare pair).
+System functions are `Q<lowercase-name>::pair` definitions (as in
+`std/sys.k`); `⎕name` resolves case-insensitively to that global.  Reserved
+gk builtins are exposed directly as `.r` verb pairs from the single name
+list in `std/builtins.k`.
 
 ### Naming and namespaces
 
@@ -696,10 +702,11 @@ and evaluates it in gk's `gkapl` namespace via dot-eval.  This gives:
   operator or array and its class is checked when evaluated.  Recursion via
   a name, mutual calls, forward references, and a global changing between
   array, function and operator are supported.  gkapl has one mode: each dfn is
-  compiled directly to gk lambdas, name-class changes are resolved with
-  runtime checks, and the temporary dfn compiler tables (`dfninner`, `dfnctx`,
-  `dfnval`) are dropped after each top-level statement.  Function display
-  shows the compiled gk lambdas.  Errors always print lightweight locations
+  compiled directly to gk lambdas (the dyadic body lazily on first call),
+  name-class changes are resolved with runtime checks, and the temporary dfn
+  compiler tables (`dfninner`, `dfnctx`, `dfnval`) are dropped after each
+  top-level statement.  Function display shows the compiled gk lambdas
+  (compiling a lazy dyadic body on demand).  Errors always print lightweight locations
   (`file:line:` and `in: <top-level statement>` when a file location is known;
   no caret or dfn source frames).  gkapl has one mode: `--debug` is not a
   launcher option (it is passed on as an ordinary argument, treated as a
@@ -719,7 +726,7 @@ and evaluates it in gk's `gkapl` namespace via dot-eval.  This gives:
 
 ## Status / known limitations
 
-Implemented and covered by the core K test suite (740 core cases):
+Implemented and covered by the core K test suite (747 core cases):
 
 - core arithmetic, comparisons, match/tally/depth, residue/log/power/circle
   (including real-valued extended circle codes 9..12 and ¯9/¯10),
@@ -808,7 +815,7 @@ Known issues, accepted as gk limits:
 
 ```sh
 ./t/run_tests        # K runner plus shell checks (redirect, K-mode x, shebang, removed workspace commands, lib loading, embedding, renamed loader)
-# => passed 740/740
+# => passed 747/747
 # => PASS shell checks (redirect, K mode x, no workspace save/load, directives, )off, shebang, runfile, recursion, lib loading, package folders, GKAPLPATH, quad W, quad ffi, display trains, embedding, renamed loader, error location, debug flag not consumed, quad p, quad output, quad pp)
 ./t/run_lib_tests    # optional packages (loads 'all'): 63 cases
 ./examples/k/exampletests  # local: lib, SQL, gkapldb, HKEX, JSON, YAML, ALE, jthink, aplthink, serialization, python embed
@@ -822,15 +829,15 @@ Known issues, accepted as gk limits:
   multiline dfns, `⋄`/`◊` separators, comments and default left arguments)
   and tacit
   train cases (2-train, 3-train, dyadic forks, atops, dfn+train pipelines).
-- `t/cases_new.k` (462): `⌸` key, `⌺` stencil, `⍠` variant, `⍣` function
+- `t/cases_new.k` (531): `⌸` key, `⌺` stencil, `⍠` variant, `⍣` function
   operand/inverse, monadic not, multiple/modified/destructuring assignment,
   n-wise reduce, At/Over (including rank > 1 and nested arrays), GNU partition, expand, Jot
   `∘` compose/Bind, Agh-forks/inline trains, rectangular `⌹`, `→` branch,
   nested indexed assignment and item-wise `⍳`, runtime name-resolution and
   bug regressions
   (dfn locals, ragged display, checked i64 overflow and exact boundary
-  arithmetic, unclosed strings, eager dfn syntax checks, local and mutual
-  function recursion, compiled gk function display, parenthesized function
+  arithmetic, unclosed strings, dfn syntax checks, lazy dyadic compilation,
+  local and mutual function recursion, compiled gk function display, parenthesized function
   application, conformability rank/length errors, axis bounds, rank-2
   indexed assignment, scalar membership, factorial overflow, singular `⌹`,
   numeric `≡`, `⎕p` print-and-pass, `⎕←` returning its value, `⎕pp` print precision).

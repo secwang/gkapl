@@ -192,6 +192,20 @@ gkapl internals.  These notes describe gk v5.6.0, the pinned version in
   `q` as `qq`.  dfn-local assignments compile to gk lambda locals
   (`Vname:` inside the dfn lambda), so they are fresh per call and do not
   leak to APL globals.
+- Dfn compilation is lazy per valence: the monadic body is compiled at
+  definition, while the dyadic body is kept as compact APL source and
+  compiled on its first dyadic call (rendered as compiled lambdas when
+  displayed).  Alpha-only dfns without `⍺←` are token-checked for syntax at
+  definition.  Nested dfns that capture outer locals and dfn operators
+  evaluate their cached dyadic source inside the dispatcher's lexical scope;
+  top-level non-capturing dfns cache the compiled dyadic lambda.
+- `std/registry.k` is a flat data registry (`regr` rows and `inlr` inline
+  rows) rather than per-entry dicts.  Derived state includes the dense
+  codepoint glyph table `gdt`, `dfnglyph`, direct `f<name>` pair globals
+  and generated reduce/scan/each lookup functions; the old `reg`/`gd`/
+  `freg` dict copies are gone.  `std/builtins.k` exposes `.r` verbs directly
+  as pairs, and `std/sys.k` resolves curl on first use instead of probing
+  the shell at startup.
 - `load.k` loads the standard library `std/` by default; optional APL
   packages in `lib/<name>/<name>.gkapl` are loaded manually via
   `⎕loadlib 'name'` / `gkapl.loadlib` (`'lib'`/`'all'` loads all optional

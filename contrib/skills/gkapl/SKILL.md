@@ -30,7 +30,7 @@ write tests for the language, or use APL's array notation for computation.
 - Settings / precision / gk basics: `docs/SETTINGS.md`.
 - Benchmarks: `docs/BENCHMARK.md`.
 - Tests: `./t/run_tests` (loads `t/cases.k`, `t/cases_tacit.k`,
-  `t/cases_new.k`; 740 core cases, plus shell checks for redirect, K-mode
+  `t/cases_new.k`; 747 core cases, plus shell checks for redirect, K-mode
   `x`, removed workspace save/load commands, optional lib loading/`GKAPLPATH`, embedding and
   reload, and renamed-directory loading).  Companion gk skill:
   `contrib/skills/gk/SKILL.md`.  Optional package tests: `./t/run_lib_tests`
@@ -118,9 +118,10 @@ Important details for agents:
 - **Name classes are resolved at execution time**: names can hold
   functions, operators or arrays and are classified when evaluated.  Self
   recursion, mutual/forward calls and changing a name between array and
-  function behave correctly; each dfn compiles directly to gk lambdas, the
-  temporary compiler tables drop after each statement, and runtime class
-  checks select the right compiled branch when a name changes class.
+  function behave correctly; each dfn compiles directly to gk lambdas (its
+  dyadic body lazily on first call), the temporary compiler tables drop
+  after each statement, and runtime class checks select the right compiled
+  branch when a name changes class.
 - **Global assignment in dfns:** `x∘←expr` assigns the APL global `x`
   (ordinary `x←expr` is local to the dfn).  Scalar global targets are
   supported; this is the Dyalog `∘←` form used by the ALE port.

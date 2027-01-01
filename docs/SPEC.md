@@ -21,16 +21,18 @@ supported subset; divergences from GNU APL / Dyalog APL are listed at the end.
 - **Runtime name resolution**: a name's class (function vs array/operator)
   is checked at execution time; recursion, mutual calls, forward references,
   and a name changing between array, function and operator all follow the
-  current value.  gkapl has one mode: each dfn is compiled once at definition
-  to direct gk function lambdas, and expressions that involve global or
-  ambiguous local names emit runtime class checks (`isfn` / `isopv` / `gcls`),
-  so later global reassignments and forward references select the right
-  compiled branch without recompilation.  After each top-level statement is
-  compiled, the temporary dfn compiler tables (`dfninner` / `dfnctx` /
-  `dfnval`) are dropped; no dfn source tables are retained for display or
-  error frames.  gkapl has one mode: `--debug` is not a launcher option (it
-  is passed on as an ordinary argument, treated as a script name) and
-  `GKAPL_DEBUG` is not read.
+  current value.  gkapl has one mode: each dfn's monadic body is compiled at
+  definition to direct gk function lambdas, while an unused dyadic body is
+  compiled on its first call and cached (its compact APL source is retained
+  until then; display compiles it on demand).  Expressions that involve
+  global or ambiguous local names emit runtime class checks (`isfn` /
+  `isopv` / `gcls`), so later global reassignments and forward references
+  select the right compiled branch without recompilation.  After each
+  top-level statement is compiled, the temporary dfn compiler tables
+  (`dfninner` / `dfnctx` / `dfnval`) are dropped; no dfn source tables are
+  retained for error frames.  gkapl has one mode: `--debug` is not a
+  launcher option (it is passed on as an ordinary argument, treated as a
+  script name) and `GKAPL_DEBUG` is not read.
 - **Standard library vs optional lib modules**: `load.k` loads `std/` by
   default (kernel `tab`/`lex`/`prim`/`gk`/`assert`/`ops`/`comp`/`run`,
   script engine `script.k`, and default system layers `builtins`/`crypto`/
@@ -788,8 +790,9 @@ as a script name) and `GKAPL_DEBUG` is not read.
 - Numeric display precision is gk's print precision (`\p`, default 7).
   `⎕pp` reads and sets that same value; see [`SETTINGS.md`](SETTINGS.md).
   `⎕pp←0` and values above 17 select 17.  Integers are unaffected.
-- Dfn/operator values display as their compiled gk lambdas; primitive and
-  other gk functions print as gk source/values.
+- Dfn/operator values display as their compiled gk lambdas (a lazy dyadic
+  body is compiled for display); primitive and other gk functions print as
+  gk source/values.
 - Built-in box drawing for nested arrays is not implemented; ragged nested
   arrays print one item per line (e.g. `(1 2)(3 4 5)` prints `1 2` then
   `3 4 5`), while equal-shape nested items print via the normal row

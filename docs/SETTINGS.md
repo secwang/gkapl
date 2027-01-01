@@ -110,12 +110,14 @@ gkapl has one runtime mode: `--debug` is passed on as an ordinary argument
   program results are unchanged.
 - gkapl always prints lightweight error locations when available:
   `file:line:` plus the failing top-level statement (`  in: ...`), with no
-  dfn source or caret frames.  Each dfn compiles directly to gk lambdas and
-  name-class changes resolve at runtime (`isfn`/`isopv`/`gcls`), so forward
-  calls and reassignments between arrays, functions and operators work
-  without recompilation.  After compiling each top-level statement, the
-  temporary dfn compiler tables (`dfninner`, `dfnctx`, `dfnval`) are empty.
-  Function display shows the compiled gk lambdas.  Classic workspace
+  dfn source or caret frames.  Each dfn compiles directly to gk lambdas
+  (the dyadic body on first use) and name-class changes resolve at runtime
+  (`isfn`/`isopv`/`gcls`), so forward calls and reassignments between
+  arrays, functions and operators work without recompilation.  After
+  compiling each top-level statement, the temporary dfn compiler tables
+  (`dfninner`, `dfnctx`, `dfnval`) are empty; an unused dyadic body keeps
+  only its compact APL source until first call.  Function display shows the
+  compiled gk lambdas (compiling the dyadic body on demand).  Classic workspace
   `)save`/`)load` are removed; they fail as ordinary APL syntax errors and
   never read or write `.gkws` files (see `docs/DESIGN.md`, performance over
   completeness).

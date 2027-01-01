@@ -73,17 +73,31 @@ Performance work belongs in **translation and lowering**:
 
 - The parser/compiler turns APL into gk source and prefers direct gk
   expressions for primitive applications.
-- `std/registry.k` holds the static primitive/operator registry.  Its
-  `inl` table lists direct implementation globals for common primitives
-  (`+` → `add2`, `<` → `lt2`, …), so the compiler emits `add2[Vx;1j]`
-  instead of a generic runtime dispatch.
+- `std/registry.k` holds the static primitive/operator registry as flat
+  data rows (`regr`) plus inline implementation rows (`inlr`).  Common
+  primitives map to direct K implementation globals (`+` → `add2`,
+  `<` → `lt2`, …), so the compiler emits `add2[Vx;1j]` instead of a generic
+  runtime dispatch.  `regbuild[]` derives dictionaries and lookup tables
+  directly from those rows, builds the glyph table as a dense codepoint
+  vector `gdt` instead of `"p",$cp` string keys, and defines the `f<name>`
+  pairs as direct globals instead of copying pairs through per-entry dicts.
 - Dfn bodies are compiled to gk lambdas and invoked directly once compiled.
-  For a top-level dfn applied with `¨`, the body lambda is compiled once per
-  each application and applied with gk's own each, rather than re-entering
-  the generic dfn-call wrapper per element.
+  The monadic body is compiled eagerly; the dyadic body is compiled on its
+  first call and its source is cached (the compiled lambda is cached for
+  top-level dfns without closure captures, while capturing/self-referential
+  and operator-derived bodies evaluate the cached source in their dispatcher
+  scope).  Alpha-only dfns without a default left argument are token-checked
+  for syntax at definition but do not compile their dyadic body until called.
+  Dfn display compiles the dyadic body on demand so it still shows the same
+  compiled gk lambdas.  For a top-level dfn applied with `¨`, the body lambda
+  is compiled directly and applied with gk's own each, rather than
+  re-entering the generic dfn-call wrapper per element.
 - `regbuild[]` derives static tables and small direct lookup functions at
   load time from the registry.  This is load-time code generation from
   static data, not dynamic caching.
+- `std/builtins.k` exposes gk reserved builtins directly as `.r` verb pairs,
+  with no per-name wrapper lambdas.  `std/sys.k` resolves curl on first use
+  of an HTTP/WebSocket helper instead of probing the shell at startup.
 
 gk keeps a parse tree for every lambda statement, so many multi-statement
 lambdas make the retained standard library dominate process memory in
@@ -117,10 +131,12 @@ concrete, common need:
   temporary dfn compiler tables (`dfninner`/`dfnctx`/`dfnval`) after each
   top-level statement, emitting compile-time runtime class checks
   (`isfn`/`isopv`/`gcls`) so global reassignments do not need source
-  retention or recompilation.  Error reporting keeps only lightweight
-  locations (`file:line:` and the top-level `in: <statement>`), with no
-  retained dfn source or caret frames; gkapl has one mode, `--debug` is
-  passed on as an ordinary argument (treated as a script name), and
+  retention or recompilation.  An unused dyadic dfn body retains only a
+  compact APL source string until its first call (then the compiled source
+  and, where safe, the lambda are cached).  Error reporting keeps only
+  lightweight locations (`file:line:` and the top-level `in: <statement>`),
+  with no retained dfn source or caret frames; gkapl has one mode, `--debug`
+  is passed on as an ordinary argument (treated as a script name), and
   `GKAPL_DEBUG` is not read.  Per "performance over
   completeness", workspace source replay was removed rather
   than retained for `)save`/`)load`.  Aggressive compile-time lowering and
@@ -157,13 +173,18 @@ more layers around it.
 | dynamic derived operands (`f/`, `f\`, `f¨` with function variables) | runtime `opred`/`opscan`/`opeach` closure creation ~40–250 µs/call | direct `redlast`/`scanlast`/`eachmrt`/`eachdrt` helpers ~2–8 µs/call | thin runtime helpers, keep |
 | generic user reduce/scan fallback (`rgo`/`scanvb`) | gk function-arg + locals fixed ~30 µs/call | global slot + local-free wrappers ~4 µs fixed | remove gk closure-copy pattern, keep |
 | reduce/scan primitive dispatch after helper fix | `+/`/`+\` small inputs ~50–140 µs/call | ~5–10 µs/call | measured hot-path gain, keep |
-| registry dict construction | rebuild `reg`/`gd`/`freg`/... with `@[...]` copies, startup ~160 ms | in-place `d[k]:v` updates, startup ~64 ms | remove repeated global dict copy, keep |
+| registry dict construction (superseded by flat registry rows below) | rebuild `reg`/`gd`/`freg`/... with `@[...]` copies, startup ~160 ms | in-place `d[k]:v` updates, startup ~64 ms | remove repeated global dict copy, later flattened |
 | gk row-reduce dispatch for rank-2 arrays | `+/[1]` 1000×1000 ~9.8 ms | `+/'x` row handlers ~4.5 ms | thin gk-verb wrapper, keep |
 | `numpair`/overflow guard scalar micro-fast paths | no measurable change | — | reverted, keep simple generic path |
 | gk statement filename interning + always-on debug-slot omission (single mode) | per-statement filename copies/debug slots, empty-runtime ~41 MB | ~24 MB footprint | keep, memory |
 | gk dict initial capacity 0 + dynamic growth | 128-slot dict buffers for every empty/small dict | ~7 MB saved in the boot workspace | keep, memory |
 | gk dynamic `params[]` pool + removing dead `locals[]` pool | fixed 2.1 MB + 4.26 MB pools | ~6.3 MB saved in empty runtime | keep, memory |
 | Workspace `)save`/`)load` and global-assignment source replay (`wssrc`) | source retention and serialization tables for workspace snapshots | feature removed | remove, performance over completeness |
+| lazy dyadic dfn compilation | compile monadic and dyadic bodies eagerly; `days1` 165 ms, `dsprenest` 870 ms, `dfns` load 5.80 s / 31.3 MB RSS | monadic eager, dyadic first-call source cache; `days1` 14 ms, `dsprenest` 24 ms, `dfns` 2.00 s / 25.1 MB RSS | compile unused valence on first call, keep |
+| flat registry data and direct globals | per-entry `def*`→`defreg`→`mkd` chain and dict copies; `registry.k` load 81 ms (Linux host) | flat `regr`/`inlr` rows, dense codepoint `gdt`, direct `f<name>` pairs and batched lookup getters; ~11 ms | remove layer copies, keep |
+| compiler node table and source joins | `zp::zp,,i` and `@[...]` copy-amends per node, repeated string concat in `sx`/`cltxt` | preallocated columns with native index writes, one native `,/` join, sliced tokens; ~4% on simple dfn, larger on big bodies | remove quadratic copies, keep |
+| direct `.r` builtin pairs | 200 wrapper lambdas in `std/builtins.k`; load ~3.6 ms | direct `.r` verb pairs; load ~1.5 ms and 200 fewer retained lambdas | remove wrappers, keep |
+| lazy curl resolution (`std/sys.k`) | startup shell probe ~4.8 ms (sys load ~11.7 ms) | resolve on first `⎕curl`/`⎕http`/`⎕ws` use; sys load ~5.9 ms | remove startup shell call, keep |
 
 Matrix row reductions for the static associative primitives (`+`/`×`/`⌈`/`⌊`) use
 registry-generated row handlers (`+/'x`, ...) on rank-2 numeric arrays; the
@@ -179,22 +200,43 @@ dynamic variables that hold arbitrary dfn bodies still take the per-element
 each path.  `invadd` deduplicates keys so dynamic derived forms no longer
 grow `invreg` on every evaluation.
 
+## Measured before/after (Linux x86-64 host, ASLR disabled)
+
+The host timings below are in-process `\t` or wall-clock medians; RSS is
+gk's max RSS reported by `wait4`.  Timings are intentionally relative
+reference points (absolute values vary by machine).
+
+| Measurement | Before | After |
+|---|---:|---:|
+| `printf 'x←1+1\n' \| bin/gkapl` (wall / max RSS) | 165 ms / 24.3 MB | 94 ms / 24.3 MB |
+| empty `bin/gkapl` (wall / max RSS) | 153 ms / 24.2 MB | 90 ms / 24.2 MB |
+| `registry.k` load | 81 ms | 11 ms |
+| `builtins.k` load | 3.6 ms | 1.5 ms |
+| `sys.k` load | 11.7 ms | 5.9 ms |
+| `days1` (20-line dfn compile) | 165 ms | 14 ms |
+| `dsprenest` (43-line nested dfn compile) | 870 ms | 24 ms |
+| simple 160-line dfn `runstr` | 404 ms | 231 ms |
+| `lib/dfns/dfns.gkapl` load (wall / max RSS) | 5.80 s / 31.3 MB | 2.00 s / 25.1 MB |
+
 ## Module boundaries
 
 - `std/lex.k`: UTF-8 APL lexer; glyph/punctuation data comes from the
-  registry-derived `gd`/`dfnglyph`.
-- `std/registry.k`: single declaration point for primitives/operators plus
-  load-time derived tables and inline implementation names.
-- `std/comp.k`: parser/compiler; the place to improve lowering and generated
-  gk code.
+  registry-derived codepoint table `gdt` and `dfnglyph`.
+- `std/registry.k`: single declaration point for primitives/operators as
+  flat rows (`regr`/`inlr`) plus load-time derived tables and inline
+  implementation names.
+- `std/comp.k`: parser/compiler; preallocated node table, lazy dyadic dfn
+  compilation with token syntax checks, lowering and generated gk code.
 - `std/prim.k`: primitive helpers; prefer one-line gk wrappers and minimal
   fallbacks.
 - `std/ops.k`: operators and reduce/scan/each plumbing.
 - `std/ix.k`: bracket indexing, indexed assignment, and dict key encoding.
 - `std/run.k`: runner, display formatting (gk `5:` fast path for integer
-  vectors), workspace/REPL glue.
-- `std/sys.k`: gk-backed system functions; schema CSV uses gk native
-  delimited-record reader.
+  vectors; on-demand compiled display for lazy dfn pairs), workspace/REPL
+  glue.
+- `std/builtins.k`: direct `.r` verb pairs for gk reserved builtins.
+- `std/sys.k`: gk-backed system functions; curl is resolved on first use;
+  schema CSV uses gk native delimited-record reader.
 - `lib/`: optional APL libraries; keep them ordinary APL source.
 
 See also [`docs/CONVENTIONS.md`](CONVENTIONS.md) for coding conventions and

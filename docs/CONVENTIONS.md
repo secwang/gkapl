@@ -139,26 +139,26 @@ Rules for `.gkapl`:
 ## Adding primitives, operators and system functions
 
 - **Primitive**: implement the monadic/dyadic K helpers in `std/prim.k` (or
-  reuse existing ones), then add one `deffn[...]` entry in
-  `std/registry.k` (`defp` for plain primitives, `defa` when glyph aliases
-  are declared, `defi` for self-inverse primitives).  The entry gives the canonical APL token name, primary
-  glyph, alias glyphs, pair value (2-list `(monadic; dyadic)` or axis-capable
-  4-list) and optional properties: `inv` for a self-inverse pair, `di` dyadic
-  power-inverse, `si` scan inverse, `rid` reduce identity, `rf`/`sf`
-  fast reduce/scan handlers, `e` for fast elementwise each, and `role`
-  (`plus`/`times`) for the native matrix-product path.  The `inl` table in
-  the same file maps common primitives to direct K implementation globals for
-  compiler inlining.  `regbuild[]` derives `gd` (glyph -> token),
-  `dfnglyph`, the `f<name>` globals and all lookup tables from `reg`.
+  reuse existing ones), add its function pair global `f<name>` in
+  `std/registry.k` (a 2-list `(monadic; dyadic)` or axis-capable 4-list), and
+  add one row to the flat `regr` table with the canonical APL token name,
+  kind, primary glyph, alias glyphs, optional properties (`inv` self-inverse,
+  `di` dyadic power-inverse, `si` scan inverse, `rid` reduce identity,
+  `rf`/`sf` fast reduce/scan handlers, `e` fast elementwise each, `role`
+  `plus`/`times` native matrix-product path).  Add matching inline call
+  names to `inlr`; `regbuild[]` derives `gdt` (dense codepoint glyph table),
+  `dfnglyph`, `f<name>` globals, `inlm`/`inld`, operator dispatch and
+  reduce/scan/each lookups directly from those rows.
 - **Operator**: implement its constructor `op<name>` in `std/ops.k` and add
-  one `defop[...]` entry in `std/registry.k` (constructor name, mode `post`
-  for `c[base]`, `arg` for `c[base;operand]`, or `jot`, plus optional `dy`
-  value-left handler and `bare` bare-operator pair name).  The compiler
-  dispatches from `opreg`, `opdy`, `opbare` and `oplead`.
+  one row to `regr` with the shape `(name; kind; glyph; aliases; constructor;
+  mode; properties)` (constructor name, mode `post` for `c[base]`, `arg` for
+  `c[base;operand]`, or `jot`, plus optional `dy` value-left handler and
+  `bare` bare-operator pair name).  The compiler dispatches from `opreg`,
+  `opdy`, `opbare` and `oplead`.
 - **System function**: define `Q<lowercase-name>::pair` in `std/sys.k` (or a
   package backend); `⎕name` resolves case-insensitively to that global.  The
-  gk reserved-builtin wrappers in `std/builtins.k` are generated from their
-  single `brl` name list.
+  gk reserved builtins in `std/builtins.k` are exposed directly as `.r`
+  verb pairs generated from their single `brl` name list.
 - Keep `docs/SPEC.md` and tests in step with new language surface.
 
 ## Design principle
