@@ -2,7 +2,7 @@
 set -eu
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 cd "$ROOT"
-GK=$ROOT/gk
+GK=$ROOT/bin/gk
 if [ ! -x "$GK" ]; then echo "gk not found: $GK" >&2; exit 1; fi
 
 TMP=$(mktemp)

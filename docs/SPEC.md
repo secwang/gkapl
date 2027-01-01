@@ -724,7 +724,7 @@ from the repository root:
 
 - `./bin/gkapl examples/gkapl/sql.gkapl` — DDL/DML/select/save/load/partition demo
 - `./bin/gkapl examples/gkapl/gkapldb.gkapl` — gkapldb core API + time types demo
-- `./gk -q examples/k/gkapldb_bench.k` — 100k-row benchmark
+- `./bin/gk -q examples/k/gkapldb_bench.k` — 100k-row benchmark
   (filter/group/sort/join/fby/asof/wj timings via gk `\t`)
 - `./examples/k/bench_compare.sh` — runs gkapldb and DuckDB (`examples/data/duckdb_bench.sql`)
   on the same 100k-row workload and prints side-by-side timings
@@ -927,7 +927,7 @@ f 10                     ⍝ 55
   prefix `libexec/gkapl` or repo layout), supports `--help`, `--version`,
   `--where` and `-` (stdin), sets `GKAPL_QUIET` for piped stdin, optionally
   wraps interactive sessions with `rlwrap` when `GKAPL_RLWRAP=1`, and execs
-  `<runtime>/gk -q <runtime>/gkapl.k -- "$@"`.  gkapl has one mode and
+  `<runtime>/bin/gk -q <runtime>/gkapl.k -- "$@"`.  gkapl has one mode and
   always prints lightweight error locations; `--debug` is not a launcher
   option (passed on as an ordinary argument) and `GKAPL_DEBUG` is not read.
 

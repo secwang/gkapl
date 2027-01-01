@@ -82,8 +82,8 @@ CMH25 for a superb implementation.
 ## Requirements
 
 - **gk** — the K interpreter this project is built on.  Every gkapl runtime
-  bundles its own pinned gk binary at `<runtime>/gk`, and the launcher runs
-  only that binary.  A source checkout obtains the pinned `./gk` with
+  bundles its own pinned gk binary at `<runtime>/bin/gk`, and the launcher runs
+  only that binary.  A source checkout obtains the pinned `bin/gk` with
   `make gk`.
 - A POSIX `/bin/sh` for the launcher shims.  To embed gkapl in an existing
   gk process, load `\l /path/to/gkapl/load.k` at any time (reloads are
@@ -109,7 +109,7 @@ as in `\V`).  It does not read process memory.
 git clone https://github.com/secwang/gkapl.git
 cd gkapl
 
-make gk                      # fetch/build the pinned gk as ./gk
+make gk                      # fetch/build the pinned gk as bin/gk
 ./bin/gkapl                  # interactive APL REPL
 ./bin/gkapl script.gkapl     # run an APL file
 printf '2 3⍴⍳6\n' | ./bin/gkapl   # pipe mode (auto-quiet, no prompts)
@@ -161,7 +161,7 @@ Default layout (`PREFIX=$HOME/.local`):
 PREFIX/bin/gkapl              # the only command on PATH
 PREFIX/libexec/gkapl/gkapl.k  # gkapl runtime + load.k + std/ + lib/
 PREFIX/libexec/gkapl/contrib/skills/gkapl/SKILL.md  # installed agent skill
-PREFIX/libexec/gkapl/gk       # bundled gk binary
+PREFIX/libexec/gkapl/bin/gk   # bundled gk binary
 ```
 
 Every installation bundles the pinned gk binary.  `GK_VERSION` records the
@@ -171,23 +171,23 @@ upstream gk version (`v5.6.0`) and `GK_SHA256` its source tarball checksum.
 it fetches and builds the upstream version pinned in `GK_VERSION`
 (checksummed by `GK_SHA256`), caches the binary and pinned source tree under
 `${XDG_CACHE_HOME:-$HOME/.cache}/gkapl/`, and installs that binary as
-`<runtime>/gk`.  It never uses a sibling gk checkout.  The launcher requires
-`<runtime>/gk`.  `make install` never requires root with the default user
+`<runtime>/bin/gk`.  It never uses a sibling gk checkout.  The launcher requires
+`<runtime>/bin/gk`.  `make install` never requires root with the default user
 prefix.  Add `$HOME/.local/bin` (or `$HOME/bin` when using `PREFIX=$HOME`)
 to `PATH` once, then run `gkapl` from any directory.
 
 `make gk` is the source-checkout step: it fetches/builds the same pinned gk
-and places it at `./gk` in the project directory, where `./bin/gkapl` and
+and places it at `bin/gk` in the project directory, where `./bin/gkapl` and
 the tests run it.
 
 ```sh
-make gk                              # fetch/build pinned gk as ./gk
+make gk                              # fetch/build pinned gk as bin/gk
 make gk GK_TARBALL=/path/gk.tar.gz   # build from a local source tarball
 make dist                            # dist/gkapl-<ver>-<os>-<arch>.tar.gz
 ```
 
 `make dist` creates a self-contained per-platform tarball with `bin/gkapl`,
-`libexec/gkapl/` and the bundled `gk` (and upstream LICENSE); extract it
+`libexec/gkapl/` and the bundled `libexec/gkapl/bin/gk` (and upstream LICENSE); extract it
 anywhere and run `bin/gkapl`.  Set `GK_TARBALL`/`GK_URL` for offline or
 mirror builds and `GK_CACHE` to relocate the build cache.
 
@@ -203,7 +203,7 @@ gkapl --version
 gkapl --where            # print the resolved runtime directory
 ```
 
-The launcher uses the runtime beside the command and `<runtime>/gk`.
+The launcher uses the runtime beside the command and `<runtime>/bin/gk`.
 It resolves symlinks, so `ln -s .../bin/gkapl ~/bin/gkapl` also works.
 `gkapl --version` prints the gkapl version (`VERSION`) and the pinned gk
 version (`GK_VERSION`).
@@ -365,7 +365,7 @@ entry and `lib/sql/sql.k` is the auto-loaded K backend (`⎕loadlib 'sql'`;
 ./bin/gkapl examples/gkapl/gkapldb.gkapl # gkapldb core API + time types demo
 make -C examples/ffi && ./bin/gkapl examples/ffi/ffi.gkapl  # C extension via ⎕ffi
 make -C examples/python && python3 examples/python/call.py  # do/dor, script, get/set
-./gk -q examples/k/gkapldb_bench.k   # gkapldb 100k-row benchmark
+./bin/gk -q examples/k/gkapldb_bench.k   # gkapldb 100k-row benchmark
 ./examples/k/bench_compare.sh             # gkapldb vs DuckDB (needs duckdb)
 ```
 
@@ -398,7 +398,7 @@ uses gk monadic `=`, key joins use adaptive lookup or coordinate-compressed
 composite keys with sorted binary search (single and multi-key), `aj` uses
 grouped binary search, `wj` uses prefix sums and sparse tables, and pure
 projections/full slices share columns without copying.  Run
-`./gk -q examples/k/gkapldb_bench.k` for the 100k-row benchmark, or
+`./bin/gk -q examples/k/gkapldb_bench.k` for the 100k-row benchmark, or
 `./examples/k/bench_compare.sh` to compare gkapldb with DuckDB on the same workload.
 
 ### IPC database (KDB-style client/server)
@@ -453,10 +453,10 @@ and answers historical queries. `examples/db` is the gkapl rewrite of
 that set. `start.sh` starts the four gkapl servers together.
 
 ```sh
-sleep 120 | ./gk -q examples/k/h.k
-sleep 120 | ./gk -q examples/k/r.k
-sleep 120 | ./gk -q examples/k/tick.k
-sleep 120 | ./gk -q examples/k/f.k
+sleep 120 | ./bin/gk -q examples/k/h.k
+sleep 120 | ./bin/gk -q examples/k/r.k
+sleep 120 | ./bin/gk -q examples/k/tick.k
+sleep 120 | ./bin/gk -q examples/k/f.k
 python3 examples/python/tick.py --k
 examples/db/start.sh
 python3 examples/python/tick.py --gkapl
@@ -495,7 +495,7 @@ gkapl.k            pure-K loader / REPL:
                      are skipped; three consecutive empty reads = EOF
                    - script mode reads the file named after `--` with 0:
 bin/gkapl          /bin/sh shim: resolve symlinks/runtime root, handle
-                   --help/--version/--where/-, run <runtime>/gk gkapl.k,
+                   --help/--version/--where/-, run <runtime>/bin/gk gkapl.k,
                    set quiet flag for piped stdin
 Makefile, install.sh, VERSION, GK_VERSION, GK_SHA256
                    BSD/GNU make install/uninstall/dist, gk version pin
@@ -888,7 +888,7 @@ call the helpers directly (e.g. `gkapl.lex`, `gkapl.pe`, `gkapl.oprank`,
 one stdin line) and `.` (evaluate a K string) inside a K loop, so input,
 parsing, evaluation, the APL↔K mode switch and output all stay inside gk.
 gk is a separate project and dependency.  `make install` bundles it as
-`<runtime>/gk`.  A source checkout runs `./gk` in the project directory.
+`<runtime>/bin/gk`.  A source checkout runs `./bin/gk` in the project directory.
 
 ## License
 

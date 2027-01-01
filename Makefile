@@ -1,7 +1,7 @@
 # BSD/GNU make compatible installation Makefile for gkapl.
 #
 # Default install is per-user under ~/.local (no root needed):
-#   make gk                      # fetch/build pinned gk as ./gk
+#   make gk                      # fetch/build pinned gk as bin/gk
 #   make install                 # PREFIX=${HOME}/.local
 #   make install PREFIX=/usr/local
 #   make install DESTDIR=/tmp/stage PREFIX=/usr/local
@@ -30,12 +30,13 @@ help:
 gk:
 	@bin=$$(GK_TARBALL="${GK_TARBALL}" GK_URL="${GK_URL}" GK_CACHE="${GK_CACHE}" \
 		./scripts/bootstrap-gk.sh) || exit 1; \
-	cp "$$bin" ./gk && chmod 0755 ./gk; \
-	echo "gk -> ./gk (from $$bin)"
+	mkdir -p bin; \
+	cp "$$bin" bin/gk && chmod 0755 bin/gk; \
+	echo "gk -> bin/gk (from $$bin)"
 
 install:
 	@if [ -z "${PREFIX}" ]; then echo "gkapl: PREFIX is empty" >&2; exit 1; fi
-	mkdir -p "${DESTDIR}${BINDIR}" "${DESTDIR}${LIBEXECDIR}/std"
+	mkdir -p "${DESTDIR}${BINDIR}" "${DESTDIR}${LIBEXECDIR}/std" "${DESTDIR}${LIBEXECDIR}/bin"
 	@for d in lib/*; do \
 		if [ ! -d "$$d" ]; then continue; fi; \
 		mkdir -p "${DESTDIR}${LIBEXECDIR}/$$d"; \
@@ -49,8 +50,8 @@ install:
 	${INSTALL} -m 0644 contrib/skills/gk/SKILL.md "${DESTDIR}${LIBEXECDIR}/contrib/skills/gk/"
 	@gksrc=$$(GK_TARBALL="${GK_TARBALL}" GK_URL="${GK_URL}" GK_CACHE="${GK_CACHE}" \
 		./scripts/bootstrap-gk.sh) || exit 1; \
-	${INSTALL} -m 0755 "$$gksrc" "${DESTDIR}${LIBEXECDIR}/gk"; \
-	echo "installed gk -> ${DESTDIR}${LIBEXECDIR}/gk (from $$gksrc)"
+	${INSTALL} -m 0755 "$$gksrc" "${DESTDIR}${LIBEXECDIR}/bin/gk"; \
+	echo "installed gk -> ${DESTDIR}${LIBEXECDIR}/bin/gk (from $$gksrc)"
 	@echo "installed gkapl -> ${DESTDIR}${BINDIR}/gkapl"
 	@echo "runtime         -> ${DESTDIR}${LIBEXECDIR}"
 

@@ -31,7 +31,7 @@ if [ -z "$ROOT" ] || [ ! -f "$ROOT/gkapl.k" ]; then
 fi
 
 # gk is the binary bundled in this runtime.
-GK=$ROOT/gk
+GK=$ROOT/bin/gk
 if [ ! -x "$GK" ]; then
   echo "gkapl: missing $GK" >&2
   exit 1
@@ -51,7 +51,7 @@ Usage: gkapl [options] [script.gkapl [args...]]
   gkapl --version         show version
   gkapl --where           print runtime directory
 
-Uses the runtime beside this command and $runtime/gk.
+Uses the runtime beside this command and $runtime/bin/gk.
 EOF
       exit 0
       ;;

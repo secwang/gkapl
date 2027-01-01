@@ -30,7 +30,7 @@ class Gkapl < Formula
     resource("gk").stage do
       patch_files.each { |patch_file| system "patch", "-p1", "-s", "-i", patch_file }
       system "make"
-      runtime.install "gk"
+      (runtime/"bin").install "gk"
     end
 
     runtime.install "gkapl.k", "load.k", "VERSION", "GK_VERSION", "GK_SHA256"

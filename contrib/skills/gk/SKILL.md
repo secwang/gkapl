@@ -24,10 +24,10 @@ git clone https://github.com/cmh25/gk.git
 cd gk
 make
 make test
-./gk                  # interactive REPL (two-space prompt; \\ exits)
-rlwrap ./gk           # optional line editing
-./gk -q script.k      # run a K script quietly
-echo '1+2' | ./gk -q  # pipe one expression
+bin/gk                  # interactive REPL (two-space prompt; \\ exits)
+rlwrap bin/gk           # optional line editing
+bin/gk -q script.k      # run a K script quietly
+echo '1+2' | bin/gk -q  # pipe one expression
 ```
 
 `gk [-q] [-i PORT] [-f PORT] [script] [-- args...]`
@@ -134,7 +134,7 @@ curl via shell (`⎕http`/`⎕curl`/`⎕ws`) and provides its own APL layer.
 
 ## Working with gk as an agent
 
-1. **Run what you write.** Use `./gk -q` with a piped expression or a temp
+1. **Run what you write.** Use `bin/gk -q` with a piped expression or a temp
    `.k` file, and inspect actual output; gk's REPL prints each top-level
    value automatically.
 2. **Think in vectors.** Prefer `+/`, `+\`, `'`, `@`, sorting/grouping and

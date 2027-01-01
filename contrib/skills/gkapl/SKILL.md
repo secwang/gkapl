@@ -19,10 +19,10 @@ write tests for the language, or use APL's array notation for computation.
   Flags: `--help`, `--version`, `--where`, `-` (stdin).  gkapl has one mode:
   `--debug` is not a launcher option (it is passed on as an ordinary argument,
   treated as a script name) and `GKAPL_DEBUG` is not read.  The launcher uses
-  the runtime beside the command and `<runtime>/gk`.
+  the runtime beside the command and `<runtime>/bin/gk`.
   Install with `make install` (default `PREFIX=$HOME/.local`; every install
   bundles the pinned gk, release tarballs via `make dist`).  In a fresh
-  source checkout run `make gk` once to fetch/build the pinned `./gk`.
+  source checkout run `make gk` once to fetch/build the pinned `bin/gk`.
 - Language reference: `docs/SPEC.md`.
 - Keyboard chart and espanso input setup: `docs/KEYBOARD.md` (`⎕kb` prints
   the chart; `contrib/espanso/gkapl.yaml` maps `` ` `` + key to APL glyphs).
@@ -70,7 +70,7 @@ write tests for the language, or use APL's array notation for computation.
   CWD.  Absolute package paths may name the `.gkapl` file, its package
   folder, or a suffixless basename.  Startup is ~15-20 ms; `'all'` adds the
   lib load cost.  See `docs/GK.md` for gk runtime quirks.
-- Requires `<runtime>/gk`.
+- Requires `<runtime>/bin/gk`.
 
 ## 2. Agent invocation contract
 
@@ -318,7 +318,7 @@ Important details for agents:
   `examples/gkapl/serialization.gkapl` (gk `⎕1` binary serialization round-trip),
   `examples/gkapl/hkex_matching.gkapl` (HKEX matching engine ported in APL style
   over gkapldb, with `examples/data/dummydata.csv`); benchmark:
-  `./gk -q examples/k/gkapldb_bench.k`, or `./examples/k/bench_compare.sh`
+  `./bin/gk -q examples/k/gkapldb_bench.k`, or `./examples/k/bench_compare.sh`
   for gkapldb vs DuckDB (`examples/data/duckdb_bench.sql`).  See
   `docs/SPEC.md` §9.2 and `docs/BENCHMARK.md`.
 - **No complex, bignum or rational arithmetic**; i64/f64 only; integer

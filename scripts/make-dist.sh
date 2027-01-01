@@ -1,5 +1,5 @@
 #!/bin/sh
-# Build a self-contained per-platform tarball: bin/gkapl + libexec/gkapl + gk.
+# Build a self-contained per-platform tarball: bin/gkapl + libexec/gkapl + bin/gk.
 set -eu
 
 ROOT=$(CDPATH= cd -P "$(dirname "$0")/.." && pwd)
