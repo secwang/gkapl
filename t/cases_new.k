@@ -113,6 +113,13 @@ cs5:cs5,,("recursive_local_eval_order_rev";"{n←⍵ ⋄ ⍵≤1:1 ⋄ (∇⍵-1
 cs5:cs5,,("recursive_local_no_global_leak";"n←99\n{n←⍵ ⋄ ⍵≤1:n ⋄ n+∇⍵-1} 3\nn";"6\n99")
 cs5:cs5,,("unclosed_string";"'abc";"SYNTAX ERROR")
 cs5:cs5,,("lazy_dfn_syntax";"f←{1+}\n2+2";"SYNTAX ERROR")
+cs5:cs5,,("lazy_dfn_alpha_syntax";"f←{⍺+1+}\n2+2";"SYNTAX ERROR")
+cs5:cs5,,("lazy_dfn_dyadic_body";"f←{⍵+1}\n2 f 3";"4")
+cs5:cs5,,("lazy_dfn_alpha_monadic_value";"f←{⍺+⍵}\n1 f 2\nf 3";"3\nVALUE ERROR\n")
+cs5:cs5,,("lazy_dfn_nested_capture_dyadic";"mk←{a←⍵ ⋄ {⍺+a+⍵}}\nh←mk 10\n1 h 2";"13")
+cs5:cs5,,("lazy_dfn_outer_dyadic_nested";"o←{b←⍺+⍵ ⋄ {b+⍵}}\nh←3 o 4\nh 5";"12")
+cs5:cs5,,("lazy_dfn_recursive_dyadic";"g←{⍵=0:⍺ ⋄ ⍵∇⍺|⍵}\n(12 g 18),(12 g 16)";"6 4")
+cs5:cs5,,("lazy_dfn_dop_dyadic";"op←{⍺+⍺⍺⍵}\n2 (+op) 3";"5")
 cs5:cs5,,("local_fn_name_recursion";"f←{lr←{⍵≤0:0 ⋄ 1+lr ⍵-1} ⋄ lr ⍵}\nf 5";"5")
 / ---- label with inline statement, branch target ----
 cs5:cs5,,("branch_label_inline";"f←{\n L1: x←⍵+1\n x\n}\nf 3";"4")

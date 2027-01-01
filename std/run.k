@@ -22,7 +22,7 @@ fmtinlineok:{[x]if[1;
     i+:1];
   :(ok)]}
 fmtinline:{[x]if[1; n:#x; out:""; i:0; while[i<n; if[i>0; out:out," "]; out:out,fmtval x@i; i+:1]; :(out)]}
-fmtval0:{[x]if[1; t:4:x; :($[(t=6); ""; (t=7); 5:x; (t=5); jk jdenorm dstrip x; (t=3); ,x; (t=4); $x; (t=-3); x; (t=-4); $[((#x)=0); ""; 5:x]; (((4:x)<0)|(t=1)|(t=2)|(t=8)|(t=9)); $[((#^x)=0); fmtatom x; fmtvec x]; ((t=0)&((#^x)=1)&(fmtinlineok x)); fmtinline x; ((t=0)&(~((#fl x)=(*/^x)))); fmtitems x; (((4:x)=0)&((#^x)=2)); fmtr x; fmtall x])]}
+fmtval0:{[x]if[1; t:4:x; if[t=7; s:5:x; id:fnidscan[s;"lzrun["]; if[id<0; id:fnidscan[s;"lzbuild["]]; if[id<0; :(s)]; :(lzbuild[id])]; :($[(t=6); ""; (t=5); jk jdenorm dstrip x; (t=3); ,x; (t=4); $x; (t=-3); x; (t=-4); $[((#x)=0); ""; 5:x]; (((4:x)<0)|(t=1)|(t=2)|(t=8)|(t=9)); $[((#^x)=0); fmtatom x; fmtvec x]; ((t=0)&((#^x)=1)&(fmtinlineok x)); fmtinline x; ((t=0)&(~((#fl x)=(*/^x)))); fmtitems x; (((4:x)=0)&((#^x)=2)); fmtr x; fmtall x])]}
 fmtval:{[x]if[1; :(fmtval0 x)]}
 isnulv:{[x]if[1; if[(4:x)=6; :1]; if[(4:x)=0; if[(#x)=0; :0]; i:0; while[i<#x; if[~(isnulv x@i); :0]; i+:1]; :1]; :(0)]}
 edetail:{[st]if[1;
