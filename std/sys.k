@@ -4,9 +4,9 @@
 / compiler resolves ⎕name case-insensitively and lowercase APL style works.
 
 
-/ shell / curl helpers
-cb::"" 4:"if [ -x /opt/homebrew/opt/curl/bin/curl ]; then printf %s /opt/homebrew/opt/curl/bin/curl; else command -v curl; fi"
-curlbin::cb@0
+/ shell / curl helpers.  curl is resolved on first use, not at startup.
+curlbin::nul
+curlpath:{[]if[1; if[nul~curlbin; r:"" 4:"if [ -x /opt/homebrew/opt/curl/bin/curl ]; then printf %s /opt/homebrew/opt/curl/bin/curl; else command -v curl; fi"; curlbin::$[((#r)=0); ""; r@0]]; :($[nul~curlbin; ""; curlbin])]}
 httpdo::{[cmd]if[1; r:"" 8:cmd; :($[(r@0)=0; jl r@1; '("HTTP ERROR: ",jl r@2)])]}
 wsdo::{[cmd]if[1; r:"" 8:cmd; st:r@0; out:jl r@1; :($[((st=0)|((st=28)&((#out)>0))); out; '("WS ERROR: ",jl r@2)])]}
 
@@ -44,8 +44,8 @@ Qwidth::({[x] +/cwidths x};monoerr)
 / ---- shell ----
 Qsleep::({[x]if[1; sleep x; :(nul)]};monoerr)
 Qsh::({[x] jl("" 4:cvec x)};monoerr)
-Qcurl::({[x] httpdo[(curlbin," ",cvec x)]};monoerr)
-Qhttp::({[x] httpdo[(curlbin," -sS -L --max-time 30 ",shq[cvec x])]}; {[x;y] httpdo[(curlbin," -sS -L --max-time 30 -H ",shq["Content-Type: application/json"]," --data-binary ",shq[cvec y]," ",shq[cvec x])]})
+Qcurl::({[x] httpdo[(curlpath[]," ",cvec x)]};monoerr)
+Qhttp::({[x] httpdo[(curlpath[]," -sS -L --max-time 30 ",shq[cvec x])]}; {[x;y] httpdo[(curlpath[]," -sS -L --max-time 30 -H ",shq["Content-Type: application/json"]," --data-binary ",shq[cvec y]," ",shq[cvec x])]})
 / ---- small utilities: args, shell quote, base64url, URL encode ----
 Qarg::{[u] .z.i}
 Qshq::({[x] shq cvec x};monoerr)
@@ -77,7 +77,7 @@ urlenc::{[s]if[1;
 Qurlencode::({[x] urlenc x};monoerr)
 
 / ---- WebSocket via curl (8.11+ for ws://) ----
-Qws::(monoerr;{[x;y]if[1; cmd:("printf '%s' ",(shq[cvec y])," | ",curlbin," -sS -N --no-progress-meter --max-time 5 -T . ",(shq[cvec x])); :(wsdo[cmd])]})
+Qws::(monoerr;{[x;y]if[1; cmd:("printf '%s' ",(shq[cvec y])," | ",curlpath[]," -sS -N --no-progress-meter --max-time 5 -T . ",(shq[cvec x])); :(wsdo[cmd])]})
 
 / ---- time / dates ----
 Qts::{[u]if[1;
@@ -443,7 +443,7 @@ curldo:{[cmd]if[1;
   :((curlcode[jl r@2]; jl r@1))]}
 curlcmd:{[method;url;hdrs;ins;tm;body;post]if[1;
   k:$[(ins=1); "-k "; ""];
-  cmd:curlbin," -sS ",k,"--max-time ",($ tm)," -X ",method,curlhdrs[hdrs];
+  cmd:curlpath[]," -sS ",k,"--max-time ",($ tm)," -X ",method,curlhdrs[hdrs];
   if[post; cmd:cmd," -H ",shq["Content-Type: application/json"]," --data-binary ",shq[cvec body]];
   :(cmd,(" -w ",shq["%{stderr}%{http_code}"]," ",shq[cvec url]))]}
 curlgo:{[method;url;o;withbody]if[1;
