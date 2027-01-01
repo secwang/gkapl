@@ -36,7 +36,7 @@ def gkapl_bin():
 
 def gk_bin():
     runtime = subprocess.check_output([gkapl_bin(), "--where"], text=True).strip()
-    p = Path(runtime) / "gk"
+    p = Path(runtime) / "bin" / "gk"
     if p.is_file() and os.access(p, os.X_OK):
         return str(p)
     raise SystemExit("gk not found in gkapl runtime: %s" % p)
