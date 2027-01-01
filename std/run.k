@@ -2,7 +2,7 @@
 send:{[s]if[1; s:$[(4:s)=3; ,s; s]; :("" 0: s)]}
 senderr:{[s]if[1; s:$[(4:s)=3; ,s; s]; if[((#s)>0)&((ic s@((#s)-1))=10); s:(-1)_s]; r:@[{[s] "/dev/stderr" 0: s};s;:]; :($[((r@0)=1); send[s]; 1])]}
 does:{[s] . s}
-ct:{[a]if[1; ts:a@0; rootstmt::0; if[((#ts)>0); t:ts@0; if[(t@0)=`fn; if[((t@1)=`display)|((t@1)=`left)|((t@1)=`execute); rootstmt::1]]]; r:pstmt[ts;a@1]; rootstmt::0; :(r)]}
+ct:{[a]if[1; ts:a@0; rootstmt::0; if[((#ts)>0); t:ts@0; if[(t@0)=`fn; if[((t@1)=`display)|((t@1)=`left)|((t@1)=`execute); rootstmt::1]]]; if[gdbg=0; dn:#dfninner; r:@[{pstmt[x@0;x@1]};(ts;a@1);:]; rootstmt::0; dfnrestore dn; if[(r@0)=1; ' (r@1)]; :(r@1)]; r:pstmt[ts;a@1]; rootstmt::0; :(r)]}
 lr:{[s] lex s}
 emsg:{[e] $[(e~"type");"DOMAIN ERROR"; $[(e~"length");"LENGTH ERROR"; $[(e~"rank");"RANK ERROR"; $[(e~"domain");"DOMAIN ERROR"; $[(e~"range");"DOMAIN ERROR"; $[(e~"value");"VALUE ERROR"; $[(e~"parse");"SYNTAX ERROR"; $[(e~"index");"INDEX ERROR"; $[(e~"valence");"VALENCE ERROR"; $[(e~"reserved");"SYNTAX ERROR"; $[(e~"int");"DOMAIN ERROR"; $[(e~"stack");"LIMIT ERROR"; $[(e~"wsfull");"WS FULL"; e]]]]]]]]]]]]]}
 fmtsc0:{[x]if[1; r:nul; if[((4:x)=3); r:,x]; if[~((4:x)=3); if[x=0; r:"0"]; if[~(x=0); s:$x; r:s; if[(#s)>0; if[(ic s@0)=45; r:"¯",1_s]]]]; :(r)]}
@@ -60,5 +60,5 @@ runbad:0
 erloc:""
 runerrtext:""
 gexitcode:nul
-runstr:{[s]if[1; runbad::0; runerrtext::""; runemitted::0; lr0:@[lr;s;:]; if[(lr0@0)=1; runbad::1]; :($[((lr0@0)=1); runerrtext::erloc,(emsg lr0@1),"\n"; runs[lr0@1]])]}
-runs:{[ts]if[1; stmts:splitby[ts;`diamond]; ctx:mctx[1;.()]; i:0; n:#stmts; bad:0; out:""; while[(i<n)&(~bad); elcur::0; dfnstack::(); dsproot::0; st:stmts@i; if[((#st))>0; asg:0; if[assignstart[st;ctx]; asg:1]; cr:@[ct;(st;ctx);:]; if[(cr@0)=1; if[~((cr@1)~"GKAPL_EXIT"); e:erloc,(emsg cr@1),"\n",edetail[st]; if[runemitted=0; out:out,e]; runerrtext::e]; bad:1]; if[(cr@0)=0; src:cr@1; ev:@[does;src;:]; if[(ev@0)=1; if[~((ev@1)~"GKAPL_EXIT"); e:erloc,(emsg ev@1),"\n",edetail[st]; if[runemitted=0; out:out,e]; runerrtext::e]; bad:1]; if[(ev@0)=0; vres:ev@1; if[(asg=0)&(dsproot=0)&(~(nul~vres))&(~(isnulv vres)); out:out,(fmtval vres),"\n"]]]]; i+:1]; runbad::bad; :(out)]}
+runstr:{[s]if[1; runbad::0; runerrtext::""; runemitted::0; lr0:@[lr;s;:]; if[(lr0@0)=1; runbad::1]; :($[((lr0@0)=1); runerrtext::$[gdbg; erloc,(emsg lr0@1),"\n"; (emsg lr0@1),"\n"]; runs[lr0@1]])]}
+runs:{[ts]if[1; stmts:splitby[ts;`diamond]; ctx:mctx[1;.()]; i:0; n:#stmts; bad:0; out:""; while[(i<n)&(~bad); elcur::0; dfnstack::(); dsproot::0; st:stmts@i; if[((#st))>0; asg:0; if[assignstart[st;ctx]; asg:1]; cr:@[ct;(st;ctx);:]; if[(cr@0)=1; if[~((cr@1)~"GKAPL_EXIT"); e:$[gdbg; erloc,(emsg cr@1),"\n",edetail[st]; (emsg cr@1),"\n"]; if[runemitted=0; out:out,e]; runerrtext::e]; bad:1]; if[(cr@0)=0; src:cr@1; ev:@[does;src;:]; if[(ev@0)=1; if[~((ev@1)~"GKAPL_EXIT"); e:$[gdbg; erloc,(emsg ev@1),"\n",edetail[st]; (emsg ev@1),"\n"]; if[runemitted=0; out:out,e]; runerrtext::e]; bad:1]; if[(ev@0)=0; vres:ev@1; if[(asg=0)&(dsproot=0)&(~(nul~vres))&(~(isnulv vres)); out:out,(fmtval vres),"\n"]]]]; i+:1]; runbad::bad; :(out)]}

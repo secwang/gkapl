@@ -40,9 +40,10 @@ The goal is a pragmatic, **MIT-licensed** compatibility layer:
   Optional persistence packages still use POSIX `mkdir` to create
   directories; file traversal and cleanup use gk directory enumeration and
   `⎕frm`; build/test scripts use make and standard POSIX utilities.
-- Classic APL interaction beyond workspace `)save`/`)load` (tradfns, the
-  full `)`-command zoo, `⎕`-family bloat, line-edited REPL) is deliberately
-  out of scope.
+- Classic APL interaction such as tradfns, the full `)`-command zoo,
+  `⎕`-family bloat, and a line-edited REPL is deliberately out of scope.
+  Classic workspace `)save`/`)load` were removed as well (see
+  `docs/DESIGN.md`, performance over completeness).
 
 ## About gk
 
@@ -111,6 +112,7 @@ cd gkapl
 make gk                      # fetch/build the pinned gk as ./gk
 ./bin/gkapl                  # interactive APL REPL
 ./bin/gkapl script.gkapl     # run an APL file
+./bin/gkapl --debug script.gkapl  # development mode: error locations, dfn source
 printf '2 3⍴⍳6\n' | ./bin/gkapl   # pipe mode (auto-quiet, no prompts)
 ./t/run_tests                # run core APL language tests (735 cases)
 ./t/run_lib_tests            # run optional package tests (56 cases)
@@ -118,18 +120,11 @@ printf '2 3⍴⍳6\n' | ./bin/gkapl   # pipe mode (auto-quiet, no prompts)
 
 APL source files use the default extension `.gkapl`.
 
-Classic APL workspace commands are supported:
-
-```apl
-)save mysession       ⍝ writes mysession.gkws (gk binary 1: format)
-)load mysession       ⍝ restores APL globals/functions/operators + dfn metadata
-```
-
-If no extension is given, `.gkws` is appended.  Bare `)save`/`)load` use
-the current workspace id (initially `gkws`, i.e. `gkws.gkws`).  Loading a
-workspace replaces the current APL globals/dfn workspace; K-mode variables
-and optional `lib/` K modules are unaffected (reload needed modules with
-`⎕loadlib` if the saved functions call them).  See `docs/SPEC.md` §14.
+Classic APL workspace `)save`/`)load` are not supported.  They were removed
+for performance and memory rather than retained for feature completeness;
+see `docs/DESIGN.md` ("Performance over completeness (性能优于完善)").
+`)`-prefixed input other than `)off` is not a workspace command and is
+parsed as APL, so it fails without reading or writing `.gkws` files.
 
 ## Installation
 
@@ -219,7 +214,7 @@ libraries:
 
 - `std/` — loaded automatically by `load.k`: the APL kernel
   (`prim.k`, `ops.k`, `ix.k`, `lex.k`, `registry.k`, `gk.k`, `assert.k`, `comp.k`,
-  `run.k`, `ws.k`), script engine (`script.k`), and the default system
+  `run.k`), script engine (`script.k`), and the default system
   layers `builtins.k`, `crypto.k`, `re.k`, `sys.k`.
 - `lib/` — **not loaded by default**: optional APL packages loaded
   explicitly: `dfns` (`lib/dfns/dfns.gkapl`, pure APL), `gkapldb`
@@ -266,11 +261,9 @@ are compatibility no-ops for `⎕loadlib`.  In K mode the same loader is
   loads `load.k` from that library's own location, standard library only,
   and does not search `PATH`.
   `make -C examples/python && python3 examples/python/call.py`.
-- Script paths in `runfile` and workspace `)load`/`)save` resolve as:
-  absolute path as-is; otherwise relative to the current script directory
-  first (when inside a script), then the working directory.  For saving
-  with a relative path, the current script directory is used when inside a
-  script, otherwise the working directory.
+- Script paths in `runfile` resolve as: absolute path as-is; otherwise
+  relative to the current script directory first (when inside a script),
+  then the working directory.
 - Packages load with `⎕loadlib 'name'` / `gkapl.loadlib["name"]`.
   Resolution checks the standard `lib/` package directory first, then custom
   search directories: current script directory (skipping the currently
@@ -523,8 +516,10 @@ std/               K kernel (always loaded by default):
   ix.k             bracket indexing, indexed assignment, dict key encoding
   comp.k           parser + compiler: APL tokens -> gk source
                    - right-to-left evaluation, long left scope, strands
-                   - runtime name resolution (dfn bodies recompile lazily
-                     against current globals; unified scope stack)
+                   - runtime name resolution (development: lazy dfn compile
+                     tables and gz recompilation; production: dfns compile
+                     directly and emit runtime class checks, dropping the
+                     compiler tables after each statement)
                    - assignment (name, indexed), bracket indexing
                    - dfn compilation (monadic/dyadic closures, guards, ∇,
                      locals, nested dfns, dfn operators with ⍺⍺/⍵⍵)
@@ -535,7 +530,6 @@ std/               K kernel (always loaded by default):
                      operators, axis brackets
                    - checked arithmetic/comparison shape conformance
   run.k            run chunks: split on ⋄/newline, compile, evaluate, format
-  ws.k             classic workspace )save / )load (gk binary 1: .gkws files)
   script.k         script chunking + runfile/⎕runfile
   assert.k         native ⎕assert and assert alias
   builtins.k       gk reserved builtins exposed as ⎕<name> (one name list)
@@ -701,8 +695,14 @@ and evaluates it in gk's `gkapl` namespace via dot-eval.  This gives:
 - **Names are resolved at execution time**: a name may hold a function,
   operator or array and its class is checked when evaluated.  Recursion via
   a name, mutual calls, forward references, and a global changing between
-  array and function are supported; dfn bodies compile lazily against
-  current globals and nested closures keep lexical captures.
+  array, function and operator are supported.  Development mode (`--debug`
+  or `GKAPL_DEBUG=1`) compiles dfn bodies lazily against current globals and
+  keeps dfn source/compile tables for error locations and source display.
+  Default production mode compiles dfns directly to gk
+  lambdas, resolves name-class changes with runtime checks, drops the dfn
+  compiler tables after each statement and prints error names without debug
+  locations; function display then shows the compiled gk lambdas.  See
+  `docs/SETTINGS.md` §2.1.
 - **Index origin is always 0, following gk.  `⎕IO` is not supported.**
   All indexing and axis numbers are 0-based; do not write `⎕IO←0` (any
   `⎕IO` assignment is a syntax error).  A bare `⎕IO` read is only a
@@ -806,9 +806,9 @@ Known issues, accepted as gk limits:
 ## Tests
 
 ```sh
-./t/run_tests        # K runner plus shell checks (redirect, K-mode x, workspace, lib loading, embedding, renamed loader)
+./t/run_tests        # K runner plus shell checks (redirect, K-mode x, removed workspace commands, lib loading, embedding, renamed loader)
 # => passed 735/735
-# => PASS shell checks (redirect, K mode x, workspace, directives, )off, runfile, recursion, lib loading, package folders, GKAPLPATH, quad W, quad ffi, display trains, embedding, renamed loader, error location, quad p, quad output, quad pp)
+# => PASS shell checks (redirect, K mode x, no workspace save/load, directives, )off, runfile, recursion, lib loading, package folders, GKAPLPATH, quad W, quad ffi, display trains, embedding, renamed loader, error location, production errors, quad p, quad output, quad pp)
 ./t/run_lib_tests    # optional packages (loads 'all'): 56 cases
 ./examples/k/exampletests  # local: lib, SQL, gkapldb, HKEX, JSON, YAML, ALE, jthink, aplthink, serialization, python embed
 ```
@@ -840,8 +840,8 @@ Known issues, accepted as gk limits:
   runs to one space (so `1 2` and `12` differ) before comparing expected and
   actual output.  Newlines remain significant (spaces adjacent to newlines
   are trimmed), so multiline output must match its line structure.  `t/run_tests` also checks stdout
-  redirection to a regular file, K-mode variable `x`, workspace
-  `)save`/`)load` round-trips, optional package loading (`'all'`,
+  redirection to a regular file, K-mode variable `x`, removed workspace
+  `)save`/`)load` commands (no `.gkws` file written), optional package loading (`'all'`,
   `GKAPLPATH`, absolute suffixless paths), `gkapl.runfile`/`⎕runfile`
   embedding, reload and recursion rejection, `⎕w`, and
   loading after renaming the project directory.

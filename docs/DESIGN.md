@@ -51,6 +51,22 @@ Simplicity comes first, including before performance.  Performance is
 pursued through lowering and thin gk usage rather than runtime performance
 machinery.
 
+## Performance over completeness (性能优于完善)
+
+Performance comes before completeness: 性能优于完善.  Simplicity still comes
+first, including before performance; this principle applies when deciding
+whether to keep an extra feature, source record, or table merely for
+completeness.  Prefer the smaller, faster, leaner runtime over feature
+completeness.
+
+Classic workspace `)save` / `)load` were removed for this reason.  Keeping
+workspace save/load would require retaining APL source and compiler tables
+(the global-assignment source replay map and workspace/dfn metadata) so
+saved functions, trains, and closures could be reconstructed on load.  That
+retention costs memory and complicates the compiler; rather than keep that
+machinery for a completeness feature, gkapl removes workspace save/load and
+the source records that existed only to serve them.
+
 ## Performance principle: compile toward gk, keep the runtime thin
 
 Performance work belongs in **translation and lowering**:
@@ -96,11 +112,16 @@ concrete, common need:
 - Treating gkapl as a complete APL implementation with its own array, box or
   type model; APL compatibility is pragmatic and layered on gk's model.
 - A runtime cache layer owned by gkapl: persistent memoization of user
-  function calls, global result caches, or mutable dispatch caches.  The
-  existing dfn compile state (`dfninner`/`dfnval`/`dfnep`) exists for lazy
-  compilation and generation-correct recompilation, not as a performance
-  cache.  Aggressive compile-time lowering and simple JIT-style compilation
-  are allowed; runtime caching is the boundary.
+  function calls, global result caches, or mutable dispatch caches.
+  Development mode's dfn compile state (`dfninner`/`dfnval`/`dfnep` and
+  friends) exists for lazy compilation, diagnostics, and source display,
+  not as a performance cache.  Production mode compiles dfns directly to gk
+  lambdas and drops those tables after each statement, emitting compile-time
+  runtime class checks (`isfn`/`isopv`/`gcls`) so global reassignments do
+  not need source retention or recompilation.  Per "performance over
+  completeness" (性能优于完善), workspace source replay was removed rather
+  than retained for `)save`/`)load`.  Aggressive compile-time lowering and
+  simple JIT-style compilation are allowed; runtime caching is the boundary.
 - A second runtime/array engine independent of gk.  Compilation must target
   executable gk code so the generated program uses gk's own performance.
 - Chasing the last few percent toward hand-written gk at the cost of extra
@@ -136,6 +157,10 @@ more layers around it.
 | registry dict construction | rebuild `reg`/`gd`/`freg`/... with `@[...]` copies, startup ~160 ms | in-place `d[k]:v` updates, startup ~64 ms | remove repeated global dict copy, keep |
 | gk row-reduce dispatch for rank-2 arrays | `+/[1]` 1000×1000 ~9.8 ms | `+/'x` row handlers ~4.5 ms | thin gk-verb wrapper, keep |
 | `numpair`/overflow guard scalar micro-fast paths | no measurable change | — | reverted, keep simple generic path |
+| gk statement filename interning + production debug-slot omission | per-statement filename copies, empty-runtime ~41 MB | ~30 MB dev / ~24 MB prod footprint | keep, memory |
+| gk dict initial capacity 0 + dynamic growth | 128-slot dict buffers for every empty/small dict | ~7 MB saved in the boot workspace | keep, memory |
+| gk dynamic `params[]` pool + removing dead `locals[]` pool | fixed 2.1 MB + 4.26 MB pools | ~6.3 MB saved in empty runtime | keep, memory |
+| Workspace `)save`/`)load` and global-assignment source replay (`wssrc`) | source retention and serialization tables for workspace snapshots | feature removed | remove, performance over completeness (性能优于完善) |
 
 Matrix row reductions for the static associative primitives (`+`/`×`/`⌈`/`⌊`) use
 registry-generated row handlers (`+/'x`, ...) on rank-2 numeric arrays; the

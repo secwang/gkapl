@@ -73,9 +73,9 @@ zmon:{[n;end] zmona[zpick[n;end;`ap1]]}
 zdy:{[n;end] zdyb[zpick[n;end;`ap2]]}
 zuni:{[n;end]if[1; zmon[n;end]; zdy[n;end]; :(0)]}
 zfin:{[a] $[nul~a; 0; zuni[a;a+1]]}
-zpat1:{[m;x]if[1; k:m@0; :($[(k=`vecid); x; (k=`vecm); $[zblank m@2; znew[`ap1;"";(zraw[m@1],x);0]; znew[`call;m@2;,x;0]]; (k=`vecd); $[(m@3)=0; znew[`ap2;"";(zraw[m@1],x,zraw[m@4]);0]; znew[`ap2;"";(zraw[m@1],zraw[m@4],x);0]]; (k=`vecdfn); znew[`call;"dfnappmV";(zraw[$m@1],x);0]; nul])]}
+zpat1:{[m;x]if[1; k:m@0; :($[(k=`vecid); x; (k=`vecm); $[zblank m@2; znew[`ap1;"";(zraw[m@1],x);0]; znew[`call;m@2;,x;0]]; (k=`vecd); $[(m@3)=0; znew[`ap2;"";(zraw[m@1],x,zraw[m@4]);0]; znew[`ap2;"";(zraw[m@1],zraw[m@4],x);0]]; (k=`vecdfn); $[gdbg=0; znew[`call;"dfnappmV";(zraw[dfnval@(m@1)],x);0]; znew[`call;"dfnappmV";(zraw[$m@1],x);0]]; nul])]}
 zdf1:{[id]if[1; ch:zc@id; f:ch@0; x:ch@1; inner:(zc@f)@0; m:dfnlowpat[zdfnid inner]; a:$[nul~m; nul; zpat1[m;x]]; zfin $[nul~a; a:znew[`call;"eachmrt";(inner,x);0]; a]; zcopy[id;a]; :(0)]}
-zdf2:{[id]if[1; ch:zc@id; f:ch@0; l:ch@1; y:ch@2; inner:(zc@f)@0; did:zdfnid inner; m:dfnlowpat did; a:$[nul~m; nul; {[m;did;l;y]if[1; k:m@0; :($[(k=`vecdfn)|(k=`vecid)|(k=`vecm)|(k=`vecd); znew[`call;"dfnappmd";(zraw[$did],l,y);0]; nul])]}[m;did;l;y]]; zfin $[nul~a; a:znew[`call;"eachdrt";(inner,l,y);0]; a]; zcopy[id;a]; :(0)]}
+zdf2:{[id]if[1; ch:zc@id; f:ch@0; l:ch@1; y:ch@2; inner:(zc@f)@0; did:zdfnid inner; m:dfnlowpat did; a:$[nul~m; nul; {[m;did;l;y]if[1; k:m@0; :($[(k=`vecdfn)|(k=`vecid)|(k=`vecm)|(k=`vecd); $[gdbg=0; znew[`call;"dfnappmd";(zraw[dfnval@did],l,y);0]; znew[`call;"dfnappmd";(zraw[$did],l,y);0]]; nul])]}[m;did;l;y]]; zfin $[nul~a; a:znew[`call;"eachdrt";(inner,l,y);0]; a]; zcopy[id;a]; :(0)]}
 zreach:{[f]if[1; i:0; h:0; while[(i<#f)&(~h); fi:f@i; if[(zk@fi)=`post; if[(zn@fi)~"opeach"; h:1]]; i+:1]; :(h)]}
 zdfe:{[a;b]if[1; if[(#a)>0; if[zreach[zcol[a;0]]; f:zcol[a;0]; m:zpost[f;"opeach"]; if[zhit[m]; s:zsub[a;m&zdf[zarg[f]]]; i:0; while[i<#s; zdf1[s@i]; i+:1]]]]; if[(#b)>0; if[zreach[zcol[b;0]]; f:zcol[b;0]; m:zpost[f;"opeach"]; if[zhit[m]; s:zsub[b;m&zdf[zarg[f]]]; i:0; while[i<#s; zdf2[s@i]; i+:1]]]]; :(0)]}
 zfn1:{[f;x] $[zself f; nul; {[f;x]if[1; i:znew[`ap1;"";(f,x);0]; zmona[,i]; zdfe[,i;0#0]; :(i)]}[f;x]]}
@@ -116,11 +116,23 @@ qsrc:{[v]if[1; q:qlc v; s:qpick[qsrcv;q]; :($[s~""; $[((#q)>2); $[(3#q)~"sql"; "
 qlnm:{[v]if[1; q:qlc v; s:qpick[qsrcn;q]; :($[s~""; qsrc v; s])]}
 qfnstart:{[ts] lkg[qlnm (ts@0)@1]}
 qstartsval:{[ts] 1-lkg[qlnm (ts@0)@1]}
-lkg:{[qn]if[1; r:@[.;qn;:]; :($[((r@0)=1); 0; isfn[r@1]])]}
+/ production dynamic name-class resolution: dfx maps mangled name -> forced
+/ class 0 value, 1 function, 2 operator arity 1, 3 operator arity 2.
+dfx:.()
+dfxin:0
+inpex:0
+dfoplog:.()
+dfxlogon:0
+dynck:()
+dyncv:()
+dyncact:.()
+dfxcls:{[qn] c:dfx[`$qn]; :($[~(nul~c); c; -1])}
+lkg:{[qn]if[1; if[gdbg=0; c:dfx[`$qn]; if[~(nul~c); :$[(c=1);1;0]]]; r:@[.;qn;:]; :($[((r@0)=1); 0; isfn[r@1]])]}
 lkgv:{[qn]if[1; r:@[.;qn;:]; :($[((r@0)=1); nul; r@1])]}
 isopv:{[v] $[((4:v)=0)&((#v)>2); ((v@0)~`dop)&((4:(v@1))=7); 0]}
-lkgop:{[qn]if[1; r:@[.;qn;:]; :($[((r@0)=1); 0; isopv[r@1]])]}
-isfname:{[nm;ctx]if[1; kd:vkind[ctx;nm]; :($[(kd=`fn);1; $[(kd=`val);0; lkg[men nm]]])]}
+lkgop:{[qn]if[1; if[(gdbg=0)&(dfxlogon=1); dfoplog::@[dfoplog;`$qn;:;1]]; if[gdbg=0; c:dfx[`$qn]; if[~(nul~c); :$[((c=2)|(c=3));1;0]]]; r:@[.;qn;:]; :($[((r@0)=1); 0; isopv[r@1]])]}
+gcls:{[v] $[isfn[v];1; $[isopv[v]; $[((v@2)=2);3;2]; 0]]}
+isfname:{[nm;ctx]if[1; kd:vkind[ctx;nm]; if[kd=`fn; :1]; if[kd=`val; :0]; if[kd=`dyn; :($[((gdbg=0)&((dfxcls[men nm])=1));1;0])]; :lkg[men nm]]}
 
 / ---------- expression parser ----------
 dspwrap:{[ts;ctx;root]if[1; rest:1_ts; if[((#rest)=0); :nul]; vr:@[{pe[rest;ctx]};0;:]; if[(vr@0)=1; :nul]; vp:vr@1; if[((#(vp@1))>0); :nul]; body:sx[("ap1[fdisplay;";(vp@0);"]")]; if[root=1; body:sx[("dspshow[";body;"]")]]; :((body; kv 0#0))]}
@@ -195,14 +207,14 @@ nodeups:{[nd;ve;mod;fs;op;ctx]if[1; ty:nd@0; out:kv 0#0;
     if[(mod=1)&(op~":"); if[~plainnm[nd@1]; if[~lvout[nd@1]; opu:"::"]]];
     if[opu~":"; putlv[nd@1;`val]];
     newv:$[mod=1; sx[("ap2[";fs;";";nm;";";ve;"]")];ve];
-    if[opu~"::"; wsrec[nm;""]; out:out,,sx[("gvbump[(";nm;"::";newv;")]")]];
+    if[opu~"::"; out:out,,sx[("gvbump[(";nm;"::";newv;")]")]];
     if[opu~":"; out:out,,sx[("(";nm;":";newv;")")]];
   ];
   if[ty~`ix;
     nm:men nd@1; if[op~":"; putlv[nd@1;`val]];
     idx:mkidxarg[nd@2;ctx]; ie:hasasg[nd@2];
     newv:$[mod=1; $[ie; seqe[idx;nm;sx[("modix[@L@;@R@;";fs;";";ve;"]")]]; sx[("modix[";nm;";";idx;";";fs;";";ve;"]")]]; $[ie; seqe[idx;nm;sx[("setix[@L@;@R@;";ve;"]")]]; sx[("setix[";nm;";";idx;";";ve;"]")]]];
-    if[op~"::"; wsrec[nm;""]; out:out,,sx[("gvbump[(";nm;"::";newv;")]")]];
+    if[op~"::"; out:out,,sx[("gvbump[(";nm;"::";newv;")]")]];
     if[op~":"; out:out,,sx[("(";nm;":";newv;")")]];
   ];
   if[ty~`grp;
@@ -223,7 +235,7 @@ passigmulti:{[tg;rhsT;ctx;mod;fs]if[1; r:pe[rhsT;ctx]; rsrc:r@0; rest:r@1; tmp:n
   body:joins[";";seq];
   src:sx[("$[0<#(";body;");";tmp;";0]")];
   :((src;rest))]}
-passignsel:{[d;ctx]if[1; sel:d@1; tnm:sel@0; isrc:sel@1; rhs:d@2; r:pe[rhs;ctx]; if[~((#(r@1))=0); '"SYNTAX ERROR"]; tvar:men tnm; kd:vkind[ctx;tnm]; op:$[kd~`glob; "::"; ":"]; lam:sx[("({[";tvar;"]";isrc;"}[selprobe[";tvar;"]])")]; src:sx[("(";tvar;op;"selupd[";tvar;";";lam;";";(r@0);"])")]; if[op~"::"; wsrec[tvar;""]; src:sx[("gvbump[";src;"]")]]; :((src; r@1))]}
+passignsel:{[d;ctx]if[1; sel:d@1; tnm:sel@0; isrc:sel@1; rhs:d@2; r:pe[rhs;ctx]; if[~((#(r@1))=0); '"SYNTAX ERROR"]; tvar:men tnm; kd:vkind[ctx;tnm]; op:$[kd~`glob; "::"; ":"]; lam:sx[("({[";tvar;"]";isrc;"}[selprobe[";tvar;"]])")]; src:sx[("(";tvar;op;"selupd[";tvar;";";lam;";";(r@0);"])")]; if[op~"::"; src:sx[("gvbump[";src;"]")]]; :((src; r@1))]}
 passignnew:{[d;ctx]if[1; ty:d@0;
   if[ty~`mod; :passigmulti[d@1;d@3;ctx;1;d@2]];
   if[ty~`multi; :passigmulti[d@1;d@2;ctx;0;""]];
@@ -256,29 +268,31 @@ passign:{[ts;ctx]if[1;
   op:$[(gl=1);"::"; $[(scopetop[])=1;"::";":"]];
   r:nul;
   if[gl|isp[ts@1;`assign];
-    if[((op~":")&(((ts@0)@0)=`name)); if[rhsisfn[rest0;ctx]; putlv[(ts@0)@1;`fn]]];
-    sq:pseq[rest0;ctx]; rsrc:nul; isf:0;
+    pdyn:0;
+    if[gdbg=0; if[(#dyncand[rest0;ctx])>0; pdyn:1]];
+    if[(pdyn=0)&((op~":")&(((ts@0)@0)=`name)); if[rhsisfn[rest0;ctx]; putlv[(ts@0)@1;`fn]]];
+    sq:nul;
+    if[pdyn=0; sq:pseq[rest0;ctx]];
+    rsrc:nul; isf:0;
     if[nul~sq;
       rhs:pe[rest0;ctx]; rsrc:rhs@0; isf:0;
-      if[op~"::"; wsrec[lhs;rsrc]];
       asrc:sx[("(";lhs;op;rsrc;")")];
       if[op~"::"; asrc:sx[("gvbump[";asrc;"]")]];
       r:(asrc; rhs@1)];
     if[~nul~sq;
       rsrc:sq@0; isf:1;
-      if[op~"::"; wsrec[lhs;rsrc]];
       asrc:sx[("(";lhs;op;rsrc;")")];
       if[op~"::"; asrc:sx[("gvbump[";asrc;"]")]];
       r:(asrc; kv 0#0)];
-    if[((gl=0)&((ts@0)@0)=`name); ctx:setvar[ctx;(ts@0)@1;$[isf;`fn;`val]]]];
+    if[((gl=0)&((ts@0)@0)=`name); ctx:setvar[ctx;(ts@0)@1;$[pdyn=1; $[((inpex=0)&(rhsfnlike[rest0;ctx]));`dyn;`val]; $[isf;`fn;`val]]]]];
   if[~isp[ts@1;`assign];
     if[~(gl=1); r:passignix[ts;ctx]]];
   :(r)]}
 
-passignix:{[ts;ctx]if[1; sok:stmtix; stmtix::0; lhs:lhsvar[ts@0]; if[lhs~"sIO"; '"SYNTAX ERROR"]; op:$[(scopetop[])=1;"::";":"]; br:blk[1_ts;`lb;`rb]; idxs:splitby[br@0;`semi]; rest0:1_(br@1); eff:hasasg[rest0]; isrcs:kv 0#0; i:0; while[i<#idxs; if[hasasg[idxs@i]; eff:1]; if[((#(idxs@i))>0); isrcs:isrcs,(,(pe[idxs@i;ctx])@0)]; if[((#(idxs@i))=0); isrcs:isrcs,(,"nul")]; i+:1]; rhs:pe[rest0;ctx]; if[((ts@0)@0)=`name; ctx:setvar[ctx;(ts@0)@1;$[rhsisfn[rest0;ctx];`fn;`val]]]; argstr:"`ax"; j:0; while[j<#isrcs; argstr:argstr,";(",(isrcs@j),")"; j+:1]; src:nul; low:(sok=1)&(~eff)&(((ts@0)@0)=`name)&((#isrcs)=1); if[low; fb:sx[("(";lhs;op;"setix[";lhs;";(`ax;@L@);@R@])")]; nat:sx[("$[0<#((";lhs;"[@L@]";op;"ixval[";lhs;";@R@]);1);";lhs;";0]")]; ct:sx[("$[ixnat[";lhs;";@L@;@R@];";nat;";";fb;"]")]; src:seqe[(rhs@0);(isrcs@0);ct]]; if[(nul~src)&eff; src:seqe[(rhs@0);sx[("(";argstr;")")];sx[("(";lhs;op;"setix[";lhs;";@L@;@R@])")]]]; if[(nul~src)&(~eff); src:sx[("(";lhs;op;"setix[";lhs;";(";argstr;");";(rhs@0);"])")]]; if[op~"::"; wsrec[lhs;""]; src:sx[("gvbump[";src;"]")]]; :((src; rhs@1))]}
+passignix:{[ts;ctx]if[1; sok:stmtix; stmtix::0; lhs:lhsvar[ts@0]; if[lhs~"sIO"; '"SYNTAX ERROR"]; op:$[(scopetop[])=1;"::";":"]; br:blk[1_ts;`lb;`rb]; idxs:splitby[br@0;`semi]; rest0:1_(br@1); eff:hasasg[rest0]; isrcs:kv 0#0; i:0; while[i<#idxs; if[hasasg[idxs@i]; eff:1]; if[((#(idxs@i))>0); isrcs:isrcs,(,(pe[idxs@i;ctx])@0)]; if[((#(idxs@i))=0); isrcs:isrcs,(,"nul")]; i+:1]; rhs:pe[rest0;ctx]; if[((ts@0)@0)=`name; ctx:setvar[ctx;(ts@0)@1;$[rhsisfn[rest0;ctx];`fn;`val]]]; argstr:"`ax"; j:0; while[j<#isrcs; argstr:argstr,";(",(isrcs@j),")"; j+:1]; src:nul; low:(sok=1)&(~eff)&(((ts@0)@0)=`name)&((#isrcs)=1); if[low; fb:sx[("(";lhs;op;"setix[";lhs;";(`ax;@L@);@R@])")]; nat:sx[("$[0<#((";lhs;"[@L@]";op;"ixval[";lhs;";@R@]);1);";lhs;";0]")]; ct:sx[("$[ixnat[";lhs;";@L@;@R@];";nat;";";fb;"]")]; src:seqe[(rhs@0);(isrcs@0);ct]]; if[(nul~src)&eff; src:seqe[(rhs@0);sx[("(";argstr;")")];sx[("(";lhs;op;"setix[";lhs;";@L@;@R@])")]]]; if[(nul~src)&(~eff); src:sx[("(";lhs;op;"setix[";lhs;";(";argstr;");";(rhs@0);"])")]]; if[op~"::"; src:sx[("gvbump[";src;"]")]]; :((src; rhs@1))]}
 
 
-dfnvecok:{[ts]if[1; n:#ts; ok:1; ow:0; pv:0; i:0; while[(i<n)&ok; t:ts@i; k:t@0; vst:0; ven:0; if[k=`num; vst:1; ven:1]; if[k=`spec; if[~((t@1)~`omega); ok:0]; if[ok; ow:1; vst:1; ven:1]]; if[k=`fn; if[nul~pmeta t@1; ok:0]]; if[k=`punct; if[~(((t@1)=`lp)|((t@1)=`rp)); ok:0]; if[(t@1)=`lp; vst:1]; if[(t@1)=`rp; ven:1]]; if[~((k=`num)|(k=`spec)|(k=`fn)|(k=`punct)); ok:0]; if[(ok=1)&(pv=1)&(vst=1); ok:0]; pv:ven; i+:1]; if[(ok=0)|(ow=0); :0]; c:mctx[1;.()]; c:setspec[c;`omega;"Vztmp"]; r:@[{pe[ts;c]};0;:]; if[(r@0)=1; :0]; q:r@1; if[~((#(q@1))=0); :0]; src:q@0; if[(#ss[src;"ap1[fless;"])>0; :0]; if[(#ss[src;"ap1[fequal;"])>0; :0]; if[(#ss[src;"ap1[fgreater;"])>0; :0]; :(1)]}
+dfnvecok:{[ts]if[1; n:#ts; ok:1; ow:0; pv:0; i:0; while[(i<n)&ok; t:ts@i; k:t@0; vst:0; ven:0; if[k=`num; vst:1; ven:1]; if[k=`spec; if[~((t@1)~`omega); ok:0]; if[ok; ow:1; vst:1; ven:1]]; if[k=`fn; if[nul~pmeta t@1; ok:0]]; if[k=`punct; if[~(((t@1)=`lp)|((t@1)=`rp)); ok:0]; if[(t@1)=`lp; vst:1]; if[(t@1)=`rp; ven:1]]; if[~((k=`num)|(k=`spec)|(k=`fn)|(k=`punct)); ok:0]; if[(ok=1)&(pv=1)&(vst=1); ok:0]; pv:ven; i+:1]; if[(ok=0)|(ow=0); :0]; c:mctx[1;.()]; c:setspec[c;`omega;"Vztmp"]; olddin:dfxin; dfxin::1; r:@[{pe[ts;c]};0;:]; dfxin::olddin; if[(r@0)=1; :0]; q:r@1; if[~((#(q@1))=0); :0]; src:q@0; if[(#ss[src;"ap1[fless;"])>0; :0]; if[(#ss[src;"ap1[fequal;"])>0; :0]; if[(#ss[src;"ap1[fgreater;"])>0; :0]; :(1)]}
 pmeta:{[nm]if[1; r:nul; e:reg[nm]; if[~nul~e; if[((e[`k])~`fn)&(~(nul~e[`e])); if[(e[`e])=1; r:1]]]; :(r)]}
 dfnlowpat:{[id]if[1; r:nul; if[(id<0)|(~(id<#dfninner)); :nul]; ts:dfninner@id; n:#ts; if[n=1; if[iskv[ts@0;`spec;`omega]; r:(`vecid;"")]]; if[n=2; t0:ts@0; t1:ts@1; if[((t0@0)=`fn)&iskv[t1;`spec;`omega]; nm:t0@1; if[~(nul~pmeta nm); p:reg[nm][`p]; if[~((p@0)~monoerr); pb:"f",$nm; r:(`vecm;pb;inlm[`$pb])]]]]; if[n=3; t0:ts@0; t1:ts@1; t2:ts@2; if[iskv[t0;`spec;`omega]; if[((t1@0)=`fn)&((t2@0)=`num); nm:t1@1; if[~(nul~pmeta nm); pb:"f",$nm; r:(`vecd;pb;inld[`$pb];0;ntok t2)]]]; if[((t0@0)=`num)&((t1@0)=`fn)&iskv[t2;`spec;`omega]; nm:t1@1; if[~(nul~pmeta nm); pb:"f",$nm; r:(`vecd;pb;inld[`$pb];1;ntok t0)]]]; if[nul~r; if[dfnvecok[ts]=1; r:(`vecdfn;id)]]; :(r)]}
 
@@ -287,10 +301,27 @@ startsval:{[ts;ctx]if[1; t:ts@0; k:t@0; :($[(k=`num);1; $[(k=`str);1; $[(k=`quad
 isminint:{[s]if[1; zs:$[((4:s)=3); ,s; s]; bs:ic zs; n:#bs; neg:0; i:0; if[n>0; if[(bs@0)=45; neg:1; i:1]]; go:1; while[(i<n)&go; if[(bs@i)=48; i+:1]; if[i<n; if[~((bs@i)=48); go:0]]]; if[neg=0; :0]; if[((n-i)=19); :(ci bs@(i+!19))~"9223372036854775808"]; :(0)]}
 ntok:{[t]if[1; v:t@1; t4:4:v; s:t@2; :($[((t4=2)|(t4=9)); $[((s@0)="."); "0",s; $[((s@0)="-")&(((#s)>1)&((s@1)=".")); "-0",1_s; s]]; ((t4=1)|(t4=8)); $[(isminint s); "0Nj"; s,"j"]; s])]}
 
-pe:{[ts;ctx]if[1; n:#zp; root:rootstmt; rootstmt::0; stmtix::0; r:@[{[a] pez[a@0;a@1;a@2;a@3]};(ts;ctx;root;n);:]; if[(r@0)=1; ztrunc n; ' (r@1)]; :(r@1)]}
+/ ---------- production dynamic name-class dispatch ----------
+dynlocals:{[ts]if[1;o:kv 0#0; d:0; i:0; n:#ts; while[i<n; t:ts@i; if[isp[t;`lc]; d+:1]; if[isp[t;`rc]; if[d>0; d-:1]]; if[(d=0)&((t@0)=`name); j:i+1; isas:0; while[j<n; pj:ts@j; if[(isp[pj;`rp])|(isp[pj;`rb])|(isp[pj;`rc]); j+:1]; if[~((isp[pj;`rp])|(isp[pj;`rb])|(isp[pj;`rc])); if[isp[pj;`assign]; isas:1]; j:n]]; if[isas=1; nm:t@1; hit:0; q:0; while[(q<#o)&(hit=0); if[(o@q)~nm; hit:1]; q+:1]; if[hit=0; o:o,,nm]]]; i+:1]; :(o)]}
+dyncand:{[ts;ctx]if[1;o:kv 0#0; lcs:dynlocals ts; d:0; i:0; n:#ts;while[i<n; t:ts@i;if[isp[t;`lc]; d+:1];if[isp[t;`rc]; if[d>0; d-:1]];if[(d=0)&((t@0)=`name);kd:vkind[ctx;t@1];if[(kd=`glob)|(kd=`dyn);nm:t@1; isl:0; q:0; while[(q<#lcs)&(isl=0); if[(lcs@q)~nm; isl:1]; q+:1]; if[isl=0; qn:men nm; hit:0; j:0;while[(j<#o)&(hit=0); if[(o@j)~qn; hit:1]; j+:1];if[hit=0; o:o,,qn]]]];i+:1];:(o)]}
+rhsfnlike:{[ts;ctx]if[1;n:#ts;if[n=0;:0];ok:1;i:0;while[(i<n)&ok;t:ts@i;k:t@0;if[k=`name;kd:vkind[ctx;t@1];if[kd=`val;ok:0]];if[k=`num;ok:0];if[k=`str;ok:0];if[k=`quad;ok:0];if[k=`spec;if[~((iskv[t;`spec;`alphaop])|(iskv[t;`spec;`omegaop])|(iskv[t;`spec;`nabla])|(iskv[t;`spec;`nablaop]));ok:0]];if[k=`punct;if[(~isp[t;`lp])&(~isp[t;`rp]);ok:0]];i+:1];:(ok)]}
+dynactcls:{[qn]if[1; if[lkgop[qn]; gv:lkgv[qn]; if[((4:gv)=0)&((#gv)>2)&((gv@2)=2); :3]; :2]; :($[lkg[qn];1;0])]}
+dynmkey:{[map]if[1; ks:!map; if[(#ks)=0; :"base"]; ords:<ks; o:""; i:0; n:#ks; while[i<n; k:ks@(ords@i); c:map[k]; ac:dyncact[k]; if[~(c~ac); o:o,($k),":",($c),";"]; i+:1]; :(o)]}
+dyncall:{[ts;ctx;map;st]if[1;dfx::map; oldin:dfxin; dfxin::1; oldipx:inpex; sst::st[`sst]; rootstmt::st[`root]; stmtix::st[`stix]; zlastdfn::st[`zlast]; cdid::st[`cdid]; valmode::st[`vm]; dfl::st[`dfl];r:@[{[a] pe1[a@0;a@1]};(ts;ctx);:];sout:sst; zlastdfn::st[`zlast]; cdid::st[`cdid]; valmode::st[`vm]; dfl::st[`dfl];sst::st[`sst];dfxin::oldin;inpex::oldipx;dfnrestore[st[`dn]];:(r;sout)]}
+dynerrsrc:{[er] z:$[((4:er)=3); er; $er]; :sx[("'";(escs z))]}
+dyncanon:{[rr;baserest]if[1;r:rr@0;if[(r@0)=1; :dynerrsrc[r@1]];sr:r@1;if[~((sr@1)~baserest); :dynerrsrc["SYNTAX ERROR"]];:(sr@0)]}
+dynlookup:{[key]if[1; i:0; n:#dynck; r:nul; while[i<n; if[(dynck@i)~key; r:dyncv@i; i:n]; i+:1]; :(r)]}
+dynstore:{[key;vv]if[1; dynck::dynck,,key; dyncv::dyncv,,vv; :0]}
+dynleaf:{[ts;ctx;map;st;baserest]if[1; key:dynmkey[map]; v:dynlookup[key]; if[~(nul~v); :v]; src:dyncanon[dyncall[ts;ctx;map;st];baserest]; dynstore[key;src]; :src]}
+dynmkbranch2:{[qn;a0;a1]if[1; if[a0~a1; :a0]; :sx[("$[isfn[";qn;"];(";a1;");(";a0;")]")]]}
+dynmkbranch:{[qn;a0;a1;a2;a3]if[1; if[((a0~a1)&(a0~a2)&(a0~a3)); :a0]; if[(a0~a2)&(a0~a3)&~(a0~a1); :sx[("$[isfn[";qn;"];(";a1;");(";a0;")]")]]; if[(a1~a2)&(a1~a3)&~(a1~a0); :sx[("$[isfn[";qn;"];(";a1;");(";a0;")]")]]; if[(a0~a1)&(a2~a3)&~(a0~a2); :sx[("$[isopv[";qn;"];(";a2;");(";a0;")]")]]; :sx[("$[(gcls[";qn;"])=0;(";a0;");$[(gcls[";qn;"])=1;(";a1;");$[(gcls[";qn;"])=2;(";a2;");(";a3;")]]]")]]}
+dynsel:{[ts;ctx;qns;qcs;idx;map;st;baserest]if[1; if[idx=#qns; :(dynleaf[ts;ctx;map;st;baserest])]; qn:qns@idx; cs:qcs@idx; if[(#cs)=2; m2:map; m2[`$qn]:cs@0; a0:dynsel[ts;ctx;qns;qcs;idx+1;m2;st;baserest]; m2:map; m2[`$qn]:cs@1; a1:dynsel[ts;ctx;qns;qcs;idx+1;m2;st;baserest]; :(dynmkbranch2[qn;a0;a1])]; m2:map; m2[`$qn]:0; a0:dynsel[ts;ctx;qns;qcs;idx+1;m2;st;baserest]; m2:map; m2[`$qn]:1; a1:dynsel[ts;ctx;qns;qcs;idx+1;m2;st;baserest]; m2:map; m2[`$qn]:2; a2:dynsel[ts;ctx;qns;qcs;idx+1;m2;st;baserest]; m2:map; m2[`$qn]:3; a3:dynsel[ts;ctx;qns;qcs;idx+1;m2;st;baserest]; :(dynmkbranch[qn;a0;a1;a2;a3])]}
+pedyn:{[ts;ctx]if[1; oldck:dynck; oldcv:dyncv; oldact:dyncact; oldlog:dfxlogon; oldop:dfoplog; st:.();st[`sst]:sst; st[`root]:rootstmt; st[`stix]:stmtix; st[`asg]:asgseq; st[`zlast]:zlastdfn; st[`cdid]:cdid; st[`vm]:valmode; st[`dfl]:dfl; st[`dn]:#dfninner; dfoplog::.(); dfxlogon::1; barr:dyncall[ts;ctx;.();st]; dfxlogon::0; r0:barr@0; if[(r0@0)=1; dfx::.(); dfxlogon::oldlog; dfoplog::oldop; dynck::oldck; dyncv::oldcv; dyncact::oldact; sst::st[`sst]; ' (r0@1)]; basesr:r0@1; baserest:basesr@1; basekey:basesr@0; basesst:barr@1; lks:dyncand[ts;ctx]; act:.(); i:0; while[i<#lks; act[`$(lks@i)]:dynactcls[lks@i]; i+:1]; dyncact::act; dynck::(); dynck::dynck,,"base"; dyncv::(); dyncv::dyncv,,basekey; sens:kv 0#0; senscs:(); i:0; while[i<#lks; qn:lks@i; if[(#qn)>0; ac:dyncact[`$qn]; cs:$[~(nul~dfoplog[`$qn]); 0 1 2 3; 0 1]; sc:0; j:0; while[j<#cs; c:cs@j; if[~(c~(dyncact[`$qn])); m:.(); m[`$qn]:c; vsrc:dynleaf[ts;ctx;m;st;baserest]; if[~(vsrc~basekey); sc:1]]; j+:1]; if[sc=1; hit:0; t:0; while[(t<#sens)&(hit=0); if[(sens@t)~qn; hit:1]; t+:1]; if[hit=0; sens:sens,,qn; senscs:senscs,,cs]]]; i+:1]; if[(#sens)=0; dfx::.(); dfxlogon::oldlog; dfoplog::oldop; dynck::oldck; dyncv::oldcv; dyncact::oldact; sst::basesst; :(basekey;baserest)]; src:dynsel[ts;ctx;sens;senscs;0;.();st;baserest]; dfx::.(); dfxlogon::oldlog; dfoplog::oldop; dynck::oldck; dyncv::oldcv; dyncact::oldact; sst::basesst; :(src;baserest)]}
+pe:{[ts;ctx]if[1; if[(gdbg=0)&(dfxin=0); :pedyn[ts;ctx]]; :pe1[ts;ctx]]}
+pe1:{[ts;ctx]if[1; n:#zp; root:rootstmt; rootstmt::0; stmtix::0; r:@[{[a] pez[a@0;a@1;a@2;a@3]};(ts;ctx;root;n);:]; if[(r@0)=1; ztrunc n; ' (r@1)]; :(r@1)]}
 pez:{[ts;ctx;root;n]if[1; q:pex[ts;ctx;root]; zlow n; s:zemit[q@0]; ztrunc n; :((s;q@1))]}
 zpair:{[w] (znew[`raw;w@0;0#0;0];w@1)}
-pex:{[ts;ctx;root]if[1; if[(#ts)=0; '"SYNTAX ERROR"]; if[((#ts)>1)&(((ts@0)@0)=`fn); nm:(ts@0)@1; if[nm=`display; w:dspwrap[ts;ctx;root]; if[~(nul~w); :zpair w]]; if[(root=1)&(nm=`left); w:hidewrap[ts;ctx]; if[~(nul~w); :zpair w]]; if[(root=1)&(nm=`execute); w:execwrap[ts;ctx]; if[~(nul~w); :zpair w]]]; if[assignstart[ts;ctx]; :zpair[passignany[ts;ctx]]]; :($[fnstart[ts;ctx]; pefn[ts;ctx]; peval[ts;ctx]])]}
+pex:{[ts;ctx;root]if[1; if[(#ts)=0; '"SYNTAX ERROR"]; if[((#ts)>1)&(((ts@0)@0)=`fn); nm:(ts@0)@1; if[nm=`display; w:dspwrap[ts;ctx;root]; if[~(nul~w); :zpair w]]; if[(root=1)&(nm=`left); w:hidewrap[ts;ctx]; if[~(nul~w); :zpair w]]; if[(root=1)&(nm=`execute); w:execwrap[ts;ctx]; if[~(nul~w); :zpair w]]]; if[assignstart[ts;ctx]; oldipx:inpex; inpex::oldipx+1; r:zpair[passignany[ts;ctx]]; inpex::oldipx; :r]; :($[fnstart[ts;ctx]; pefn[ts;ctx]; peval[ts;ctx]])]}
 isparenfn:{[ts;ctx]if[1; r:0; if[isp[ts@0;`lp]; br:blk[ts;`lp;`rp]; inner:br@0; n:#zp; rr:@[{[a] ptrain[a@0;a@1]};(inner;ctx);:]; ztrunc n; if[(rr@0)=0; q:rr@1; r:0=#(q@1)]]; :(r)]}
 fparse:{[ft;ctx]if[1; n:#ft; if[n=0; :nul]; allname:1; j:0; while[j<n; if[~((((ft@j)@0)=`name)); allname:0]; j+:1]; if[allname=1; :nul]; nb:#zp; r:@[{[a] pfn[a@0;a@1]};(ft;ctx);:]; if[(r@0)=1; ztrunc nb; :nul]; q:r@1; if[~((#(q@1))=0); ztrunc nb; :nul]; zlow nb; s:zemit[q@0]; ztrunc nb; :(s)]}
 pseq1:{[ts;ctx]if[1; nb:#zp; r:@[{[a] ptrain[a@0;a@1]};(ts;ctx);:]; if[(r@0)=1; ztrunc nb; :nul]; q:r@1; if[~((0=#(q@1))); ztrunc nb; :nul]; id:q@0; if[(zk@id)=`bap; ztrunc nb; :nul]; zlow nb; s:zemit[id]; ztrunc nb; :((s;kv 0#0))]}
@@ -318,7 +349,7 @@ pfn:{[ts;ctx]if[1; r:pfnbase[ts;ctx]; :(pfnops[r@0;r@1;ctx])]}
 pfnbase:{[ts;ctx]if[1; t:ts@0; k:t@0; v:t@1; r:nul; if[k=`fn; r:(znew[`prim;"f",$v;0#0;0];1_ts)]; if[k=`op; bv:opbare[t@1]; if[~(nul~bv); r:(zraw[bv];1_ts)]]; if[iskv[t;`spec;`nabla]; r:(znew[`self;getspec[ctx;`nabla];0#0;0];1_ts)]; if[iskv[t;`spec;`alphaop]; r:(zraw["f"];1_ts)]; if[iskv[t;`spec;`omegaop]; r:(zraw["g"];1_ts)]; if[iskv[t;`spec;`nablaop]; r:(zraw["oop"];1_ts)]; if[iskv[t;`op;`jot]; if[((#ts)>1); if[iskv[ts@1;`op;`dot]; r:obase[ts;ctx]]]]; if[k=`name; if[isfname[v;ctx]; r:(zraw[men v];1_ts)]]; if[k=`quad; if[lkg[qlnm v]; r:(zraw[qsrc v];1_ts)]]; if[isp[t;`lc]; r:pdfnpair[ts;ctx]]; if[isp[t;`lp]; r:pfparen[ts;ctx]]; if[nul~r; '"SYNTAX ERROR"]; :(r)]}
 obase:{[ts;ctx]if[1; r2:pfoperand[2_ts;ctx]; :((znew[`outer;"";,r2@0;0];r2@1))]}
 pfparen:{[ts;ctx]if[1; br:blk[ts;`lp;`rp]; inner:br@0; rest:br@1; r:ptrain[inner;ctx]; :($[(#(r@1))=0; (r@0;rest); '"SYNTAX ERROR"])]}
-pfnops:{[base;rest;ctx]if[1; go:1; while[(go)&((#rest)>0); t:rest@0; k:t@0; done:0; if[(~done)&(k=`op); oe:opreg[t@1]; if[~(nul~oe); om:oe[`m]; oc:oe[`c]; if[om~`post; base:znew[`post;oc;,base;0]; rest:1_rest; done:1]; if[om~`arg; r2:pfopr[1_rest;ctx]; base:znew[`argop;oc;(base,r2@0);0]; rest:r2@1; done:1]; if[om~`jot; if[(#rest)>1; if[fnstart[1_rest;ctx]; r2:pfoperand[1_rest;ctx]; base:znew[`compose;"";(base,r2@0);0]; rest:r2@1; done:1]; if[~done; if[~iskv[rest@1;`op;`dot]; r2:poprim[1_rest;ctx]; base:znew[`bindr;"";(base,r2@0);0]; rest:r2@1; done:1]]]; if[~done; '"SYNTAX ERROR"]; done:1]]]; if[(~done)&isp[t;`lc]&(isdop[rest;ctx]); opd:blk[rest;`lc;`rc]; dy:scanhas[opd@0;`omegaop]; dopsrc:dfnmake[opd@0;ctx;1]; ds:zraw dopsrc; if[dy; r2:pfoperand[opd@1;ctx]; base:znew[`dop;"";(ds,base,r2@0);0]; rest:r2@1]; if[~dy; base:znew[`dop;"nopair";(ds,base);0]; rest:opd@1]; done:1]; if[(~done)&(k=`name); if[lkgop[men t@1]; gv:lkgv[men t@1]; dar:$[((4:gv)=0)&((#gv)>2); gv@2; 2]; if[dar=2; r2:pfoperand[1_rest;ctx]; base:znew[`dop;"";(zraw[men t@1],base,r2@0);0]; rest:r2@1]; if[dar=1; base:znew[`dop;"nopair";(zraw[men t@1],base);0]; rest:1_rest]; done:1]]; if[(~done)&isp[t;`lb]; br:blk[rest;`lb;`rb]; rest2:br@1; if[(#rest2)=0; base:zbap[base;br@0;ctx]; rest:rest2; done:1]; if[(#rest2)>0; ax:paxis[br@0;ctx]; base:znew[`axis;"";(base,ax);0]; rest:rest2; done:1]]; if[~done; go:0]]; :((base;rest))]}
+pfnops:{[base;rest;ctx]if[1; go:1; while[(go)&((#rest)>0); t:rest@0; k:t@0; done:0; if[(~done)&(k=`op); oe:opreg[t@1]; if[~(nul~oe); om:oe[`m]; oc:oe[`c]; if[om~`post; base:znew[`post;oc;,base;0]; rest:1_rest; done:1]; if[om~`arg; r2:pfopr[1_rest;ctx]; base:znew[`argop;oc;(base,r2@0);0]; rest:r2@1; done:1]; if[om~`jot; if[(#rest)>1; if[fnstart[1_rest;ctx]; r2:pfoperand[1_rest;ctx]; base:znew[`compose;"";(base,r2@0);0]; rest:r2@1; done:1]; if[~done; if[~iskv[rest@1;`op;`dot]; r2:poprim[1_rest;ctx]; base:znew[`bindr;"";(base,r2@0);0]; rest:r2@1; done:1]]]; if[~done; '"SYNTAX ERROR"]; done:1]]]; if[(~done)&isp[t;`lc]&(isdop[rest;ctx]); opd:blk[rest;`lc;`rc]; dy:scanhas[opd@0;`omegaop]; dopsrc:dfnmake[opd@0;ctx;1]; ds:zraw dopsrc; if[dy; r2:pfoperand[opd@1;ctx]; base:znew[`dop;"";(ds,base,r2@0);0]; rest:r2@1]; if[~dy; base:znew[`dop;"nopair";(ds,base);0]; rest:opd@1]; done:1]; if[(~done)&(k=`name); opqn:men t@1; if[lkgop[opqn]; fc:$[gdbg=0; dfxcls[opqn]; -1]; dar:$[fc=2;1; $[fc=3;2; {[q] gv:lkgv[q]; $[((4:gv)=0)&((#gv)>2); gv@2; 2]}[opqn]]]; if[dar=2; r2:pfoperand[1_rest;ctx]; base:znew[`dop;"";(zraw[opqn],base,r2@0);0]; rest:r2@1]; if[dar=1; base:znew[`dop;"nopair";(zraw[opqn],base);0]; rest:1_rest]; done:1]]; if[(~done)&isp[t;`lb]; br:blk[rest;`lb;`rb]; rest2:br@1; if[(#rest2)=0; base:zbap[base;br@0;ctx]; rest:rest2; done:1]; if[(#rest2)>0; ax:paxis[br@0;ctx]; base:znew[`axis;"";(base,ax);0]; rest:rest2; done:1]]; if[~done; go:0]]; :((base;rest))]}
 isdop:{[ts;ctx]if[1; r:0; if[((#ts)>0); if[isp[ts@0;`lc]; br:blk[ts;`lc;`rc]; r:scanhas[br@0;`alphaop]|scanhas[br@0;`omegaop]]]; :(r)]}
 poprim:{[ts;ctx] $[((ts@0)@0)=`num; pnums[ts;ctx]; pprim[ts;ctx]]}
 pnums:{[ts;ctx]if[1; srcs:0#0; rest:ts; go:1; while[(go)&((#rest)>0); t:rest@0; if[(t@0)=`num; srcs:srcs,zraw[ntok t]; rest:1_rest]; if[~((t@0)=`num); go:0]]; :($[((#srcs)=1); (srcs@0;rest); (znew[`strand;"";srcs;0];rest)])]}
@@ -367,7 +398,7 @@ dfnwarn:{[]if[1;
   if[~(nul~getenv "GKAPL_NOWARN_DFN"); :0];
   if[dfnwarnseen[cdid]=1; :0];
   dfnwarnids::dfnwarnids,,cdid;
-  senderr (erloc,"warning: unreachable dfn clause after committing expression; assign side effects to a temporary (e.g. z←⎕sleep 100); set GKAPL_NOWARN_DFN=1 to silence");
+  senderr (($[gdbg; erloc; ""]),"warning: unreachable dfn clause after committing expression; assign side effects to a temporary (e.g. z←⎕sleep 100); set GKAPL_NOWARN_DFN=1 to silence");
   :(0)]}
 cdid:0
 mkcl:{[i] sx[("elcur::";($(((cdid+1)*10000)+(i+1))))]}
@@ -389,6 +420,21 @@ dfnmake:{[inner;ctx;op]if[1;
   isop:$[(op=1)|(scanhas[inner;`alphaop])|(scanhas[inner;`omegaop]);1;0];
   ar:$[scanhas[inner;`omegaop];2;1];
   id:dfnreg[inner;ctx;isop;ar];
+  if[gdbg=0;
+    olddfx:dfx; olddin:dfxin;
+    dfx::.(); dfxin::0;
+    oldvm:valmode; valmode::0;
+    oldta:trainarr; trainarr::0;
+    oldrt:rootstmt; rootstmt::0;
+    oldstx:stmtix; stmtix::0;
+    oldcd:cdid; cdid::id;
+    r:@[{pdfnstart[dfninner@id;dfnctx@id;0]};0;:];
+    cdid::oldcd; stmtix::oldstx; rootstmt::oldrt; trainarr::oldta; valmode::oldvm; dfx::olddfx; dfxin::olddin;
+    if[(r@0)=1; dfnrestore[id+1]; ' (r@1)];
+    zlastdfn::id;
+    src:sx[("(";(r@1);")")];
+    dfnval::@[dfnval;id;:;src];
+    :src];
   oldvm:valmode; valmode::1;
   r:@[{dfnsrcgen[x]};id;:];
   valmode::oldvm;

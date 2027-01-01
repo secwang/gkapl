@@ -19,12 +19,20 @@ supported subset; divergences from GNU APL / Dyalog APL are listed at the end.
   local names); local/global assignment and name lookup inspect that same
   record.
 - **Runtime name resolution**: a name's class (function vs array/operator)
-  is checked at execution time.  Dfn bodies are compiled lazily and cached
-  by a global-assignment generation counter, so recursion, mutual calls,
-  forward references and a name changing between array and function all
-  follow the current global value.  Nested dfns preserve lexical captures.
+  is checked at execution time; recursion, mutual calls, forward references,
+  and a name changing between array, function and operator all follow the
+  current value.  In **development mode** (`--debug` or `GKAPL_DEBUG=1`),
+  dfn bodies compile lazily and are cached against a global-assignment
+  generation counter; nested dfns preserve lexical captures.  In the default
+  **production mode**, each dfn is compiled once at definition to direct gk
+  function lambdas, and expressions that involve global or ambiguous local
+  names emit runtime class checks (`isfn` / `isopv` / `gcls`), so later
+  global reassignments and forward references select the right compiled
+  branch without recompilation.  After a statement is compiled, production
+  mode drops its dfn compiler state; it keeps no `dfninner` / `dfnctx` /
+  `dfnsrc` / `dfnval` / `dfnouter` / `dfnep` / `dfnisop` / `dfnar` entries.
 - **Standard library vs optional lib modules**: `load.k` loads `std/` by
-  default (kernel `tab`/`lex`/`prim`/`gk`/`assert`/`ops`/`comp`/`run`/`ws`,
+  default (kernel `tab`/`lex`/`prim`/`gk`/`assert`/`ops`/`comp`/`run`,
   script engine `script.k`, and default system layers `builtins`/`crypto`/
   `re`/`sys`).  Optional packages (`dfns`, `gkapldb`, `sql`) live in
   `lib/<name>/<name>.gkapl` and are loaded explicitly with `⎕loadlib 'name'`
@@ -456,7 +464,7 @@ Operators bind tighter than trains; operators may be chained (`+/¨`,
   line is the same setting.  `⎕pp←0` and values above 17 select full
   precision 17, matching `\p 0` and `\p`'s upper clamp.  A negative or
   non-integer assignment is a `DOMAIN ERROR`.  Indexed assignment is a
-  `SYNTAX ERROR`.  The value is process-wide and is not saved in a workspace.
+  `SYNTAX ERROR`.  The value is process-wide.
 - `⎕PW`, `⎕ML`, `⎕RL` exist as variables but do not affect behaviour.
   `⎕CT` is not supported: comparison is exact, a read is a `VALUE ERROR`,
   and an assignment is a `SYNTAX ERROR`.
@@ -913,41 +921,32 @@ f 10                     ⍝ 55
   installed (choosing raw input avoids a ~0.7 s rlwrap PTY startup delay on
   some Linux systems).
 - `bin/gkapl` is a `/bin/sh` shim: it resolves the runtime root (installed
-  prefix `libexec/gkapl` or repo layout), supports `--help`,
+  prefix `libexec/gkapl` or repo layout), supports `--debug`, `--help`,
   `--version`, `--where` and `-` (stdin), sets
   `GKAPL_QUIET` for piped stdin, optionally wraps interactive sessions with
   `rlwrap` when `GKAPL_RLWRAP=1`, and execs `<runtime>/gk -q
-  <runtime>/gkapl.k -- "$@"`.
+  <runtime>/gkapl.k -- "$@"`.  `--debug` (or `GKAPL_DEBUG=1`) enables
+  development mode; the default is production mode with error names only
+  and no debug locations.
 
-### Workspace commands
+### Workspace commands (removed)
 
-Classic APL session workspaces are saved/loaded with `)save` and `)load`
-(case-insensitive):
+Classic APL workspace `)save` and `)load` were removed for performance and
+memory: keeping them would require retaining APL source and compiler tables
+for workspace replay, which conflicts with "performance over completeness"
+(性能优于完善; see `docs/DESIGN.md`).  gkapl never reads or writes `.gkws`
+files.  A line starting with `)` other than `)off` is not a workspace
+command; it falls through to ordinary APL parsing and fails with a syntax
+error without touching the filesystem.
 
-- `)save [name]` serializes the active APL workspace to gk binary format via
-  `1:` (K binary data, default extension `.gkws`).  `)save foo` writes
-  `foo.gkws`; `)save foo.gkws` uses that path as-is.  With no argument the
-  current workspace id is used (initially `gkws`, so `gkws.gkws`).
-- `)load [name]` reads the `.gkws` file and restores APL global
-  variables/functions/operators, deferred-dfn metadata (source token lists,
-  scope snapshots and dfn caches reset for lazy recompilation), and the
-  global assignment source map used to rebuild trains/closures in the
-  `gkapl` namespace.  Existing APL globals are cleared first, matching
-  classic APL `)LOAD` workspace replacement.  K-mode variables and optional
-  `lib/` packages are separate; reload packages with `⎕loadlib` when the
-  restored functions depend on them.
-
-- Workspaces are binary (`1:`); they are not JSON/text.  Saved state includes
-  only APL globals (`V*` in `.k.gkapl`) plus workspace metadata; runtime
-  helpers and K-mode variables are not saved.
 - **Loading paths**: `load.k` derives the root from its own path;
   `std/` is loaded by default and `lib/` on demand.  Library names check
   `lib/` first, then the current script directory, CWD, and `GKAPLPATH`
   (colon-separated); absolute paths may name a `.gkapl` file, a package
   folder, or a suffixless package basename.  Script runs (`runfile`/`⎕runfile`,
   `bin/gkapl script`) push the script's directory as the current script
-  directory: relative `runfile`, `)load`, and `)save` paths resolve against
-  it first, then CWD; interactive sessions use CWD.  `load.k` can be loaded
+  directory: relative `runfile` paths resolve against it first, then CWD;
+  interactive sessions use CWD.  `load.k` can be loaded
   repeatedly from another K process; only the first load executes, preserving
   APL state, and `gkapl.runfile[path]` / `⎕runfile 'path'` execute further
   scripts.  Script and `runfile` execution passes gk directives (`\p`,

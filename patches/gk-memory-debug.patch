@@ -1,0 +1,500 @@
+--- a/src/dict.c	2027-01-01 06:43:35
++++ b/src/dict.c	2027-01-01 06:44:01
+@@ -7,14 +7,28 @@
+ K dnew(void) {
+   K d,k,v,m,*pdu;
+   d=tn(0,4); pdu=px(d);
+-  k=tn(4,DMAX);
+-  v=tn(0,DMAX);
+-  m=t(1,DMAX);
++  k=tn(4,0);
++  v=tn(0,0);
++  m=t(1,0);
+   pdu[0]=k; pdu[1]=v; pdu[2]=m; pdu[3]=null;
+   nk=0; nv=0;
+   return st(0x80,d);
+ }
+ 
++/* Grow a dict's key/value buffers to at least cap while preserving its key
++   count.  Used by callers that write the arrays directly (scope_init's .z and
++   the top-level k-tree). */
++void dreserve(K d, u64 cap) {
++  K *pd=px(d);
++  u64 m=ik(pd[2]),kn=n(pd[0]),vn=n(pd[1]);
++  if(cap<=m) return;
++  if(cap>(u64)DICTMAX) cap=DICTMAX;
++  pd[0]=kresize(pd[0],cap);
++  pd[1]=kresize(pd[1],cap);
++  n(pd[0])=kn; n(pd[1])=vn;
++  pd[2]=t(1,(u32)cap);
++}
++
+ void dfree(K d) {
+   _k(d);
+ }
+@@ -189,12 +203,13 @@
+      * hash table alone (~1.5x the dict's memory) isn't a good trade for a
+      * >2^31-key dict (a 32GB+ structure). */
+     if(nk>=DICTMAX) { if(cp) _k(cp); return KERR_WSFULL; }
+-    if(nk==m) {
++    if(nk>=m) {
+       n=nk;
+-      m=m?m<<1:DMAX; /* m==0 happens: db resets a dict's capacity to its key
+-                        count (b.c), which for an EMPTY dict is 0, and 0<<1
+-                        stays 0 -- the append below then wrote past a
+-                        zero-element resize (AFL sig 11, 2026-07-14) */
++      /* m==0 happens: dnew starts empty and db resets a dict's capacity to
++         its key count (b.c), so an empty dict arrives with capacity 0.  Start
++         from 1 instead of doubling 0, and grow past any stale smaller cap. */
++      m=m?m<<1:1;
++      while(m<=nk) m<<=1;
+       if(m>DICTMAX) m=DICTMAX; /* keep capacity in i32 range even while count still grows toward the cap */
+       k=kresize(pd[0],m);
+       v=kresize(pd[1],m);
+--- a/src/dict.h	2027-01-01 06:43:35
++++ b/src/dict.h	2027-01-01 06:44:01
+@@ -25,6 +25,7 @@
+ #endif
+ 
+ K dnew(void);
++void dreserve(K d, u64 cap);
+ void dfree(K d);
+ K dget(K d, char *key);
+ int dkeyok(char *key); /* 1 if key is a name a dict may hold (see dict.c) */
+--- a/src/fn.c	2027-01-01 06:43:35
++++ b/src/fn.c	2027-01-01 07:05:06
+@@ -949,9 +949,11 @@
+        valence is 1 so the lone arg is px[0]. */
+     if(fmidx && nx==1) { r=k(fmidx,0,k_(px[0])); --d; goto cleanup; }
+     ps=px(pf[2]);     // scope
++    if(ik(ps[5])==0) dreserve(ps[1],n); /* capacity for the valence slots this frame borrows */
+     pd=px(ps[1]);     // scope dict
+     cs0=cs; cs=k_(pf[2]);
+     K pd1save=pd[1];  // save scope dict values
++    u64 pd1n=n(pd1save);
+     u64 NX=nx;
+     pd[1]=x;
+     K ps5save=ps[5];
+@@ -1017,6 +1019,7 @@
+                        cleanup does, or the writes below are a use-after-free. */
+     if(ik(ps[5])==0) _k(pd[1]);
+     pd[1]=pd1save;
++    if(ik(ps5save)==0 && (u64)ik(pd[2])>pd1n) { pd[1]=kresize(pd[1],ik(pd[2])); n(pd[1])=pd1n; }
+     ps[5]=ps5save;
+     nx=NX;
+     if(kkt) { char **pk0=px(pd[0]); i(kkt,pk0[kk0-kkt+i]=keysave[i])
+@@ -1047,10 +1050,12 @@
+   if(vf>0xff) { int fmidx=(vf>>8)&0xff;
+     if(fmidx) { K r=k(fmidx,0,k_(((K*)px(x))[0])); _k(f); _k(x); return r; } }
+   K *ps=px(pf[2]);
++  if(ik(ps[5])==0) dreserve(ps[1],nval); /* capacity for the valence slots this frame borrows */
+   K *pd=px(ps[1]);
+ 
+   K cs0=cs; cs=k_(pf[2]);
+   K pd1save=pd[1];
++  u64 pd1n=n(pd1save);
+   u64 NX=nx;
+   pd[1]=x;
+   K ps5save=ps[5];
+@@ -1110,6 +1115,7 @@
+   pd=px(ps[1]);          /* ps[1] may have been refreshed during the body */
+   if(ik(ps[5])==0) _k(pd[1]);
+   pd[1]=pd1save;
++  if(ik(ps5save)==0 && (u64)ik(pd[2])>pd1n) { pd[1]=kresize(pd[1],ik(pd[2])); n(pd[1])=pd1n; }
+   ps[5]=ps5save;
+   nx=NX;
+   if(kkt) { char **pk0=px(pd[0]); i(kkt,pk0[kk0-kkt+i]=keysave[i])
+--- a/src/p.c	2027-01-01 06:43:35
++++ b/src/p.c	2027-01-01 06:43:54
+@@ -71,6 +71,62 @@
+ }
+ char *glinep,*gline0p;
+ 
++static int gdbg=-1;
++int gk_debug_enabled(void) {
++  if(gdbg<0) {
++    char *v=getenv("GKAPL_DEBUG");
++    gdbg=(v && *v && strcmp(v,"0"))?1:0;
++  }
++  return gdbg;
++}
++
++/* Intern the statement filename strings shared by every statement of a parse.
++   Each statement holds its own reference; the table keeps the base reference
++   so a filename stays findable until shutdown. */
++typedef struct { K s; u64 h; } Fent;
++static Fent *fents;
++static u32 fncap,fncnt;
++static u64 fname_hash(const char *s,size_t len) {
++  u64 h=1469598103934665603ULL;
++  size_t i;
++  for(i=0;i<len;i++) { h^=(unsigned char)s[i]; h*=1099511628211ULL; }
++  return h;
++}
++static void fname_grow(u32 ncap) {
++  Fent *nt=xcalloc(ncap,sizeof(Fent));
++  u32 i;
++  if(fents) {
++    for(i=0;i<fncap;i++) if(fents[i].s) {
++      u32 j=(u32)(fents[i].h&(ncap-1));
++      while(nt[j].s) j=(j+1)&(ncap-1);
++      nt[j]=fents[i];
++    }
++    xfree(fents);
++  }
++  fents=nt; fncap=ncap;
++}
++static K fname_intern(const char *s) {
++  size_t len=strlen(s);
++  u64 h;
++  u32 i;
++  if(!fents) fname_grow(64);
++  if((fncnt+1)*2>fncap) fname_grow(fncap<<1);
++  h=fname_hash(s,len);
++  i=(u32)(h&(fncap-1));
++  while(fents[i].s) {
++    if(n(fents[i].s)==(u64)len && !memcmp(px(fents[i].s),s,len)) {
++      K k=fents[i].s;
++      /* keep the refcount away from u32 wrap; practically unreachable */
++      if(((ko*)(b(48)&k))->r<0xfffffff0u) return k_(k);
++      return tnv(3,(i64)len,xmemdup(s,1+len));
++    }
++    i=(i+1)&(fncap-1);
++  }
++  K k=tnv(3,(i64)len,xmemdup(s,1+len));
++  fents[i].s=k; fents[i].h=h; fncnt++;
++  return k_(k);
++}
++
+ #define PARAMSMAX EVALDEPTH
+ K params[PARAMSMAX];
+ int paramsi;
+@@ -79,7 +135,12 @@
+  * trapped error never prints, so the last one is still live at exit. */
+ void pexit(void) { i(PARAMSMAX,n(params[i])=0;_k(params[i]))
+   if(glinep) { xfree(glinep); glinep=0; }
+-  if(gline0p) { xfree(gline0p); gline0p=0; } }
++  if(gline0p) { xfree(gline0p); gline0p=0; }
++  if(fents) {
++    u32 i;
++    for(i=0;i<fncap;i++) if(fents[i].s) _k(fents[i].s);
++    xfree(fents); fents=0; fncap=fncnt=0;
++  } }
+ 
+ #define GROW() do { \
+   s->Sm<<=1; \
+@@ -253,7 +314,9 @@
+    x0: (values;index;stmt;line;file;gline;ggline)
+     i: index */
+ static void printerror(K v, K x0, int i) {
+-  K *px0=px(x0),*ps;
++  K *px0,*ps;
++  if(!gk_debug_enabled()) { kprint(v,"","\n",""); return; }
++  px0=px(x0);
+   int *pindex=px(px0[1]);
+   int *pline=px(px0[3]);
+   char *pfile=px(px0[4]);
+@@ -4060,7 +4123,7 @@
+ }
+ static K listbc(pgs *s, pn *a, int t) {
+   K *pz,stmt,*pv;
+-  int i,k=0,vm,constants=1;
++  int i,k=0,vm,constants=1,dbg=gk_debug_enabled();
+   K z=prnew(a->m);
+   pz=px(z);
+   for(i=0;i<a->m;i++) {
+@@ -4070,26 +4133,29 @@
+     K values=tn(0,vm); n(values)=0;
+     K index=tn(1,vm); n(index)=0;
+ 
+-    if(s->stmt) stmt=k_(s->stmt);
+-    else {
+-      char *q=s->p;
+-      if(opencode) stmt=ksplit(q,"\r\n");
++    if(dbg) {
++      if(s->stmt) stmt=k_(s->stmt);
+       else {
+-        char q0=q[strlen(q)-1];
+-        q[strlen(q)-1]='}';
+-        stmt=ksplit(q,"\r\n");
+-        q[strlen(q)-1]=q0;
++        char *q=s->p;
++        if(opencode) stmt=ksplit(q,"\r\n");
++        else {
++          char q0=q[strlen(q)-1];
++          q[strlen(q)-1]='}';
++          stmt=ksplit(q,"\r\n");
++          q[strlen(q)-1]=q0;
++        }
+       }
+     }
++    else stmt=null;
+ 
+     K line=tn(1,vm); n(line)=0;
+     ((K*)px(pz[k]))[0]=values;
+     ((K*)px(pz[k]))[1]=index;
+     ((K*)px(pz[k]))[2]=stmt;
+     ((K*)px(pz[k]))[3]=line;
+-    ((K*)px(pz[k]))[4]=tnv(3,strlen(s->file),xmemdup(s->file,1+strlen(s->file)));
+-    ((K*)px(pz[k]))[5]=t(1,(u32)a->line); // gline
+-    ((K*)px(pz[k]))[6]=t(1,(u32)s->fileline); // ggline
++    ((K*)px(pz[k]))[4]=dbg?fname_intern(s->file):null;
++    ((K*)px(pz[k]))[5]=dbg?t(1,(u32)a->line):null; // gline
++    ((K*)px(pz[k]))[6]=dbg?t(1,(u32)s->fileline):null; // ggline
+     bc(s,a->a[i],values,index,line,&vm);
+     if(n(values)==1) {
+       pv=px(values);
+@@ -4120,8 +4186,14 @@
+       K *pe=px(pz[i]);
+       u64 len=n(pe[0]);
+       pe[0]=kresize(pe[0],len);
+-      pe[1]=kresize(pe[1],len);
+-      pe[3]=kresize(pe[3],len);
++      if(dbg) {
++        pe[1]=kresize(pe[1],len);
++        pe[3]=kresize(pe[3],len);
++      }
++      else {
++        _k(pe[1]); pe[1]=null;
++        _k(pe[3]); pe[3]=null;
++      }
+     }
+     return st(t,z);
+   }
+@@ -5441,7 +5513,7 @@
+ }
+ K pgparse(char *q, int load, K locals) {
+   K z,*pz,*pv,e,values,index,line,stmt=0;
+-  int j,r,zo;
++  int j,r,zo,dbg=gk_debug_enabled();
+   u64 zn,zm=256;
+   if(!q) return KERR_PARSE;
+   /* The token table (pgs.tm/tc, p.h) is a 32-bit count grown by doubling, so
+@@ -5464,12 +5536,14 @@
+   s->fileline=filevirtual?~fileline:fileline;
+   s->valuesmax=256;
+   s->ti=0;s->tc=0;s->si=-1;s->ri=-1;s->vi=-1;
+-  if(opencode) stmt=ksplit(q,"\r\n");
+-  else if(*q) {
+-    char q0=q[strlen(q)-1];
+-    q[strlen(q)-1]='}';
+-    stmt=ksplit(q,"\r\n");
+-    q[strlen(q)-1]=q0;
++  if(dbg) {
++    if(opencode) stmt=ksplit(q,"\r\n");
++    else if(*q) {
++      char q0=q[strlen(q)-1];
++      q[strlen(q)-1]='}';
++      stmt=ksplit(q,"\r\n");
++      q[strlen(q)-1]=q0;
++    }
+   }
+   s->stmt=stmt;
+   e=lex(s,load);
+@@ -5484,11 +5558,11 @@
+     pz[zn]=tn(0,7);
+     ((K*)px(pz[zn]))[0]=values;
+     ((K*)px(pz[zn]))[1]=index;
+-    ((K*)px(pz[zn]))[2]=k_(stmt);
++    ((K*)px(pz[zn]))[2]=dbg?k_(stmt):null;
+     ((K*)px(pz[zn]))[3]=line;
+-    ((K*)px(pz[zn]))[4]=tnv(3,strlen(s->file),xmemdup(s->file,1+strlen(s->file)));
+-    ((K*)px(pz[zn]))[5]=t(1,(u32)gline);
+-    ((K*)px(pz[zn]))[6]=t(1,(u32)s->fileline);
++    ((K*)px(pz[zn]))[4]=dbg?fname_intern(s->file):null;
++    ((K*)px(pz[zn]))[5]=dbg?t(1,(u32)gline):null;
++    ((K*)px(pz[zn]))[6]=dbg?t(1,(u32)s->fileline):null;
+     n(z)++;
+     s->values=values;
+     s->index=index;
+@@ -5538,14 +5612,23 @@
+        one long statement does not size the next ones. */
+     {
+       u64 len=n(s->values);
+-      if((u64)s->valuesmax > len) {
++      K *pe=(K*)px(pz[n(z)-1]);
++      if((u64)s->valuesmax > len)
+         s->values=kresize(s->values,len);
+-        s->index=kresize(s->index,len);
+-        s->line=kresize(s->line,len);
+-        ((K*)px(pz[n(z)-1]))[0]=s->values;
+-        ((K*)px(pz[n(z)-1]))[1]=s->index;
+-        ((K*)px(pz[n(z)-1]))[3]=s->line;
++      pe[0]=s->values;
++      if(dbg) {
++        if((u64)s->valuesmax > len) {
++          s->index=kresize(s->index,len);
++          s->line=kresize(s->line,len);
++        }
++        pe[1]=s->index;
++        pe[3]=s->line;
+       }
++      else {
++        _k(pe[1]); pe[1]=null;
++        _k(pe[3]); pe[3]=null;
++        s->index=null; s->line=null;
++      }
+       s->valuesmax=256;
+     }
+     /* check main array resize after potentially adding quiet element */
+@@ -5566,7 +5649,7 @@
+   pgfree(s);
+   return z;
+ cleanup:
+-  if(s->tc && stmt && n(stmt)>(u64)s->v[s->ti]->line) { /* lex error if s->tc==0 */
++  if(dbg && s->tc && stmt && n(stmt)>(u64)s->v[s->ti]->line) { /* lex error if s->tc==0 */
+     K *pstmt=px(stmt);
+     glinei=s->v[s->ti]->i;
+     if(glinep) xfree(glinep);
+--- a/src/p.h	2027-01-01 06:43:35
++++ b/src/p.h	2027-01-01 06:43:40
+@@ -104,6 +104,7 @@
+ #endif
+ extern int gline,glinei,gline0,gline0i,fileline,filevirtual;
+ extern char *glinep,*gline0p;
++int gk_debug_enabled(void);
+ extern K params[];
+ extern int paramsi;
+ 
+--- a/src/repl.c	2027-01-01 06:43:35
++++ b/src/repl.c	2027-01-01 06:44:24
+@@ -228,25 +228,33 @@
+       r=memchr(b,0,i-1)?KERR_PARSE:pgparse(xstrdup(b),load,0);  /* raw NUL: not valid source */
+       if(E(r)) {
+         if(r<EMAX) r=kerror(E[r]);
+-        if(glinep&&gline0p&&strcmp(glinep,gline0p)) {
+-          if(!wasm) printf("%s ... + %d in %s:%d\n",gline0p,gline0,fn,gline0+gline+1);
+-          kprint(r,"","\n","");
+-          printf("%s\n",glinep);
+-          i(gline0i,putc(' ',stderr)); putc('^',stderr); putc('\n',stderr);
+-          pfile=pfile0;
+-          if(glinep) { xfree(glinep); glinep=0; }
+-          if(gline0p) { xfree(gline0p); gline0p=0; }
+-          if(!wasm) fprintf(stderr,"load: %s ... + %d\n",fn,gline0+gline+1);
++        if(gk_debug_enabled()) {
++          if(glinep&&gline0p&&strcmp(glinep,gline0p)) {
++            if(!wasm) printf("%s ... + %d in %s:%d\n",gline0p,gline0,fn,gline0+gline+1);
++            kprint(r,"","\n","");
++            printf("%s\n",glinep);
++            i(gline0i,putc(' ',stderr)); putc('^',stderr); putc('\n',stderr);
++            pfile=pfile0;
++            if(glinep) { xfree(glinep); glinep=0; }
++            if(gline0p) { xfree(gline0p); gline0p=0; }
++            if(!wasm) fprintf(stderr,"load: %s ... + %d\n",fn,gline0+gline+1);
++          }
++          else {
++            if(!wasm) printf("in %s:%d\n",fn,fileline+1);
++            kprint(r,"","\n","");
++            if(glinep) printf("%s\n",glinep);
++            i(gline0i,putc(' ',stderr)); putc('^',stderr); putc('\n',stderr);
++            pfile=pfile0;
++            if(glinep) { xfree(glinep); glinep=0; }
++            if(gline0p) { xfree(gline0p); gline0p=0; }
++            if(!wasm) fprintf(stderr,"load: %s ... + %d\n",fn,fileline+1);
++          }
+         }
+         else {
+-          if(!wasm) printf("in %s:%d\n",fn,fileline+1);
+           kprint(r,"","\n","");
+-          if(glinep) printf("%s\n",glinep);
+-          i(gline0i,putc(' ',stderr)); putc('^',stderr); putc('\n',stderr);
+           pfile=pfile0;
+           if(glinep) { xfree(glinep); glinep=0; }
+           if(gline0p) { xfree(gline0p); gline0p=0; }
+-          if(!wasm) fprintf(stderr,"load: %s ... + %d\n",fn,fileline+1);
+         }
+         e=kerror("domain");
+         goto cleanup;
+@@ -261,7 +269,7 @@
+         K rr=pgreduce(r,1);
+         --DEPTH;
+         if(E(rr)&&EFLAG) {
+-          if(!wasm) fprintf(stderr,"load: %s ... + %d\n",fn,newfileline);
++          if(!wasm && gk_debug_enabled()) fprintf(stderr,"load: %s ... + %d\n",fn,newfileline);
+           prfree(r);
+           e=rr;
+           goto cleanup;
+@@ -276,16 +284,19 @@
+   }
+   if(EXIT) { e=kerror("abort"); goto cleanup; }
+   if(pcount||scount||ccount||qcount) {
+-    if(!wasm) fprintf(stderr,"load: %s ... + %d\n",fn,newfileline);
+-    fprintf(stderr,"open error\n");
+-    b[i]=0;
+-    if(i) --i;
+-    if(b[i]=='\n') while(i && b[i]=='\n') --i; // remove trailing nl's
+-    b[i+1]=0;
+-    int z;
+-    for(z=i;z>=0;--z) if(b[z]=='\n') break;
+-    printf("%s\n",b+z+1);
+-    i(strlen(b+z+1),putc(' ',stderr)); putc('^',stderr); putc('\n',stderr);
++    if(gk_debug_enabled()) {
++      if(!wasm) fprintf(stderr,"load: %s ... + %d\n",fn,newfileline);
++      fprintf(stderr,"open error\n");
++      b[i]=0;
++      if(i) --i;
++      if(b[i]=='\n') while(i && b[i]=='\n') --i; // remove trailing nl's
++      b[i+1]=0;
++      int z;
++      for(z=i;z>=0;--z) if(b[z]=='\n') break;
++      printf("%s\n",b+z+1);
++      i(strlen(b+z+1),putc(' ',stderr)); putc('^',stderr); putc('\n',stderr);
++    }
++    else fprintf(stderr,"open error\n");
+   }
+ cleanup:
+   /* EVERY exit runs this restore -- the error paths (bare `\` abort, a parse
+@@ -386,10 +397,12 @@
+   if(E(r)) {
+     if(r<EMAX) r=kerror(E[r]);
+      kprint(r,"","\n","");
+-     if(glinep) printf("%s\n",glinep);
+-     i(gline0i,putc(' ',stderr))
+-     putc('^',stderr);
+-     putc('\n',stderr);
++     if(gk_debug_enabled()) {
++       if(glinep) printf("%s\n",glinep);
++       i(gline0i,putc(' ',stderr))
++       putc('^',stderr);
++       putc('\n',stderr);
++     }
+      if(glinep) { xfree(glinep); glinep=0; }
+      if(gline0p) { xfree(gline0p); gline0p=0; }
+      r=null;
+--- a/src/scope.c	2027-01-01 06:43:35
++++ b/src/scope.c	2027-01-01 06:59:03
+@@ -52,7 +52,9 @@
+   K *pks=px(ks);
+   K *pgs=px(gs);
+   ktree=pks[1];
++  dreserve(ktree,3);
+   Z=dnew();
++  dreserve(Z,7);
+   K *pk=px(ktree); char **pkk=px(pk[0]); K *pkv=px(pk[1]);
+   pkk[0]=sp("k"); pkv[0]=k_(pgs[1]);
+   pkk[1]=sp("z"); pkv[1]=k_(Z);
+@@ -557,8 +559,10 @@
+      * error mid deep-copy of a value holding a lambda) the value-to-assign v is
+      * owned here and must be freed, else it leaks. */
+     K cv=kcp(pd[1]); if(E(cv)) { _k(v); return cv; }
+-    cv=kresize(cv,ik(pd[2]));
+-    n(cv)=n(pd[1]);
++    u64 cap=ik(pd[2]),cnt=n(pd[1]);
++    if(cap<cnt) cap=cnt;
++    cv=kresize(cv,cap);
++    n(cv)=cnt;
+     pd[1]=cv;
+     ps[5]=t(1,0);
+   }
+--- a/src/v.c	2027-01-01 06:43:35
++++ b/src/v.c	2027-01-01 06:44:01
+@@ -479,8 +479,7 @@
+     i(nx,if(2!=n(px[i])&&3!=n(px[i])) return KERR_LENGTH)
+     if(nx>DICTMAX) return KERR_WSFULL; /* a dict holds at most DICTMAX keys (see dset) */
+     r=st(0x80,tn(0,4));
+-    if(nx<DMAX) { kk=tn(4,DMAX); v=tn(0,DMAX); m=t(1,DMAX); }
+-    else { kk=tn(4,nx); v=tn(0,nx); m=t(1,nx); }
++    kk=tn(4,nx); v=tn(0,nx); m=t(1,nx);
+     n(kk)=nx;
+     n(v)=nx;
+     pr=px(r);

@@ -29,7 +29,7 @@ write tests for the language, or use APL's array notation for computation.
 - Benchmarks: `docs/BENCHMARK.md`.
 - Tests: `./t/run_tests` (loads `t/cases.k`, `t/cases_tacit.k`,
   `t/cases_new.k`; 735 core cases, plus shell checks for redirect, K-mode
-  `x`, workspace save/load, optional lib loading/`GKAPLPATH`, embedding and
+  `x`, removed workspace save/load commands, optional lib loading/`GKAPLPATH`, embedding and
   reload, and renamed-directory loading).  Companion gk skill:
   `contrib/skills/gk/SKILL.md`.  Optional package tests: `./t/run_lib_tests`
   (56 cases; loads `'all'`).  Example tests: `./examples/k/exampletests` runs
@@ -43,7 +43,7 @@ write tests for the language, or use APL's array notation for computation.
   when python3 or numpy is absent.
 - **Standard library `std/` loads by default; optional packages live in `lib/`.**
   `load.k` loads the kernel (`std/prim.k`, `ops.k`, `ix.k`, `lex.k`, `registry.k`, `gk.k`,
-  `comp.k`, `run.k`, `ws.k`), script engine (`std/script.k` with
+  `comp.k`, `run.k`), script engine (`std/script.k` with
   `runfile`/`⎕runfile`), native `⎕assert` (`std/assert.k`), and default
   system layers `builtins.k`, `crypto.k`, `re.k`, `sys.k`.
   See `docs/CONVENTIONS.md` for where `.k` and `.gkapl` are used.
@@ -63,7 +63,7 @@ write tests for the language, or use APL's array notation for computation.
   packages are checked first, then custom libs in current script dir
   (skipping the running script itself), CWD, and `GKAPLPATH` (colon
   separated), trying `<dir>/<name>/<name>.gkapl` then `<dir>/<name>.gkapl`;
-  script/workspace
+  script
   relative paths resolve against the current script directory first, then
   CWD.  Absolute package paths may name the `.gkapl` file, its package
   folder, or a suffixless basename.  Startup is ~15-20 ms; `'all'` adds the
@@ -109,11 +109,10 @@ Important details for agents:
   stderr (silence with `GKAPL_NOWARN_DFN=1`).
 - **Newlines and `⋄` separate statements**; each line/file is one session;
   global APL variables persist across lines and dfn calls within it.
-- **Workspace commands**: `)save name` writes `name.gkws` (gk binary `1:`
-  format; default extension `.gkws`, bare command uses workspace id `gkws`)
-  and `)load name` restores APL globals/functions/operators and dfn metadata,
-  replacing existing APL globals.  K-mode variables and optional lib K files
-  are not part of the workspace; reload libs with `⎕loadlib` when needed.
+- **Workspace commands removed**: `)save` and `)load` are not supported
+  (removed for performance and memory; see `docs/DESIGN.md`, performance
+  over completeness).  They never read or write `.gkws` files; a `)` line
+  other than `)off` is parsed as APL and reports a syntax error.
 - **Name classes are resolved at execution time**: names can hold
   functions, operators or arrays and are classified when evaluated.  Self
   recursion, mutual/forward calls and changing a name between array and
@@ -352,7 +351,6 @@ Important details for agents:
 x←1 2 3                      ⍝ assignment (quiet)
 x[0]  x[0 2]  x[2]←99        ⍝ indexing, indexed assignment (origin 0; no ⎕IO)
 ⎕loadlib 'all'               ⍝ optional packages (dfns/gkapldb/sql)
-)save session                ⍝ write session.gkws (binary); )load session restores
 2 3⍴⍳6                       ⍝ shape 2 3, values 0..5 row-major
 +/⍳5   +\⍳5   +⌿m   +/[1]m   ⍝ reduce/scan/axis (always 0-based)
 2 +/ 1 2 3 4                 ⍝ n-wise windows: 3 5 7

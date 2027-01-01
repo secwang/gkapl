@@ -47,13 +47,20 @@ Usage: gkapl [options] [script.gkapl [args...]]
   gkapl                   interactive APL REPL
   gkapl script.gkapl      run an APL script
   gkapl -                 read APL from stdin
+  gkapl --debug script    run with gk debug info and error locations
   gkapl --help            show this help
   gkapl --version         show version
   gkapl --where           print runtime directory
 
 Uses the runtime beside this command and $runtime/gk.
+Set GKAPL_DEBUG=1 to enable debug mode without the --debug option.
 EOF
       exit 0
+      ;;
+    --debug)
+      GKAPL_DEBUG=1
+      export GKAPL_DEBUG
+      shift
       ;;
     --version|-V)
       VER=$(sed -n '1p' "$ROOT/VERSION" 2>/dev/null)

@@ -1,0 +1,226 @@
+--- a/src/p.c
++++ b/src/p.c
+@@ -130,10 +130,34 @@
+ #define PARAMSMAX EVALDEPTH
+ K params[PARAMSMAX];
+ int paramsi;
+-void pinit(void) { i(PARAMSMAX,params[i]=st(0x81,tn(0,32))) }
++/* Borrow a params[] plist sized for need arguments.  Slots are allocated on
++   first use at each call depth, kept for reuse, and only grown when a deeper
++   arity needs more capacity. */
++static u32 pcap[PARAMSMAX];
++static int pmax;
++static K pslot(u64 need) {
++  int idx=paramsi;
++  if(need<1) need=1;
++  if(idx>=PARAMSMAX) {
++    /* unreachable while maxr<EVALDEPTH; keep going without corrupting memory */
++    K e=st(0x81,tn(0,(i64)need)); n(e)=0; ++paramsi; return e;
++  }
++  ++paramsi;
++  if(idx+1>pmax) pmax=idx+1;
++  if(params[idx] && (u64)pcap[idx]>=need) { n(params[idx])=0; return params[idx]; }
++  K old=params[idx];
++  K nn=st(0x81,tn(0,(i64)need)); n(nn)=0;
++  params[idx]=nn; pcap[idx]=(u32)need;
++  if(old) { n(old)=0; _k(old); }
++  return nn;
++}
++void pinit(void) { pmax=0; }
+ /* glinep/gline0p cache the offending source line for the repl to print; a
+  * trapped error never prints, so the last one is still live at exit. */
+-void pexit(void) { i(PARAMSMAX,n(params[i])=0;_k(params[i]))
++void pexit(void) {
++  int j;
++  for(j=0;j<pmax;j++) if(params[j]) { n(params[j])=0; _k(params[j]); params[j]=0; pcap[j]=0; }
++  pmax=0;
+   if(glinep) { xfree(glinep); glinep=0; }
+   if(gline0p) { xfree(gline0p); gline0p=0; }
+   if(fents) {
+@@ -1876,13 +1900,13 @@
+               a=*--pA;
+               if(s(a)) { a=reduce(a); if(E(a)||EXIT) { _k(f); _k(bv); _k(b); *pA++=a; break; } }
+               if(!VST(a)||!VST(bv)) { _k(a); _k(bv); _k(b); _k(f); *pA++=KERR_TYPE; break; }
+-              xx=params[paramsi++]; pxk=px(xx); pxk[0]=a; pxk[1]=bv; n(xx)=2;
++              xx=pslot(2); pxk=px(xx); pxk[0]=a; pxk[1]=bv; n(xx)=2;
+               *pA++=fnep(f,k_(xx),bavp);
+               _k(a); _k(bv); _k(b); --paramsi;
+             }
+             else {
+               if(!VST(bv)) { _k(bv); _k(b); _k(f); *pA++=KERR_TYPE; break; }
+-              xx=params[paramsi++]; pxk=px(xx); pxk[0]=bv; n(xx)=1;
++              xx=pslot(2); pxk=px(xx); pxk[0]=bv; n(xx)=1;
+               *pA++=fnep(f,k_(xx),bavp);
+               _k(bv); _k(b); --paramsi;
+             }
+@@ -1911,14 +1935,14 @@
+           valence=val(f);
+           if(valence==1) {
+             if(0x85==s(b)) { _k(f); _k(b); *pA++=KERR_TYPE; break; }
+-            xx=params[paramsi++]; pxk=px(xx); pxk[0]=b; n(xx)=1;
++            xx=pslot(2); pxk=px(xx); pxk[0]=b; n(xx)=1;
+             *pA++=fnep(f,k_(xx),0);
+             _k(b); --paramsi;
+           }
+           else if(valence==2) {
+             if(0==pA-A) {
+               if(0x85==s(b)) { _k(f); _k(b); *pA++=KERR_TYPE; break; }
+-              xx=params[paramsi++]; pxk=px(xx); pxk[0]=b; n(xx)=1;
++              xx=pslot(2); pxk=px(xx); pxk[0]=b; n(xx)=1;
+               *pA++=fnep(f,k_(xx),0);
+               _k(b); --paramsi;
+             }
+@@ -1927,7 +1951,7 @@
+               if(0x44==s(a)&&i+1<nx&&64==ik(px[i+1])&&(pA==A||all_assign_targets_(px,nx,i+2,A,pA))) { /* f[i]:lin 1 2 3 */
+                 ++i;
+                 if(0x85==s(b)) { _k(f); _k(a); _k(b); *pA++=KERR_TYPE; break; }
+-                xx=params[paramsi++]; pxk=px(xx); pxk[0]=b; n(xx)=1;
++                xx=pslot(2); pxk=px(xx); pxk[0]=b; n(xx)=1;
+                 t=fne(f,k_(xx),0);
+                 _k(b); --paramsi;
+                 if(E(t)||EXIT) { _k(a); *pA++=t; }
+@@ -1937,7 +1961,7 @@
+               if(0x40==s(a)&&i+1<nx&&64==ik(px[i+1])&&(pA==A||all_assign_targets_(px,nx,i+2,A,pA))) { /* f:lin 1 2 3 */
+                 ++i;
+                 if(0x85==s(b)) { _k(f); _k(b); *pA++=KERR_TYPE; break; }
+-                xx=params[paramsi++]; pxk=px(xx); pxk[0]=b; n(xx)=1;
++                xx=pslot(2); pxk=px(xx); pxk[0]=b; n(xx)=1;
+                 t=fne(f,k_(xx),0);
+                 _k(b); --paramsi;
+                 if(E(t)||EXIT) *pA++=t;
+@@ -1952,12 +1976,12 @@
+               if(!VST(b)) { _k(f); _k(a); _k(b); *pA++=KERR_TYPE; break; }
+               if(!VST(a)) { _k(f); _k(a); _k(b); *pA++=KERR_TYPE; break; }
+               if(0x85==s(a)||0x85==s(b)) { _k(f); _k(a); _k(b); *pA++=KERR_TYPE; break; }
+-              xx=params[paramsi++]; pxk=px(xx); pxk[0]=a; pxk[1]=b; n(xx)=2;
++              xx=pslot(2); pxk=px(xx); pxk[0]=a; pxk[1]=b; n(xx)=2;
+               *pA++=fnep(f,k_(xx),0);
+               _k(a); _k(b); --paramsi;
+             }
+             else {
+-              xx=params[paramsi++]; pxk=px(xx); pxk[0]=b; n(xx)=1;
++              xx=pslot(2); pxk=px(xx); pxk[0]=b; n(xx)=1;
+               *pA++=fnep(f,k_(xx),0);
+               _k(b); --paramsi;
+             }
+@@ -2002,8 +2026,7 @@
+            paramsi first reserves our slot for the duration of the
+            arg-reduce loop. */
+         if(paramsi >= PARAMSMAX || N > 32) goto apply_n_fallback;
+-        K xx=params[paramsi]; K *pxk=px(xx);
+-        ++paramsi;
++        K xx=pslot((u64)N); K *pxk=px(xx);
+         K err=0;
+         for(int j=0;j<N;j++) {
+           K a=pA[1+j];
+@@ -2658,7 +2681,7 @@
+             }
+             else if(strlen(cav)) *pA++=avdop(a,0,b2,cav);
+             else {
+-              xx=params[paramsi++]; pxk=px(xx); pxk[0]=b2; n(xx)=1;
++              xx=pslot(2); pxk=px(xx); pxk[0]=b2; n(xx)=1;
+               *pA++=fnep(a,k_(xx),0);
+               _k(b2); --paramsi;
+             }
+@@ -2688,14 +2711,14 @@
+             char *pb1=px(b1);
+             if(0x81==s(b2)) { *pA++=fnep(a,k_(b2),pb1); _k(b); }
+             else {
+-              xx=params[paramsi++]; pxk=px(xx); pxk[0]=b2; n(xx)=1;
++              xx=pslot(2); pxk=px(xx); pxk[0]=b2; n(xx)=1;
+               *pA++=fnep(a,k_(xx),pb1);
+               --paramsi;
+               _k(b);
+             }
+           }
+           else {
+-            xx=params[paramsi++]; pxk=px(xx); pxk[0]=b; n(xx)=1;
++            xx=pslot(2); pxk=px(xx); pxk[0]=b; n(xx)=1;
+             *pA++=fnep(a,k_(xx),av);
+             _k(b); --paramsi;
+           }
+@@ -2770,14 +2793,14 @@
+               char *pb1=px(b1);
+               if(0x81==s(b2)) { *pA++=fnep(a,k_(b2),pb1); _k(b); }
+               else {
+-                xx=params[paramsi++]; pxk=px(xx); pxk[0]=b2; n(xx)=1;
++                xx=pslot(2); pxk=px(xx); pxk[0]=b2; n(xx)=1;
+                 *pA++=fnep(a,k_(xx),pb1);
+                 --paramsi;
+                 _k(b);
+               }
+             }
+             else {
+-              xx=params[paramsi++]; pxk=px(xx); pxk[0]=b; n(xx)=1;
++              xx=pslot(2); pxk=px(xx); pxk[0]=b; n(xx)=1;
+               *pA++=fnep(a,k_(xx),av);
+               _k(b); --paramsi;
+             }
+@@ -2789,13 +2812,13 @@
+               if(0x43==s(b)) { *pA++=KERR_PARSE; _k(a); _k(b); break; } /* f[]'[] not handled here; push a real error, never a NULL operand (cf. sibling at ~1837) */
+               if(s(t)) { t=reduce(t); if(E(t)||EXIT) { _k(a); _k(b); *pA++=t; break; } }
+               if(!VST(t)) { _k(a); _k(b); _k(t); *pA++=KERR_TYPE; break; }
+-              xx=params[paramsi++]; pxk=px(xx); pxk[0]=t; pxk[1]=b; n(xx)=2;
++              xx=pslot(2); pxk=px(xx); pxk[0]=t; pxk[1]=b; n(xx)=2;
+               *pA++=fnep(a,k_(xx),av);
+               _k(t); _k(b); --paramsi;
+             }
+             else if(0x43==s(b)) { *pA++=KERR_PARSE; _k(a); _k(b); break; } /* f[]'[] not handled here; push a real error, never a NULL operand (cf. sibling at ~1837) */
+             else {
+-              xx=params[paramsi++]; pxk=px(xx); pxk[0]=b; n(xx)=1;
++              xx=pslot(2); pxk=px(xx); pxk[0]=b; n(xx)=1;
+               *pA++=fnep(a,k_(xx),av);
+               _k(b); --paramsi;
+             }
+@@ -2900,12 +2923,12 @@
+               }
+               else if(0x44==s(b2)) {
+                 b2=r44(k_(b2)); if(E(b2)||EXIT) { _k(t); _k(b); _k(b0); *pA++=b2; break; }
+-                xx=params[paramsi++]; pxk=px(xx); pxk[0]=b2; n(xx)=1;
++                xx=pslot(2); pxk=px(xx); pxk[0]=b2; n(xx)=1;
+                 *pA++=fnep(t,k_(xx),pb1);
+                 --paramsi;
+               }
+               else {
+-                xx=params[paramsi++]; pxk=px(xx); pxk[0]=b2; n(xx)=1;
++                xx=pslot(2); pxk=px(xx); pxk[0]=b2; n(xx)=1;
+                 *pA++=fnep(t,k_(xx),pb1);
+                 --paramsi;
+               }
+--- a/src/scope.c
++++ b/src/scope.c
+@@ -32,7 +32,6 @@
+ static char *spt,*spT;
+ K ks,gs,cs;
+ K ktree,C,Z,D;
+-K locals[LOCALSMAX];
+ 
+ /* global variable cache (GCACHEN + the inline gcache_get fast path live in
+    scope.h so name-resolution callers can short-circuit before the call chain) */
+@@ -99,7 +98,6 @@
+   pzk[5]=sp("f"); pzv[5]=null;
+   pzk[6]=sp("w"); pzv[6]=t(1,0);
+   n(pz[0])=7; n(pz[1])=7; pz[2]=t(1,7);
+-  i(LOCALSMAX,locals[i]=tn(0,DMAX))
+ }
+ 
+ /* Slot 1 of .z is the "P" (pid) entry; this matches the layout written by
+@@ -182,7 +180,6 @@
+ 
+ void scope_free_all(void) {
+   i(SM,if(!scopea[i]) break; scope_free(scopea[i]))
+-  i(LOCALSMAX,n(locals[i])=0;_k(locals[i]))
+ }
+ 
+ /* The root and the directories on the way to the current one cannot be
+--- a/src/scope.h
++++ b/src/scope.h
+@@ -6,8 +6,6 @@
+ 
+ extern K ks,gs,cs;
+ extern K ktree,C,Z,D;
+-#define LOCALSMAX 2048
+-extern K locals[LOCALSMAX];
+ 
+ void scope_init(char **args, int nargs);
+ 

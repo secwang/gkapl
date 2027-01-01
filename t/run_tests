@@ -6,6 +6,10 @@ GK=$ROOT/gk
 if [ ! -x "$GK" ]; then echo "gk not found: $GK" >&2; exit 1; fi
 cd "$ROOT" || exit 1
 
+# These cases assert development error locations (file, source line, caret).
+GKAPL_DEBUG=${GKAPL_DEBUG-1}
+export GKAPL_DEBUG
+
 "$GK" -q "$DIR/run_tests.k" -- "$@"
 
 TMP=$(mktemp -d)
@@ -241,37 +245,23 @@ if [ "$OUT" != "6" ]; then
   exit 1
 fi
 
-# workspace )save / )load (binary gkws files)
-printf 'fact←{⍵≤1:1 ⋄ ⍵×fact ⍵-1}\nmean←+/÷≢\nop←{⍺⍺/⍵}\nv←2 3⍴⍳6\n)save %s\n' "$TMP/ws1" > "$TMP/wssave.gkapl"
-"$ROOT/bin/gkapl" "$TMP/wssave.gkapl" > "$TMP/wssave.out"
-if [ ! -f "$TMP/ws1.gkws" ]; then
-  echo "FAIL workspace save file missing" >&2
+# workspace )save / )load are removed: they never create or read .gkws files
+if printf ')save %s\n' "$TMP/no-ws" | "$ROOT/bin/gkapl" > "$TMP/nosave.out" 2>&1; then
+  echo "FAIL )save should fail" >&2
   exit 1
 fi
-printf ')load %s\nfact 5\nmean 1 2 3 4\n+op 1 2 3\nv\n' "$TMP/ws1" > "$TMP/wsload.gkapl"
-OUT=$("$ROOT/bin/gkapl" "$TMP/wsload.gkapl" 2>&1)
-for want in 120 2.5 6 "0 1 2" "3 4 5"; do
-  if ! printf '%s\n' "$OUT" | grep -qx "$want"; then
-    echo "FAIL workspace load missing [$want]: $OUT" >&2
-    exit 1
-  fi
-done
-printf 'old←99\n)load %s\nold\n' "$TMP/ws1" > "$TMP/wsclr.gkapl"
-if "$ROOT/bin/gkapl" "$TMP/wsclr.gkapl" > "$TMP/wsclr.out" 2>&1; then
-  echo "FAIL workspace load did not clear old variables" >&2
+if [ -f "$TMP/no-ws.gkws" ]; then
+  echo "FAIL )save wrote workspace file" >&2
   exit 1
 fi
-if ! grep -q 'VALUE ERROR' "$TMP/wsclr.out"; then
-  echo "FAIL workspace load clear error: $(cat "$TMP/wsclr.out")" >&2
+if printf ')load %s\n' "$TMP/no-ws" | "$ROOT/bin/gkapl" > "$TMP/noload.out" 2>&1; then
+  echo "FAIL )load should fail" >&2
   exit 1
 fi
-printf 'x←7\n)save %s\n)off\n' "$TMP/wsint" | "$ROOT/bin/gkapl" > "$TMP/wsint1.out" 2>&1
-printf ')load %s\nx\n)off\n' "$TMP/wsint" | "$ROOT/bin/gkapl" > "$TMP/wsint2.out" 2>&1
-if ! grep -qx '7' "$TMP/wsint2.out"; then
-  echo "FAIL interactive workspace roundtrip: $(cat "$TMP/wsint2.out")" >&2
+if grep -q 'Loaded ' "$TMP/noload.out"; then
+  echo "FAIL )load reported loading: $(cat "$TMP/noload.out")" >&2
   exit 1
 fi
-
 
 # incomplete strings / braces in piped input exit with SYNTAX ERROR and no internal stack
 if printf "'abc\n2+2\n" | "$ROOT/bin/gkapl" > "$TMP/pipe_unclosed.out" 2>&1; then
@@ -290,39 +280,6 @@ fi
 grep -q 'SYNTAX ERROR' "$TMP/pipe_brace.out"
 if grep -Eq 'index error|gkapl\.k:' "$TMP/pipe_brace.out"; then
   echo "FAIL piped unclosed brace internal error: $(cat "$TMP/pipe_brace.out")" >&2
-  exit 1
-fi
-
-# workspace load preserves a function written into an array by indexed assignment
-printf 'arr←(1 2)(3 4)\narr[1]←{⍵×7}\n)save %s\n' "$TMP/wsfn" > "$TMP/wsfnsave.gkapl"
-"$ROOT/bin/gkapl" "$TMP/wsfnsave.gkapl" > "$TMP/wsfnsave.out" 2>&1
-printf ')load %s\narr\narr[1]\n' "$TMP/wsfn" > "$TMP/wsfnload.gkapl"
-OUT=$("$ROOT/bin/gkapl" "$TMP/wsfnload.gkapl" 2>&1)
-if ! printf '%s\n' "$OUT" | grep -q '{⍵×7}'; then
-  echo "FAIL workspace indexed function lost: $OUT" >&2
-  exit 1
-fi
-if printf '%s\n' "$OUT" | grep -q 'dfncallm'; then
-  echo "FAIL workspace indexed function displays internal source: $OUT" >&2
-  exit 1
-fi
-if printf '%s\n' "$OUT" | grep -Eq '^3 4$'; then
-  echo "FAIL workspace indexed function overwritten: $OUT" >&2
-  exit 1
-fi
-
-# script-relative workspace save/load
-mkdir "$TMP/wssub"
-printf "wv←123\n)save relws\n" > "$TMP/wssub/wssave.gkapl"
-"$ROOT/bin/gkapl" "$TMP/wssub/wssave.gkapl" > "$TMP/wssave2.out" 2>&1
-if [ ! -f "$TMP/wssub/relws.gkws" ]; then
-  echo "FAIL script-relative workspace save: $(cat "$TMP/wssave2.out")" >&2
-  exit 1
-fi
-printf ')load relws\nwv\n' > "$TMP/wssub/wsload.gkapl"
-OUT=$("$ROOT/bin/gkapl" "$TMP/wssub/wsload.gkapl" 2>&1)
-if ! printf '%s\n' "$OUT" | grep -qx '123'; then
-  echo "FAIL script-relative workspace load: $OUT" >&2
   exit 1
 fi
 
@@ -720,4 +677,38 @@ if ! grep -q 'SYNTAX ERROR' "$TMP/quadppix.err"; then
   exit 1
 fi
 
-echo "PASS shell checks (redirect, K mode x, workspace, directives, )off, runfile, recursion, lib loading, package folders, GKAPLPATH, quad W, quad ffi, display trains, embedding, renamed loader, error location, quad p, quad output, quad pp)"
+# production mode (no --debug / GKAPL_DEBUG=0): errors print without location
+cat > "$TMP/proderr.gkapl" <<'EOF'
+f←{x←⍵+1 ⋄ x+'a'}
+f 1
+EOF
+if GKAPL_DEBUG=0 "$ROOT/bin/gkapl" "$TMP/proderr.gkapl" > "$TMP/proderr.out" 2> "$TMP/proderr.err"; then
+  echo "FAIL production error status" >&2
+  exit 1
+fi
+if [ "$(cat "$TMP/proderr.err")" != "DOMAIN ERROR" ] || [ -s "$TMP/proderr.out" ]; then
+  echo "FAIL production error output: [$(cat "$TMP/proderr.err")]" >&2
+  exit 1
+fi
+cat > "$TMP/prodsyn.gkapl" <<'EOF'
+1+
+EOF
+if GKAPL_DEBUG=0 "$ROOT/bin/gkapl" "$TMP/prodsyn.gkapl" > "$TMP/prodsyn.out" 2> "$TMP/prodsyn.err"; then
+  echo "FAIL production syntax status" >&2
+  exit 1
+fi
+if [ "$(cat "$TMP/prodsyn.err")" != "SYNTAX ERROR" ]; then
+  echo "FAIL production syntax output: [$(cat "$TMP/prodsyn.err")]" >&2
+  exit 1
+fi
+# --debug selects development locations even when the environment says 0
+if GKAPL_DEBUG=0 "$ROOT/bin/gkapl" --debug "$TMP/proderr.gkapl" > "$TMP/proddev.out" 2> "$TMP/proddev.err"; then
+  echo "FAIL --debug error status" >&2
+  exit 1
+fi
+if ! grep -Fq "$TMP/proderr.gkapl:2: DOMAIN ERROR" "$TMP/proddev.err" || ! grep -Eq '^[ ]*\^$' "$TMP/proddev.err"; then
+  echo "FAIL --debug error detail: $(cat "$TMP/proddev.err")" >&2
+  exit 1
+fi
+
+echo "PASS shell checks (redirect, K mode x, no workspace save/load, directives, )off, runfile, recursion, lib loading, package folders, GKAPLPATH, quad W, quad ffi, display trains, embedding, renamed loader, error location, production errors, quad p, quad output, quad pp)"

@@ -44,7 +44,7 @@ gk directly, or is host-side tooling:
 | Area | Files |
 |---|---|
 | Bootstrap / REPL / loader | `gkapl.k`, `load.k` |
-| Default-loaded APL runtime kernel | `std/prim.k`, `std/ops.k`, `std/ix.k`, `std/lex.k`, `std/registry.k`, `std/gk.k`, `std/comp.k`, `std/run.k`, `std/ws.k` |
+| Default-loaded APL runtime kernel | `std/prim.k`, `std/ops.k`, `std/ix.k`, `std/lex.k`, `std/registry.k`, `std/gk.k`, `std/comp.k`, `std/run.k` |
 | Core gk bridge (`⎕0`–`⎕6`, `⎕8`, `⎕gk`, `cvec`, `shq`, `jl`) | `std/gk.k` |
 | Default system layers | `std/builtins.k`, `std/crypto.k`, `std/re.k`, `std/sys.k` |
 | Optional K backends | `lib/gkapldb/gkapldb.k`, `lib/sql/sql.k` |

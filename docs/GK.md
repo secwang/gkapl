@@ -209,3 +209,27 @@ gkapl internals.  These notes describe gk v5.6.0, the pinned version in
   `<dir>/<name>/<name>.gkapl` then `<dir>/<name>.gkapl`.  `load.k` is idempotent (repeat loads are no-ops preserving
   state) and exposes `runfile`/`⎕runfile`; script-relative paths resolve
   against the current script directory first, then CWD.
+
+## Bundled gk memory and debug patches
+
+The pinned gk source is patched by `scripts/bootstrap-gk.sh` (and the
+Homebrew formula) with three patches, applied in order:
+
+- `patches/gk-stmt-buffers.patch`: shrink per-statement parser buffers.
+- `patches/gk-memory-debug.patch`: intern statement filenames per unique
+  path, start dictionaries at capacity 0 with on-demand growth, add
+  `GKAPL_DEBUG`/`--debug` production-vs-development statement debug slots
+  (production omits source/line/file data and prints error names only), and
+  keep `dreserve()` capacity invariants for direct dict writes and lambda
+  call-frame argument borrowing.
+- `patches/gk-pools.patch`: allocate the parser `params[]` argument-tuple
+  pool on demand up to actual evaluation depth (reused across calls) instead
+  of preallocating all 4096 slots, and remove the unused `locals[]` pool
+  (about 4 MB that was initialized and freed but never read).
+
+Source trees record applied `<patch> <sha256>` lines in
+`.gkapl-gk-patches`; the binary cache records the manifest hash so changing
+or adding a patch rebuilds automatically.  When modifying an already-applied
+patch, add a new patch file in order rather than editing its content in
+place, or remove the cached source tree to force a clean re-extraction.
+

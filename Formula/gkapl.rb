@@ -22,8 +22,13 @@ class Gkapl < Formula
 
   def install
     runtime = libexec/"gkapl"
+    patch_dir = File.expand_path("../patches", __dir__)
+    patch_files = %w[gk-stmt-buffers.patch gk-memory-debug.patch gk-pools.patch]
+                  .map { |name| File.join(patch_dir, name) }
+                  .select { |path| File.file?(path) }
 
     resource("gk").stage do
+      patch_files.each { |patch_file| system "patch", "-p1", "-s", "-i", patch_file }
       system "make"
       runtime.install "gk"
     end
