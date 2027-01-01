@@ -210,18 +210,19 @@ gkapl internals.  These notes describe gk v5.6.0, the pinned version in
   state) and exposes `runfile`/`⎕runfile`; script-relative paths resolve
   against the current script directory first, then CWD.
 
-## Bundled gk memory and debug patches
+## Bundled gk memory patches
 
 The pinned gk source is patched by `scripts/bootstrap-gk.sh` (and the
 Homebrew formula) with three patches, applied in order:
 
 - `patches/gk-stmt-buffers.patch`: shrink per-statement parser buffers.
 - `patches/gk-memory-debug.patch`: intern statement filenames per unique
-  path, start dictionaries at capacity 0 with on-demand growth, add
-  `GKAPL_DEBUG`/`--debug` production-vs-development statement debug slots
-  (production omits source/line/file data and prints error names only), and
-  keep `dreserve()` capacity invariants for direct dict writes and lambda
-  call-frame argument borrowing.
+  path, start dictionaries at capacity 0 with on-demand growth, always omit
+  statement debug slots and source/line/file data (gk's
+  `gk_debug_enabled()` returns 0; `GKAPL_DEBUG` is not read and `--debug` is
+  not a launcher option) so
+  gk errors print only the error name, and keep `dreserve()` capacity
+  invariants for direct dict writes and lambda call-frame argument borrowing.
 - `patches/gk-pools.patch`: allocate the parser `params[]` argument-tuple
   pool on demand up to actual evaluation depth (reused across calls) instead
   of preallocating all 4096 slots, and remove the unused `locals[]` pool

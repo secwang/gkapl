@@ -21,16 +21,16 @@ supported subset; divergences from GNU APL / Dyalog APL are listed at the end.
 - **Runtime name resolution**: a name's class (function vs array/operator)
   is checked at execution time; recursion, mutual calls, forward references,
   and a name changing between array, function and operator all follow the
-  current value.  In **development mode** (`--debug` or `GKAPL_DEBUG=1`),
-  dfn bodies compile lazily and are cached against a global-assignment
-  generation counter; nested dfns preserve lexical captures.  In the default
-  **production mode**, each dfn is compiled once at definition to direct gk
-  function lambdas, and expressions that involve global or ambiguous local
-  names emit runtime class checks (`isfn` / `isopv` / `gcls`), so later
-  global reassignments and forward references select the right compiled
-  branch without recompilation.  After a statement is compiled, production
-  mode drops its dfn compiler state; it keeps no `dfninner` / `dfnctx` /
-  `dfnsrc` / `dfnval` / `dfnouter` / `dfnep` / `dfnisop` / `dfnar` entries.
+  current value.  gkapl has one mode: each dfn is compiled once at definition
+  to direct gk function lambdas, and expressions that involve global or
+  ambiguous local names emit runtime class checks (`isfn` / `isopv` / `gcls`),
+  so later global reassignments and forward references select the right
+  compiled branch without recompilation.  After each top-level statement is
+  compiled, the temporary dfn compiler tables (`dfninner` / `dfnctx` /
+  `dfnval`) are dropped; no dfn source tables are retained for display or
+  error frames.  gkapl has one mode: `--debug` is not a launcher option (it
+  is passed on as an ordinary argument, treated as a script name) and
+  `GKAPL_DEBUG` is not read.
 - **Standard library vs optional lib modules**: `load.k` loads `std/` by
   default (kernel `tab`/`lex`/`prim`/`gk`/`assert`/`ops`/`comp`/`run`,
   script engine `script.k`, and default system layers `builtins`/`crypto`/
@@ -770,11 +770,11 @@ further input after an error and exit with status 1 (interactive REPL
 errors are reported and the prompt continues).  Errors are written to stderr
 so stdout stays clean.  Script errors start with `file:line: ERROR`; when the
 file location is known they also print the failing top-level statement
-(`  in: ...`) and, for each active dfn call frame, the dfn source with `^`
-under the failing clause (`  in dfn {a←... ⋄ ...}`), outermost frame first.
-The caret column is computed from terminal display width (Unicode glyphs
-and wide characters count by columns, not UTF-8 bytes).  gk itself reports
-only the innermost lambda; gkapl maintains the dfn call-frame stack.
+(`  in: ...`).  Locations stay lightweight: errors carry no per-dfn source or
+caret frames, and gk statement debug slots are omitted.  Without a file
+location (interactive/embedding runs) just the error name is printed.
+gkapl has one mode: `--debug` is passed on as an ordinary argument (treated
+as a script name) and `GKAPL_DEBUG` is not read.
 
 ## 11. Output and display
 
@@ -784,9 +784,8 @@ only the innermost lambda; gkapl maintains the dfn call-frame stack.
 - Numeric display precision is gk's print precision (`\p`, default 7).
   `⎕pp` reads and sets that same value; see [`SETTINGS.md`](SETTINGS.md).
   `⎕pp←0` and values above 17 select 17.  Integers are unaffected.
-- Dfn/operator values display as reconstructed APL source (`{⍵+1}`) from
-  their saved token stream; primitive and other gk functions print as gk
-  source/values.
+- Dfn/operator values display as their compiled gk lambdas; primitive and
+  other gk functions print as gk source/values.
 - Built-in box drawing for nested arrays is not implemented; ragged nested
   arrays print one item per line (e.g. `(1 2)(3 4 5)` prints `1 2` then
   `3 4 5`), while equal-shape nested items print via the normal row
@@ -921,13 +920,12 @@ f 10                     ⍝ 55
   installed (choosing raw input avoids a ~0.7 s rlwrap PTY startup delay on
   some Linux systems).
 - `bin/gkapl` is a `/bin/sh` shim: it resolves the runtime root (installed
-  prefix `libexec/gkapl` or repo layout), supports `--debug`, `--help`,
-  `--version`, `--where` and `-` (stdin), sets
-  `GKAPL_QUIET` for piped stdin, optionally wraps interactive sessions with
-  `rlwrap` when `GKAPL_RLWRAP=1`, and execs `<runtime>/gk -q
-  <runtime>/gkapl.k -- "$@"`.  `--debug` (or `GKAPL_DEBUG=1`) enables
-  development mode; the default is production mode with error names only
-  and no debug locations.
+  prefix `libexec/gkapl` or repo layout), supports `--help`, `--version`,
+  `--where` and `-` (stdin), sets `GKAPL_QUIET` for piped stdin, optionally
+  wraps interactive sessions with `rlwrap` when `GKAPL_RLWRAP=1`, and execs
+  `<runtime>/gk -q <runtime>/gkapl.k -- "$@"`.  gkapl has one mode and
+  always prints lightweight error locations; `--debug` is not a launcher
+  option (passed on as an ordinary argument) and `GKAPL_DEBUG` is not read.
 
 ### Workspace commands (removed)
 

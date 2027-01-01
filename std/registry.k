@@ -1,7 +1,7 @@
 / gkapl primitive and operator registry: the single declaration point.
 / Simplicity comes first: each entry declares only the primitive data.
 /   k  kind (`fn / `op / `spec / `punct)
-/   g  primary display glyph (also used for dfn source display)
+/   g  primary display glyph
 /   a  extra accepted glyph spellings (GNU APL aliases)
 / Function entries (`fn) add:
 /   p    function pair value (monadic; dyadic) or axis-capable 4-list

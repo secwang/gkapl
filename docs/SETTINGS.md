@@ -78,7 +78,6 @@ the same gk process (including the gkapl helper runtime).
 | `GK_TARBALL` / `GK_URL` / `GK_CACHE` | `scripts/bootstrap-gk.sh` (binary and `--sources`), `examples/ffi`, `examples/python`, `make gk`, `make install`, `make dist` | local source tarball, download URL override, and pinned source/binary cache dir (default `${XDG_CACHE_HOME:-$HOME/.cache}/gkapl`) |
 | `GKPATH` | gk | colon-separated load path for gk `\l` packages; gkapl neither sets nor needs it (its loader resolves its own directory) |
 | `GKAPLPATH` | `load.k` | colon-separated extra directories searched by `⎕loadlib` / `gkapl.loadlib` after current script dir, CWD and `lib/` |
-| `GKAPL_DEBUG` | `gk` (`src/p.c`), `load.k`, `std/comp.k`, `std/run.k` | development mode when set to a non-empty value other than `0` (`--debug` sets it to `1`); unset/empty/`0` is production mode |
 | `GKAPL_QUIET` | `gkapl.k` | if set, suppresses the REPL prompts (the `bin/gkapl` shim sets it automatically when piped stdin is not a terminal) |
 | `GKAPL_RLWRAP` | `bin/gkapl` | set to `1` to run interactive terminals under `rlwrap` line editing when installed; empty/other values use raw gk input |
 | `PATH` | shell | where the `gkapl` command is found; `make install` defaults to `$HOME/.local/bin/gkapl`. It does not choose gk. |
@@ -86,13 +85,13 @@ the same gk process (including the gkapl helper runtime).
 The `bin/gkapl` launcher is only a `/bin/sh` shim.  It resolves symlinks and
 finds the runtime root (repo/`/opt/gkapl` layout via
 `<launcher>/../gkapl.k`, or installed prefix layout via
-`<prefix>/libexec/gkapl/gkapl.k`).  It handles `--debug`, `--help`, `--version`,
+`<prefix>/libexec/gkapl/gkapl.k`).  It handles `--help`, `--version`,
 `--where` and `-` (stdin), runs the bundled `<runtime>/gk`, sets
 `GKAPL_QUIET` for piped input, wraps interactive sessions with `rlwrap` only
 when `GKAPL_RLWRAP=1`, and runs `<runtime>/gk -q <runtime>/gkapl.k -- "$@"`.
-`--debug` (or `GKAPL_DEBUG=1`) selects development mode; `GKAPL_DEBUG=0` or
-unset selects production mode.  Arguments after the script name are passed
-to the script unchanged (a script argument named `--debug` is not consumed).
+gkapl has one mode: `--debug` is not a launcher option and is passed on as
+an ordinary argument (treated as a script name), and `GKAPL_DEBUG` is not
+read.  Arguments after the script name are passed to the script unchanged.
 
 To embed gkapl inside an existing gk process, load `load.k` from its
 absolute path (`\l /path/to/gkapl/load.k`); the loader derives its runtime
@@ -100,34 +99,34 @@ root from its own path, so no directory name or `GKPATH` requirement
 applies.
 
 
-## 2.1 Production and development modes (memory and diagnostics)
+## 2.1 Single mode (memory and diagnostics)
 
-- **Production (default, no `--debug`, `GKAPL_DEBUG` unset/empty/`0`)**:
-  - gk statement records omit source/debug slots (index, statement lines,
-    line/file numbers); error messages print only the error name
-    (`DOMAIN ERROR`, `VALUE ERROR`, `SYNTAX ERROR`, ...).  Trap values and
-    program results are unchanged.
-  - gkapl compiles each dfn directly to gk lambdas and resolves name-class
-    changes at runtime (`isfn`/`isopv`/`gcls`), so forward calls and
-    reassignments between arrays, functions and operators work without
-    recompilation.  After compiling each top-level statement, the dfn
-    compiler tables (`dfninner`, `dfnctx`, `dfnsrc`, `dfnval`, `dfnouter`,
-    `dfnep`, `dfnisop`, `dfnar`) are empty.  Function display shows the
-    compiled gk lambdas.  Classic workspace `)save`/`)load` are removed;
-    they fail as ordinary APL syntax errors and never read or write `.gkws`
-    files (see `docs/DESIGN.md`, performance over completeness).
-- **Development (`--debug` or `GKAPL_DEBUG=1`)**: keeps gk debug slots and
-  source locations, gkapl prints `file:line:`, the failing statement, dfn
-  source and carets, keeps the lazy dfn compile tables, and displays dfns
-  as reconstructed APL source.  Computational results and error values
-  match production; only debug locations/display differ.
+gkapl has one runtime mode: `--debug` is passed on as an ordinary argument
+(treated as a script name) and `GKAPL_DEBUG` is not read.
 
-gk itself is lighter in both modes: statement filenames are interned once
-per unique path instead of copied per statement; dictionaries start empty
-and grow on demand; the parser's argument-tuple pool (`params[]`) allocates
-slots only to the actual evaluation depth (reused across calls); and the
-unused `locals[]` pool (about 4 MB) is not allocated.  These gk changes are
-in `patches/gk-stmt-buffers.patch`, `patches/gk-memory-debug.patch` and
+- gk statement records omit source/debug slots (index, statement lines,
+  line/file numbers), so gk error output is just the error name
+  (`DOMAIN ERROR`, `VALUE ERROR`, `SYNTAX ERROR`, ...).  Trap values and
+  program results are unchanged.
+- gkapl always prints lightweight error locations when available:
+  `file:line:` plus the failing top-level statement (`  in: ...`), with no
+  dfn source or caret frames.  Each dfn compiles directly to gk lambdas and
+  name-class changes resolve at runtime (`isfn`/`isopv`/`gcls`), so forward
+  calls and reassignments between arrays, functions and operators work
+  without recompilation.  After compiling each top-level statement, the
+  temporary dfn compiler tables (`dfninner`, `dfnctx`, `dfnval`) are empty.
+  Function display shows the compiled gk lambdas.  Classic workspace
+  `)save`/`)load` are removed; they fail as ordinary APL syntax errors and
+  never read or write `.gkws` files (see `docs/DESIGN.md`, performance over
+  completeness).
+
+gk itself is lighter: statement debug slots are always omitted and
+statement filenames are interned once per unique path instead of copied per
+statement; dictionaries start empty and grow on demand; the parser's
+argument-tuple pool (`params[]`) allocates slots only to the actual
+evaluation depth (reused across calls); and the unused `locals[]` pool (about
+4 MB) is not allocated.  These gk changes are in
+`patches/gk-stmt-buffers.patch`, `patches/gk-memory-debug.patch` and
 `patches/gk-pools.patch` (applied by `scripts/bootstrap-gk.sh` and the
 Homebrew formula).
 

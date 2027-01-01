@@ -6,10 +6,6 @@ GK=$ROOT/gk
 if [ ! -x "$GK" ]; then echo "gk not found: $GK" >&2; exit 1; fi
 cd "$ROOT" || exit 1
 
-# These cases assert development error locations (file, source line, caret).
-GKAPL_DEBUG=${GKAPL_DEBUG-1}
-export GKAPL_DEBUG
-
 "$GK" -q "$DIR/run_tests.k" -- "$@"
 
 TMP=$(mktemp -d)
@@ -89,7 +85,7 @@ if ! grep -q 'DOMAIN ERROR' "$TMP/errstream.err"; then
   echo "FAIL runtime error missing from stderr" >&2
   exit 1
 fi
-# dfn errors include the failing top-level statement and inner dfn clause caret
+# dfn errors include file:line and the failing top-level statement (no caret frames)
 cat > "$TMP/errdetail.gkapl" <<'EOF'
 f←{x←⍵+1 ⋄ x+'a'}
 g←{f ⍵}
@@ -99,8 +95,12 @@ if "$ROOT/bin/gkapl" "$TMP/errdetail.gkapl" > "$TMP/errdetail.out" 2> "$TMP/errd
   echo "FAIL dfn error detail exit status" >&2
   exit 1
 fi
-if ! grep -Fq "in: g 1" "$TMP/errdetail.err" || ! grep -Fq "in dfn {x←⍵+1 ⋄ x+'a'}" "$TMP/errdetail.err" || ! grep -Eq '^[ ]*\^$' "$TMP/errdetail.err"; then
+if ! grep -Fq "$TMP/errdetail.gkapl:3: DOMAIN ERROR" "$TMP/errdetail.err" || ! grep -Fq "in: g 1" "$TMP/errdetail.err"; then
   echo "FAIL dfn error detail: $(cat "$TMP/errdetail.err")" >&2
+  exit 1
+fi
+if grep -Eq '^[ ]*\^$' "$TMP/errdetail.err" || grep -Fq "in dfn" "$TMP/errdetail.err"; then
+  echo "FAIL dfn error detail kept caret frames: $(cat "$TMP/errdetail.err")" >&2
   exit 1
 fi
 
@@ -598,7 +598,7 @@ fi
 # unreachable dfn clauses warn; GKAPL_NOWARN_DFN silences the warning
 printf 'f←{x←1 ⋄ x+1 ⋄ 2}\n⎕←f 0\n' > "$TMP/warndfn.gkapl"
 OUT=$("$ROOT/bin/gkapl" "$TMP/warndfn.gkapl" 2>&1)
-if ! printf '%s\n' "$OUT" | grep -q 'unreachable dfn clause' || ! printf '%s\n' "$OUT" | grep -qx '2'; then
+if ! printf '%s\n' "$OUT" | grep -q 'unreachable dfn clause' || ! printf '%s\n' "$OUT" | grep -qx '2' || ! printf '%s\n' "$OUT" | grep -Fq "$TMP/warndfn.gkapl:1: warning:"; then
   echo "FAIL dfn unreachable warning: [$OUT]" >&2
   exit 1
 fi
@@ -608,7 +608,7 @@ if printf '%s\n' "$OUT" | grep -q 'unreachable dfn clause'; then
   exit 1
 fi
 
-# nested dfn errors show a multi-frame call stack and width-correct caret
+# nested dfn errors report the top-level location without caret frames
 cat > "$TMP/errstack.gkapl" <<'EOF'
 f←{x←1 ⋄ y←'hello world' ⋄ z←x+⍳3 ⋄ q←z[99] ⋄ q}
 g←{f ⍵}
@@ -618,8 +618,12 @@ if "$ROOT/bin/gkapl" "$TMP/errstack.gkapl" > "$TMP/errstack.out" 2> "$TMP/errsta
   echo "FAIL dfn stack error status" >&2
   exit 1
 fi
-if ! grep -Fq "in dfn {f⍵}" "$TMP/errstack.err" || ! grep -Fq "in dfn {x←1 ⋄ y←'hello world' ⋄ z←x+⍳3 ⋄ q←z[99] ⋄ q}" "$TMP/errstack.err" || ! grep -Eq '^ {43}\^$' "$TMP/errstack.err"; then
-  echo "FAIL dfn stack/caret: $(cat "$TMP/errstack.err")" >&2
+if ! grep -Fq "$TMP/errstack.gkapl:3: INDEX ERROR" "$TMP/errstack.err" || ! grep -Fq "in: g 0" "$TMP/errstack.err"; then
+  echo "FAIL dfn stack error: $(cat "$TMP/errstack.err")" >&2
+  exit 1
+fi
+if grep -Eq '^[ ]*\^$' "$TMP/errstack.err" || grep -Fq "in dfn" "$TMP/errstack.err"; then
+  echo "FAIL dfn stack error kept caret frames: $(cat "$TMP/errstack.err")" >&2
   exit 1
 fi
 
@@ -677,38 +681,57 @@ if ! grep -q 'SYNTAX ERROR' "$TMP/quadppix.err"; then
   exit 1
 fi
 
-# production mode (no --debug / GKAPL_DEBUG=0): errors print without location
+# single mode: errors always print lightweight file:line and top-level statement
 cat > "$TMP/proderr.gkapl" <<'EOF'
 f←{x←⍵+1 ⋄ x+'a'}
 f 1
 EOF
-if GKAPL_DEBUG=0 "$ROOT/bin/gkapl" "$TMP/proderr.gkapl" > "$TMP/proderr.out" 2> "$TMP/proderr.err"; then
-  echo "FAIL production error status" >&2
+if "$ROOT/bin/gkapl" "$TMP/proderr.gkapl" > "$TMP/proderr.out" 2> "$TMP/proderr.err"; then
+  echo "FAIL script error status" >&2
   exit 1
 fi
-if [ "$(cat "$TMP/proderr.err")" != "DOMAIN ERROR" ] || [ -s "$TMP/proderr.out" ]; then
-  echo "FAIL production error output: [$(cat "$TMP/proderr.err")]" >&2
+EXP=$(printf '%s\n  in: f 1' "$TMP/proderr.gkapl:2: DOMAIN ERROR")
+if [ "$(cat "$TMP/proderr.err")" != "$EXP" ] || [ -s "$TMP/proderr.out" ]; then
+  echo "FAIL script error output: [$(cat "$TMP/proderr.err")]" >&2
   exit 1
 fi
 cat > "$TMP/prodsyn.gkapl" <<'EOF'
 1+
 EOF
-if GKAPL_DEBUG=0 "$ROOT/bin/gkapl" "$TMP/prodsyn.gkapl" > "$TMP/prodsyn.out" 2> "$TMP/prodsyn.err"; then
-  echo "FAIL production syntax status" >&2
+if "$ROOT/bin/gkapl" "$TMP/prodsyn.gkapl" > "$TMP/prodsyn.out" 2> "$TMP/prodsyn.err"; then
+  echo "FAIL syntax error status" >&2
   exit 1
 fi
-if [ "$(cat "$TMP/prodsyn.err")" != "SYNTAX ERROR" ]; then
-  echo "FAIL production syntax output: [$(cat "$TMP/prodsyn.err")]" >&2
+EXPSYN=$(printf '%s\n  in: 1+' "$TMP/prodsyn.gkapl:1: SYNTAX ERROR")
+if [ "$(cat "$TMP/prodsyn.err")" != "$EXPSYN" ]; then
+  echo "FAIL syntax error output: [$(cat "$TMP/prodsyn.err")]" >&2
   exit 1
 fi
-# --debug selects development locations even when the environment says 0
-if GKAPL_DEBUG=0 "$ROOT/bin/gkapl" --debug "$TMP/proderr.gkapl" > "$TMP/proddev.out" 2> "$TMP/proddev.err"; then
+# --debug is an ordinary argument now: treated as a script name, not consumed
+if GKAPL_DEBUG=1 "$ROOT/bin/gkapl" --debug "$TMP/proderr.gkapl" > "$TMP/proddev.out" 2> "$TMP/proddev.err"; then
   echo "FAIL --debug error status" >&2
   exit 1
 fi
-if ! grep -Fq "$TMP/proderr.gkapl:2: DOMAIN ERROR" "$TMP/proddev.err" || ! grep -Eq '^[ ]*\^$' "$TMP/proddev.err"; then
-  echo "FAIL --debug error detail: $(cat "$TMP/proddev.err")" >&2
+if ! grep -Fq 'file not found: --debug' "$TMP/proddev.err" || [ -s "$TMP/proddev.out" ]; then
+  echo "FAIL --debug not treated as argument: [$(cat "$TMP/proddev.err")]" >&2
+  exit 1
+fi
+if grep -Fq 'DOMAIN ERROR' "$TMP/proddev.err"; then
+  echo "FAIL --debug still ran the script: $(cat "$TMP/proddev.err")" >&2
+  exit 1
+fi
+# GKAPL_DEBUG without --debug does not change the single-mode error output
+if GKAPL_DEBUG=1 "$ROOT/bin/gkapl" "$TMP/proderr.gkapl" > "$TMP/proddevenv.out" 2> "$TMP/proddevenv.err"; then
+  echo "FAIL GKAPL_DEBUG error status" >&2
+  exit 1
+fi
+if [ "$(cat "$TMP/proddevenv.err")" != "$EXP" ] || [ -s "$TMP/proddevenv.out" ]; then
+  echo "FAIL GKAPL_DEBUG changed error output: [$(cat "$TMP/proddevenv.err")]" >&2
+  exit 1
+fi
+if grep -Eq '^[ ]*\^$' "$TMP/proddevenv.err" || grep -Fq "in dfn" "$TMP/proddevenv.err"; then
+  echo "FAIL GKAPL_DEBUG re-enabled caret frames: $(cat "$TMP/proddevenv.err")" >&2
   exit 1
 fi
 
-echo "PASS shell checks (redirect, K mode x, no workspace save/load, directives, )off, runfile, recursion, lib loading, package folders, GKAPLPATH, quad W, quad ffi, display trains, embedding, renamed loader, error location, production errors, quad p, quad output, quad pp)"
+echo "PASS shell checks (redirect, K mode x, no workspace save/load, directives, )off, runfile, recursion, lib loading, package folders, GKAPLPATH, quad W, quad ffi, display trains, embedding, renamed loader, error location, debug flag not consumed, quad p, quad output, quad pp)"

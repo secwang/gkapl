@@ -13,9 +13,6 @@ libk:{[p] src:.k.gkapl.gkreadtext[p]; r:@[.;src;:]; if[(r@0)=1; ' ("load error: 
 glr:@[.;".k.gkapl.gkloaded";:]
 gkskip:0
 if[(glr@0)=0; if[(glr@1)=1; gkskip:1]]
-gdbg:0
-gdbgv:getenv "GKAPL_DEBUG"
-if[(~(nul~gdbgv))&((#gdbgv)>0)&(~(gdbgv~,"0")); gdbg:1]
 if[gkskip=0;
   gklp:.z.filepath
   gkgi:0; i:0; while[i<#gklp; if[(gklp@i)="/"; gkgi:i]; i+:1]

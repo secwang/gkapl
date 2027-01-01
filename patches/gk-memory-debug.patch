@@ -110,13 +110,13 @@
  }
  char *glinep,*gline0p;
  
-+static int gdbg=-1;
++/* gkapl has one mode only: statement debug slots and source/location
++   data are never retained.  GKAPL_DEBUG is not read and --debug is not
++   a launcher option; neither changes behavior.  The gk runtime always
++   omits per-statement index, line and file records.
++   See docs/SETTINGS.md. */
 +int gk_debug_enabled(void) {
-+  if(gdbg<0) {
-+    char *v=getenv("GKAPL_DEBUG");
-+    gdbg=(v && *v && strcmp(v,"0"))?1:0;
-+  }
-+  return gdbg;
++  return 0;
 +}
 +
 +/* Intern the statement filename strings shared by every statement of a parse.

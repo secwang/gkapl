@@ -113,12 +113,15 @@ concrete, common need:
   type model; APL compatibility is pragmatic and layered on gk's model.
 - A runtime cache layer owned by gkapl: persistent memoization of user
   function calls, global result caches, or mutable dispatch caches.
-  Development mode's dfn compile state (`dfninner`/`dfnval`/`dfnep` and
-  friends) exists for lazy compilation, diagnostics, and source display,
-  not as a performance cache.  Production mode compiles dfns directly to gk
-  lambdas and drops those tables after each statement, emitting compile-time
-  runtime class checks (`isfn`/`isopv`/`gcls`) so global reassignments do
-  not need source retention or recompilation.  Per "performance over
+  gkapl has one mode: it compiles dfns directly to gk lambdas and drops the
+  temporary dfn compiler tables (`dfninner`/`dfnctx`/`dfnval`) after each
+  top-level statement, emitting compile-time runtime class checks
+  (`isfn`/`isopv`/`gcls`) so global reassignments do not need source
+  retention or recompilation.  Error reporting keeps only lightweight
+  locations (`file:line:` and the top-level `in: <statement>`), with no
+  retained dfn source or caret frames; gkapl has one mode, `--debug` is
+  passed on as an ordinary argument (treated as a script name), and
+  `GKAPL_DEBUG` is not read.  Per "performance over
   completeness", workspace source replay was removed rather
   than retained for `)save`/`)load`.  Aggressive compile-time lowering and
   simple JIT-style compilation are allowed; runtime caching is the boundary.
@@ -157,7 +160,7 @@ more layers around it.
 | registry dict construction | rebuild `reg`/`gd`/`freg`/... with `@[...]` copies, startup ~160 ms | in-place `d[k]:v` updates, startup ~64 ms | remove repeated global dict copy, keep |
 | gk row-reduce dispatch for rank-2 arrays | `+/[1]` 1000×1000 ~9.8 ms | `+/'x` row handlers ~4.5 ms | thin gk-verb wrapper, keep |
 | `numpair`/overflow guard scalar micro-fast paths | no measurable change | — | reverted, keep simple generic path |
-| gk statement filename interning + production debug-slot omission | per-statement filename copies, empty-runtime ~41 MB | ~30 MB dev / ~24 MB prod footprint | keep, memory |
+| gk statement filename interning + always-on debug-slot omission (single mode) | per-statement filename copies/debug slots, empty-runtime ~41 MB | ~24 MB footprint | keep, memory |
 | gk dict initial capacity 0 + dynamic growth | 128-slot dict buffers for every empty/small dict | ~7 MB saved in the boot workspace | keep, memory |
 | gk dynamic `params[]` pool + removing dead `locals[]` pool | fixed 2.1 MB + 4.26 MB pools | ~6.3 MB saved in empty runtime | keep, memory |
 | Workspace `)save`/`)load` and global-assignment source replay (`wssrc`) | source retention and serialization tables for workspace snapshots | feature removed | remove, performance over completeness |

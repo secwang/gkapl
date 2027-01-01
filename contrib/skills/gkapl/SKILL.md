@@ -16,7 +16,9 @@ write tests for the language, or use APL's array notation for computation.
 ## 1. Where things are
 
 - CLI: `gkapl` (installed via `make install`, default `~/.local/bin/gkapl`) or `./bin/gkapl` inside the repo.
-  Flags: `--help`, `--version`, `--where`, `-` (stdin).  The launcher uses
+  Flags: `--help`, `--version`, `--where`, `-` (stdin).  gkapl has one mode:
+  `--debug` is not a launcher option (it is passed on as an ordinary argument,
+  treated as a script name) and `GKAPL_DEBUG` is not read.  The launcher uses
   the runtime beside the command and `<runtime>/gk`.
   Install with `make install` (default `PREFIX=$HOME/.local`; every install
   bundles the pinned gk, release tarballs via `make dist`).  In a fresh
@@ -93,11 +95,11 @@ Important details for agents:
   `RANK ERROR`, `LENGTH ERROR`, `AXIS ERROR`, `INDEX ERROR`, `VALUE ERROR`,
   `SYNTAX ERROR`, `VALENCE ERROR`, `NYI`, `COMPLEX`, `LIMIT ERROR`,
   `WS FULL`).  Script and piped runs stop at the first error and exit nonzero;
-  stdout stays clean.  Script errors print `file:line:`, `in: <top-level
-  statement>`, and for each active dfn call frame `in dfn {source}` with a
-  `^` under the failing clause (outermost frame first; caret aligned by
-  terminal display width).  Still check stderr text for error names when
-  testing.
+  stdout stays clean.  Script errors print lightweight locations:
+  `file:line:` and the failing top-level statement `in: <statement>`, with
+  no dfn source or caret frames.  Still check stderr text for error names
+  when testing.  gkapl has one mode: `--debug` is not a launcher option
+  (passed on as an ordinary argument) and `GKAPL_DEBUG` is not read.
 - **Assignments are quiet** (no display); expressions display their result.
   Keep outputs small when scripting (`⍴expr` to get a shape, `+/expr` to
   reduce to a scalar, `⊃` to take first) instead of printing huge vectors.
@@ -116,8 +118,9 @@ Important details for agents:
 - **Name classes are resolved at execution time**: names can hold
   functions, operators or arrays and are classified when evaluated.  Self
   recursion, mutual/forward calls and changing a name between array and
-  function behave correctly; dfn bodies compile lazily against current
-  globals and nested closures preserve lexical captures.
+  function behave correctly; each dfn compiles directly to gk lambdas, the
+  temporary compiler tables drop after each statement, and runtime class
+  checks select the right compiled branch when a name changes class.
 - **Global assignment in dfns:** `x∘←expr` assigns the APL global `x`
   (ordinary `x←expr` is local to the dfn).  Scalar global targets are
   supported; this is the Dyalog `∘←` form used by the ALE port.

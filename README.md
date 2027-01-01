@@ -112,7 +112,6 @@ cd gkapl
 make gk                      # fetch/build the pinned gk as ./gk
 ./bin/gkapl                  # interactive APL REPL
 ./bin/gkapl script.gkapl     # run an APL file
-./bin/gkapl --debug script.gkapl  # development mode: error locations, dfn source
 printf '2 3⍴⍳6\n' | ./bin/gkapl   # pipe mode (auto-quiet, no prompts)
 ./t/run_tests                # run core APL language tests (735 cases)
 ./t/run_lib_tests            # run optional package tests (56 cases)
@@ -475,8 +474,8 @@ The repo ships one agent-first skill in standard skill-directory layout:
 It tells an agent how to invoke gkapl non-interactively, how to keep output
 small, how to interpret APL error names (errors go to stderr; script and
 piped runs stop on the first error and exit nonzero; script errors include
-`file:line:`, the failing top-level statement, and the active dfn call frames
-with display-width-aligned `^` carets),
+lightweight locations: `file:line:` and the failing top-level statement
+`in: ...`, without dfn source or caret frames),
 
 the REPL `\` APL↔K mode switch,
 language quick card, pitfalls/limitations, and the workflow for adding test
@@ -516,10 +515,9 @@ std/               K kernel (always loaded by default):
   ix.k             bracket indexing, indexed assignment, dict key encoding
   comp.k           parser + compiler: APL tokens -> gk source
                    - right-to-left evaluation, long left scope, strands
-                   - runtime name resolution (development: lazy dfn compile
-                     tables and gz recompilation; production: dfns compile
-                     directly and emit runtime class checks, dropping the
-                     compiler tables after each statement)
+                   - runtime name resolution: dfns compile directly to gk
+                     lambdas and emit runtime class checks; temporary
+                     compiler tables drop after each top-level statement
                    - assignment (name, indexed), bracket indexing
                    - dfn compilation (monadic/dyadic closures, guards, ∇,
                      locals, nested dfns, dfn operators with ⍺⍺/⍵⍵)
@@ -695,14 +693,15 @@ and evaluates it in gk's `gkapl` namespace via dot-eval.  This gives:
 - **Names are resolved at execution time**: a name may hold a function,
   operator or array and its class is checked when evaluated.  Recursion via
   a name, mutual calls, forward references, and a global changing between
-  array, function and operator are supported.  Development mode (`--debug`
-  or `GKAPL_DEBUG=1`) compiles dfn bodies lazily against current globals and
-  keeps dfn source/compile tables for error locations and source display.
-  Default production mode compiles dfns directly to gk
-  lambdas, resolves name-class changes with runtime checks, drops the dfn
-  compiler tables after each statement and prints error names without debug
-  locations; function display then shows the compiled gk lambdas.  See
-  `docs/SETTINGS.md` §2.1.
+  array, function and operator are supported.  gkapl has one mode: each dfn is
+  compiled directly to gk lambdas, name-class changes are resolved with
+  runtime checks, and the temporary dfn compiler tables (`dfninner`, `dfnctx`,
+  `dfnval`) are dropped after each top-level statement.  Function display
+  shows the compiled gk lambdas.  Errors always print lightweight locations
+  (`file:line:` and `in: <top-level statement>` when a file location is known;
+  no caret or dfn source frames).  gkapl has one mode: `--debug` is not a
+  launcher option (it is passed on as an ordinary argument, treated as a
+  script name) and `GKAPL_DEBUG` is not read.  See `docs/SETTINGS.md` §2.1.
 - **Index origin is always 0, following gk.  `⎕IO` is not supported.**
   All indexing and axis numbers are 0-based; do not write `⎕IO←0` (any
   `⎕IO` assignment is a syntax error).  A bare `⎕IO` read is only a
@@ -808,7 +807,7 @@ Known issues, accepted as gk limits:
 ```sh
 ./t/run_tests        # K runner plus shell checks (redirect, K-mode x, removed workspace commands, lib loading, embedding, renamed loader)
 # => passed 735/735
-# => PASS shell checks (redirect, K mode x, no workspace save/load, directives, )off, runfile, recursion, lib loading, package folders, GKAPLPATH, quad W, quad ffi, display trains, embedding, renamed loader, error location, production errors, quad p, quad output, quad pp)
+# => PASS shell checks (redirect, K mode x, no workspace save/load, directives, )off, runfile, recursion, lib loading, package folders, GKAPLPATH, quad W, quad ffi, display trains, embedding, renamed loader, error location, debug flag not consumed, quad p, quad output, quad pp)
 ./t/run_lib_tests    # optional packages (loads 'all'): 56 cases
 ./examples/k/exampletests  # local: lib, SQL, gkapldb, HKEX, JSON, YAML, ALE, jthink, aplthink, serialization, python embed
 ```
@@ -829,7 +828,7 @@ Known issues, accepted as gk limits:
   bug regressions
   (dfn locals, ragged display, checked i64 overflow and exact boundary
   arithmetic, unclosed strings, eager dfn syntax checks, local and mutual
-  function recursion, function source display, parenthesized function
+  function recursion, compiled gk function display, parenthesized function
   application, conformability rank/length errors, axis bounds, rank-2
   indexed assignment, scalar membership, factorial overflow, singular `⌹`,
   numeric `≡`, `⎕p` print-and-pass, `⎕←` returning its value, `⎕pp` print precision).
