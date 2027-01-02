@@ -539,43 +539,32 @@ setfirst1:{[y;g;nv2]if[1;
   if[r=1; :setix1[y;gv;vf]];
   if[r=2; :setix2[y;(gv;nul);vf]];
   :setixn[y;(l1[gv]);vf]]}
+atapp:{[f;x;old;dy]if[1; :($[dy; $[isfn f; ap2[f;x;old]; f]; $[isfn f; ap1[f;old]; f]])]}
 atcore:{[f;g;x;y;dy]if[1;
   if[(rnk y)=0; '"RANK ERROR"];
   gf:isfn g;
+  pos:nul;
   if[gf=1;
     m:ap1[g;y];
     if[~((^m)~^y); '"DOMAIN ERROR"];
-    pos:sIO+&fl m;
-    if[(#pos)=0; :y];
-    if[~((isnst y)|(isbvx y)|(isbxx y));
-      old:(fl y)@pos;
-      nv:$[dy; $[isfn f; ap2[f;x;old]; f]; $[isfn f; ap1[f;old]; f]];
-      nv2:atext[old;nv];
-      nf:fl y; nf:@[nf;pos;:;fl nv2];
-      :rs[^y;nf]];
-    old:ixfirst[y;pos];
-    nv:$[dy; $[isfn f; ap2[f;x;old]; f]; $[isfn f; ap1[f;old]; f]];
-    :setix1[y;pos;nv];
+    pos:sIO+&fl m];
+  if[~gf;
+    if[((^g)~^y)&(isnumarr fl g)&(&/[(fl g=0)|(fl g=1)]); pos:sIO+&fl g];
+    if[nul~pos;
+      gv0:unboxidx g;
+      if[((#^gv0)=1)&((#gv0)=0); :y];
+      old:ixfirst[y;g];
+      nv:atapp[f;x;old;dy];
+      if[~((isnst y)|(isbvx y)|(isbxx y)); :setfirst1[y;g;atext[old;nv]]];
+      :setix1[y;unboxidx g;nv]];
   ];
-  if[(~isfn g)&((^g)~^y)&(isnumarr fl g)&(&/[(fl g=0)|(fl g=1)]);
-    pos:sIO+&fl g;
-    if[(#pos)=0; :y];
-    if[~((isnst y)|(isbvx y)|(isbxx y));
-      old:(fl y)@pos;
-      nv:$[dy; $[isfn f; ap2[f;x;old]; f]; $[isfn f; ap1[f;old]; f]];
-      nv2:atext[old;nv];
-      nf:fl y; nf:@[nf;pos;:;fl nv2];
-      :rs[^y;nf]];
-    old:ixfirst[y;pos];
-    nv:$[dy; $[isfn f; ap2[f;x;old]; f]; $[isfn f; ap1[f;old]; f]];
-    :setix1[y;pos;nv]];
-  gv0:unboxidx g;
-  if[((#^gv0)=1)&((#gv0)=0); :y];
-  old:ixfirst[y;g];
-  nv:$[dy; $[isfn f; ap2[f;x;old]; f]; $[isfn f; ap1[f;old]; f]];
-  if[~((isnst y)|(isbvx y)|(isbxx y)); nv2:atext[old;nv]; :setfirst1[y;g;nv2]];
-  gv:unboxidx g;
-  :setix1[y;gv;nv]]}
+  if[(#pos)=0; :y];
+  if[~((isnst y)|(isbvx y)|(isbxx y));
+    old:(fl y)@pos;
+    nv:atapp[f;x;old;dy];
+    nf:fl y; nf:@[nf;pos;:;fl atext[old;nv]];
+    :rs[^y;nf]];
+  :setix1[y;pos;atapp[f;x;ixfirst[y;pos];dy]]]}
 at1:{[f;g;y] atcore[f;g;0;y;0]}
 at2:{[f;g;x;y] atcore[f;g;x;y;1]}
 opat:{[f;g]if[1; mf:{[y] at1[f;g;y]}; df:{[x;y] at2[f;g;x;y]}; :((mf;df))]}
