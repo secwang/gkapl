@@ -776,8 +776,10 @@ further input after an error and exit with status 1 (interactive REPL
 errors are reported and the prompt continues).  Errors are written to stderr
 so stdout stays clean.  Script errors start with `file:line: ERROR`; when the
 file location is known they also print the failing top-level statement
-(`  in: ...`).  Locations stay lightweight: errors carry no per-dfn source or
-caret frames, and gk statement debug slots are omitted.  Without a file
+(`  in: ...`).  The APL layer stays lightweight: its locations carry
+`file:line:` and the top-level `in: <statement>` without per-dfn frames.  gk
+is used unmodified; gk's own parser/runtime diagnostics print its source line
+and caret details, and no patched gk debug slots are assumed.  Without a file
 location (interactive/embedding runs) just the error name is printed.
 gkapl has one mode: `--debug` is passed on as an ordinary argument (treated
 as a script name) and `GKAPL_DEBUG` is not read.
@@ -936,7 +938,7 @@ f 10                     ⍝ 55
 
 ### Workspace commands (removed)
 
-Classic APL workspace `)save` and `)load` were removed for performance and
+Classic APL workspace `)save` and `)load` were removed for shortness and
 memory: keeping them would require retaining APL source and compiler tables
 for workspace replay, which conflicts with "short over complete"
 (see `docs/DESIGN.md`).  gkapl never reads or writes `.gkws`

@@ -103,7 +103,8 @@ the script as an ordinary argument.
   `gkapl` namespace (`gkapl.V<name>` from K).
 - Error messages go to stderr as APL error names; script/pipe runs stop on
   first error and exit nonzero.  Script diagnostics include `file:line:` and
-  `  in: <top-level statement>`, with no caret or dfn frames.  `⎕exit n`
+  `  in: <top-level statement>` at the APL layer (unmodified gk prints its own
+  source line and caret for gk diagnostics).  `⎕exit n`
   controls the exit status.
 - A leading `#!` line is skipped while line numbers still count it, so
   `#!/usr/bin/env gkapl` scripts work directly.  `\p n`, `\zc n` and `\j n`
@@ -136,7 +137,7 @@ the script as an ordinary argument.
 | `registry.k` | one declaration table per primitive/operator; `regbuild` derives glyph tables, dispatch, fast handlers and `f<name>` pair globals |
 | `gk.k` | gk `0:`..`8:` bridge, `⎕ffi`, `⎕gk`, UTF-8 conversion, shell quote/join helpers |
 | `assert.k` | `⎕assert` and `assert` |
-| `comp.k` | parser/compiler to gk source: expressions, assignments, dfns, trains, operators, lowering, runtime class checks |
+| `comp.k` | recursive-descent parser and direct gk emitter: expressions, assignments, dfns, trains, operators, runtime class checks |
 | `run.k` | statement runner, error formatting, APL display |
 | `script.k` | script chunking, `runfile`/`⎕runfile`, gk directives and minilanguage lines |
 | `builtins.k` | direct `.r` verb pairs for reserved gk builtins as `⎕<name>` |
@@ -194,8 +195,8 @@ package cases in `t/cases_lib.k`; SQL/gkapldb example cases in
 whitespace while keeping newlines significant.  `exampletests` does not make
 outbound requests; `examples/gkapl/web.gkapl` is a hand-run demo.
 
-Performance is measured on demand and recorded in `docs/DESIGN.md` and
-`docs/BENCHMARK.md`: `./bin/gk -q examples/k/gkapldb_bench.k`,
+Performance is measured on demand and recorded in `docs/BENCHMARK.md` (design
+rationale lives in `docs/DESIGN.md`): `./bin/gk -q examples/k/gkapldb_bench.k`,
 `./examples/k/bench_compare.sh` (needs DuckDB), `./examples/k/hkex_matching_bench.k`.
 
 ## Relationship to gk and license

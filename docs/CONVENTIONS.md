@@ -180,8 +180,8 @@ compile-time lowering and simple JIT-style staging are fine, and the runtime
 carries no cache layer or mutable dispatch state.  gkapl has one mode: dfns
 compile directly to gk lambdas and the temporary compiler tables are dropped
 after each top-level statement; errors always print lightweight locations
-(`file:line:` and the top-level `in: <statement>`, no dfn source/caret
-frames); `--debug` is passed on as an ordinary argument and `GKAPL_DEBUG` is
+(`file:line:` and the top-level `in: <statement>`, no dfn frames of its own;
+unmodified gk prints its own source line/caret for gk diagnostics); `--debug` is passed on as an ordinary argument and `GKAPL_DEBUG` is
 not read; `)save`/`)load` stay removed (short over complete).  See
 [`docs/DESIGN.md`](DESIGN.md) for the full statement and the decision rule
 for runtime fast paths.

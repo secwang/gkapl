@@ -1,5 +1,49 @@
 # gkapl performance notes
 
+## 2027-01-02 Round 4 compiler cleanup (Linux x86-64, unmodified gk 5.6.0)
+
+Baseline is the 569-line K-interpreted compiler tree (`/tmp/gkapl_base`, same
+host and gk binary) before the direct-emitter rewrite; alternating isolated
+runs, times in ms.  `std/comp.k` went 569 -> 274 lines and 235 -> 180 static
+lambdas; `gkapldb.k` went 383 -> 291 lines and 314 -> 248 static lambdas;
+static top-level `{[` lambdas across `std/` + `lib/` + loaders went
+1500 -> 1377, and resident function values after loading all packages went
+1616 -> 1505 (gkapl 1259 -> 1213, gkapldb 313 -> 247, crypto 44 -> 43).
+
+| compile / load | baseline | after | speedup |
+|---|---:|---:|---:|
+| 10 / 40 / 80 / 160-line dfn (`ct`) | 15.0 / 56.9 / 109.0 / 248.9 | 11.3 / 37.9 / 70.7 / 178.4 | 1.3–1.5× |
+| runstr 160-line dfn | 243.8 | 149.7 | 1.63× |
+| lex 160-line source | 37.1 | 18.7 | 1.98× |
+| compile `days1` / `dsprenest` | 14.9 / 40.4 | 8.9 / 14.4 | 1.7× / 2.8× |
+| `dfns.gkapl` load | 2014.1 | 848.7–923.9 | 2.2–2.4× |
+| `load.k` in-process | 110.6 | 95.8–119.4 | noise |
+| `gkapl` script startup wall / RSS | ~100–230 ms / ~57 MB | ~104 ms / 57,160 KB | same floor |
+
+`gkapldb` 100k-row hot paths, in-process `\t` minimum of repeated runs, old
+383-line `gkapldb.k` vs shortened current tree (ms):
+
+| operation | old | new | speedup |
+|---|---:|---:|---:|
+| filter + project | 0.77 | 0.67 | 1.16× |
+| group by | 6.85 | 6.79 | 1.01× |
+| sort desc | 2.71 | 2.72 | 1.00× |
+| left join | 1.83 | 1.55–2.15 | noise (~1×) |
+| fby broadcast | 4.53 | 4.60 | 0.99× |
+| asof join | 10.31 | 10.76 | 0.96× |
+| multi-key left join | 9.85 | 10.02–10.8 | noise (~1×) |
+| window join | 25.73 | 24.61 | 1.05× |
+
+Retained changes: recursive-descent parser/direct single-pass gk emitter with
+no node columns or multi-pass lowering; one runtime class dispatcher
+(`isfn`/`isopv`/`gcls`) for class-unknown globals instead of whole variant
+source generation; in-place scope-dict mutation (no per-assignment scope
+copies); removed dead dynamic-variant machinery (`pedyn`/`dyncall`/`dynck`/
+`dyncv`, `isopent`/`iscloset`), duplicate `gkapldb`/`crypto` helpers and dead
+`sys.k` definitions; local-free continuation helpers and balanced bracket
+calls kept in `gkapldb` hot paths.
+
+
 ## 2027-01-02 terse style and vectorization pass (Linux x86-64)
 
 Baseline `0f0ae6f` vs the terse/vectorization pass, one 1-vCPU host,
@@ -106,10 +150,11 @@ causes and retained code changes.
 Re-measured 2026-12-31: Apple Silicon macOS, minimum of 5 runs per case.
 "wall" is per-process wall-clock time including startup; "in-process" is
 `\t .k.gkapl.runstr["EXPR"]` after loading `load.k` in one gk process.
-Current core startup (default `std/` modules, no optional `lib/` packages) is
-about 64 ms including gk itself (`1+1` script wall time; before the in-place
-registry construction change it measured about 160–200 ms in this
-environment).  gk alone is about 2.5 ms and GNU APL about 4 ms.  The numbers
+Earlier Apple Silicon core startup (default `std/` modules, no optional
+`lib/` packages) was about 64 ms including gk itself (`1+1` script wall time;
+before the in-place registry construction change it measured about 160–200 ms
+in that environment); current Linux reference-host startup is recorded in the
+Round 4 section above.  gk alone is about 2.5 ms and GNU APL about 4 ms.  The numbers
 below use explicit parentheses where leading trains would change parsing
 (`z←⍴(⍋(⌽⍳1000000))` and `z←⍴(+\⍳1000000)`); `A⍳B` uses a 10M reversed
 permutation against `⍳10000000`.
@@ -143,8 +188,9 @@ Notes:
   17.8 ms, scan 16.9 ms, grade 18.2 ms, where 37.1 ms, transpose 35.7 ms,
   index-of 28.9 ms, each 33.5 ms, dfn each 132.4 ms, matmul 54.4 ms, axis
   sum 24.0 ms (gk 12.3–282.3 ms, GNU APL 9.8 ms–timeout on the same cases).
-  Current wall-clock values above are dominated by the ~64 ms loader
-  startup; compare the in-process column for primitive throughput.
+  Wall-clock values above are dominated by loader startup (earlier Apple
+  Silicon ~64 ms; current Linux reference startup is recorded in the Round 4
+  section above); compare the in-process column for primitive throughput.
 - Results agree with GNU APL where compared, with gkapl/gk always using
   index origin 0 (gkapl does not support `⎕IO`; do not write `⎕IO←0`), so
   raw sums/axis shapes differ from 1-based GNU APL by construction.

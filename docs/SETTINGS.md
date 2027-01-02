@@ -104,23 +104,21 @@ applies.
 gkapl has one runtime mode: `--debug` is passed on as an ordinary argument
 (treated as a script name) and `GKAPL_DEBUG` is not read.
 
-- gk statement records omit source/debug slots (index, statement lines,
-  line/file numbers), so gk error output is just the error name
-  (`DOMAIN ERROR`, `VALUE ERROR`, `SYNTAX ERROR`, ...).  Trap values and
-  program results are unchanged.
-- gkapl always prints lightweight error locations when available:
-  `file:line:` plus the failing top-level statement (`  in: ...`), with no
-  dfn source or caret frames.  Each dfn compiles directly to gk lambdas
-  (the dyadic body on first use) and name-class changes resolve at runtime
-  (`isfn`/`isopv`/`gcls`), so forward calls and reassignments between
-  arrays, functions and operators work without recompilation.  After
-  compiling each top-level statement, the temporary dfn compiler tables
-  (`dfninner`, `dfnctx`, `dfnval`) are empty; an unused dyadic body keeps
-  only its compact APL source until first call.  Function display shows the
-  compiled gk lambdas (compiling the dyadic body on demand).  Classic workspace
-  `)save`/`)load` are removed; they fail as ordinary APL syntax errors and
-  never read or write `.gkws` files (see `docs/DESIGN.md`, performance over
-  completeness).
+- gk is used unmodified; its own parser/runtime diagnostics print the source
+  line and caret details for gk errors and are neither suppressed nor patched.
+  gkapl error output for APL errors is lightweight: gkapl prints `file:line:`
+  plus the failing top-level statement (`  in: ...`), with no dfn frames of
+  its own.  Trap values and program results are unchanged.
+- Each dfn compiles directly to gk lambdas (the dyadic body on first use) and
+  name-class changes resolve at runtime (`isfn`/`isopv`/`gcls`), so forward
+  calls and reassignments between arrays, functions and operators work without
+  recompilation.  After compiling each top-level statement, the temporary dfn
+  compiler tables (`dfninner`, `dfnctx`, `dfnval`) are empty; an unused dyadic
+  body keeps only its compact APL source until first call.  Function display
+  shows the compiled gk lambdas (compiling the dyadic body on demand).  Classic
+  workspace `)save`/`)load` are removed; they fail as ordinary APL syntax
+  errors and never read or write `.gkws` files (short over complete; see
+  `docs/DESIGN.md`).
 
 gk is used unmodified from upstream (pinned by `GK_VERSION`/`GK_SHA256`);
 gkapl carries no gk patches.
@@ -145,8 +143,8 @@ gkapl carries no gk patches.
   `<dir>/<name>.gkapl`.  `load.k` is
   idempotent and can be loaded at any time from a K process; run other
   scripts with `gkapl.runfile` / `⎕runfile`.  On the Linux reference host
-  the full `load.k` standard-library load is ~60 ms in-process and a script
-  run is ~85–90 ms wall including gk (see `docs/DESIGN.md`).
+  the full `load.k` standard-library load is ~95–120 ms in-process and a script
+  run is ~100–120 ms wall including gk (see `docs/BENCHMARK.md`).
 - Root namespace is `.k`; the APL layer lives in `.k.gkapl`; optional
   crypto lives in `.k.crypto` and gkapldb in `.k.gkapldb` after loading
   their lib modules:

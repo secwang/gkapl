@@ -203,6 +203,25 @@ dfn bodies as one `if[1; ...; :result]` expression so each lambda has a single
 statement; this roughly halves empty-runtime and service footprint without
 changing language behaviour.
 
+### gk boundary consequences
+
+These unmodified-gk constraints shape gkapl code at the boundary:
+
+- gk deep-copies borrowed lambda arguments on the first local assignment, so
+  hot helpers that receive large vectors or table dicts stay local-free
+  (continuation/accumulator parameters), and bracket calls keep balanced
+  arguments so gk stays on its inline apply path instead of the copying
+  generic path.
+- gk keeps a parse tree per lambda statement, so compiler-emitted dfn bodies
+  and multi-clause helpers use one `if[1; ...; :result]` statement and fewer
+  lambdas; this halves process footprint without adding runtime machinery.
+- gk cannot write to inherited fd 2 directly, so `std/run.k` sends shell-level
+  diagnostics with `printf ... >&2`; `/dev/stderr` cannot be opened on sockets.
+- gk is unmodified and prints its own source line and caret details for gk
+  diagnostics; gkapl keeps lightweight `file:line:` and top-level
+  `in: <statement>` locations around APL errors and does not suppress or patch
+  gk's debug output.
+
 The runtime should stay thin around gk:
 
 - Prefer calling a gk builtin over reimplementing a loop in K.  Examples:
@@ -232,7 +251,8 @@ concrete, common need:
   compact APL source string until its first call (then the compiled source
   and, where safe, the lambda are cached).  Error reporting keeps only
   lightweight locations (`file:line:` and the top-level `in: <statement>`),
-  with no retained dfn source or caret frames; gkapl has one mode, `--debug`
+  with no retained dfn source tables of its own (unmodified gk prints its own
+  source line and caret for gk diagnostics); gkapl has one mode, `--debug`
   is passed on as an ordinary argument (treated as a script name), and
   `GKAPL_DEBUG` is not read.  Per "short over complete", workspace source replay was removed
   rather than retained for `)save`/`)load`.  Aggressive compile-time lowering and
@@ -256,8 +276,10 @@ more layers around it.
   flat rows (fn rows carry their named implementation pair and `il` inline
   mask); `regbuild` derives glyph tables, dispatch, inline maps and the
   `f<name>` pair globals at load time.
-- `std/comp.k`: parser/compiler; preallocated node table, lazy dyadic dfn
-  compilation with token syntax checks, lowering and generated gk code.
+- `std/comp.k`: recursive-descent parser and direct single-pass emitter to
+  gk source (no global node columns or multi-pass lowering); runtime class
+  dispatch (`isfn`/`isopv`/`gcls`) for name-class-unknown globals, lazy
+  dyadic dfn compilation with token syntax checks.
 - `std/prim.k`: primitive helpers; prefer one-line gk wrappers and minimal
   fallbacks.
 - `std/ops.k`: operators and reduce/scan/each plumbing.
