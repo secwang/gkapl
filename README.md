@@ -12,6 +12,12 @@ POSIX `/bin/sh` launchers (`bin/gkapl`, `t/run_tests`, `t/run_lib_tests`,
 `examples/k/exampletests`) are only shims around the bundled `bin/gk`.
 gk itself stays completely exposed as K.
 
+Design: **symbol first** (APL glyphs are the surface), **short first**
+(terse, horizontal code; performance, simplicity and correctness are
+byproducts), and fixed boundaries: GNU APL plus Dyalog-style dfns for the
+language, unmodified gk for the runtime.  See
+[`docs/DESIGN.md`](docs/DESIGN.md).
+
 - GNU APL is the semantic baseline for glyphs, primitives, operators, axis
   rules, high minus `¯`, numeric vectors and output format.  Index origin is
   always 0; `⎕IO` is read-only (`0`) and `⎕IO←...` is a syntax error.

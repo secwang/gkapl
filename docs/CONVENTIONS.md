@@ -167,16 +167,19 @@ Rules for `.gkapl`:
 
 ## Design principle
 
-Simplicity comes first, including before performance.  Performance work belongs in compilation/lowering toward gk and in thin calls
-to gk builtins.  Aggressive compile-time lowering and simple JIT-style staging
-are fine; keep the runtime simple and avoid shipping a cache layer or mutable
-dispatch state.  gkapl has one mode: dfns compile directly to gk lambdas and
-the temporary compiler tables are dropped after each top-level statement;
-errors always print lightweight locations (`file:line:` and the top-level
-`in: <statement>`, no dfn source/caret frames); `--debug` is passed on as an
-ordinary argument and `GKAPL_DEBUG` is not read; `)save`/`)load` stay removed per performance over completeness.
-See [`docs/DESIGN.md`](DESIGN.md) for the full design
-notes and decision rule for runtime fast paths.
+Symbol first; short first (terse, ATW: performance, simplicity and
+correctness are byproducts); fixed boundaries -- GNU APL plus dfns for the
+language, unmodified gk for the runtime.  Performance work belongs in
+compilation/lowering toward gk and in thin calls to gk builtins; aggressive
+compile-time lowering and simple JIT-style staging are fine, and the runtime
+carries no cache layer or mutable dispatch state.  gkapl has one mode: dfns
+compile directly to gk lambdas and the temporary compiler tables are dropped
+after each top-level statement; errors always print lightweight locations
+(`file:line:` and the top-level `in: <statement>`, no dfn source/caret
+frames); `--debug` is passed on as an ordinary argument and `GKAPL_DEBUG` is
+not read; `)save`/`)load` stay removed (short over complete).  See
+[`docs/DESIGN.md`](DESIGN.md) for the full statement and the decision rule
+for runtime fast paths.
 
 ## Naming
 

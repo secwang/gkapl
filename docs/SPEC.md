@@ -938,7 +938,7 @@ f 10                     ⍝ 55
 
 Classic APL workspace `)save` and `)load` were removed for performance and
 memory: keeping them would require retaining APL source and compiler tables
-for workspace replay, which conflicts with "performance over completeness"
+for workspace replay, which conflicts with "short over complete"
 (see `docs/DESIGN.md`).  gkapl never reads or writes `.gkws`
 files.  A line starting with `)` other than `)off` is not a workspace
 command; it falls through to ordinary APL parsing and fails with a syntax

@@ -1,21 +1,38 @@
 # gkapl design notes
 
-## Design philosophy: simplicity first
+## Design principles
 
-Simplicity comes first.  This is the design philosophy of gkapl, and it
-comes before other goals, including performance.
+Three principles, in priority order.  Where they conflict, the earlier one
+wins.
 
-Prefer the simpler correct design: fewer choices, fewer layers, and fewer
-settings.  A user should not have to choose which gkapl runtime or which gk
-to run.  The command uses the runtime beside it and that runtime's `gk`.
-Do not add environment variables, fallbacks, or alternate layouts that let
-the same command run a different gkapl or a different gk.
+1. **Symbol first.**  gkapl is an APL symbol layer.  Its surface is APL
+   symbols (`←`, `⍴`, `⍳`, `∘.`, `⌸`, `⍤`, `⎕...`); K is the host and the
+   compiler target, not the user language.  New language surface is written
+   in APL symbols, never ASCII spellings or K.
+2. **Short first (terse, ATW).**  Short is the only truth: horizontal code
+   over vertical, one line where one line fits, no intermediate names, no
+   boilerplate, delete what is not pulling weight.  Readability is spent to
+   buy shorter code.  Performance, simplicity and correctness are byproducts
+   of short, direct code; the tests guard behaviour and the compiler keeps
+   the error location (`file:line:`, `in: <statement>`).
+3. **Physical boundaries.**  The language boundary is GNU APL plus
+   Dyalog-style dfns: glyphs, primitives, operators, axis rules, high minus
+   `¯`, numeric vectors and display follow GNU APL; dfns, tacit trains,
+   guards, `∇`, `⍺⍺`/`⍵⍵`, locals and nested dfns follow the dfn model.
+   The runtime boundary is gk, taken unmodified: gk's arrays, nested lists,
+   types, system functions and speed are the runtime model.  gkapl adds no
+   gk source, binary or patch.  Inside these boundaries gkapl shortens;
+   outside them it does not invent.
 
-When a simpler design and a faster design conflict, keep the simpler one
-unless a measurement shows a large gain on a hot path.  If that gain is
-kept, keep the fast path small and stateless, and do not build more layers
-around it.  Performance is pursued by lowering APL to gk and by calling gk
-builtins, not by adding runtime machinery.
+Consequences of the boundaries:
+
+- A user should not have to choose which gkapl runtime or which gk to run.
+  The command uses the runtime beside it and that runtime's `gk`.  Do not
+  add environment variables, fallbacks, or alternate layouts that let the
+  same command run a different gkapl or a different gk.
+- Performance work belongs in lowering APL to gk and calling gk builtins,
+  never in runtime apparatus.  Among equally short forms, measure on the hot
+  path and keep the faster one; a fast path stays small and stateless.
 
 ## ATW review (2027-01-02)
 
@@ -168,17 +185,15 @@ gkapl does not provide a runtime cache layer of its own: no persistent user
 function result caches, no global memo tables, no mutable dispatch caches.
 After compilation, the generated K runs on gk at gk speed.
 
-Simplicity comes first, including before performance.  Performance is
-pursued through lowering and thin gk usage rather than runtime performance
-machinery.
+Short, direct code is first.  Performance comes from lowering to gk and
+thin gk calls, not from runtime machinery.
 
-## Performance over completeness
+## Short over complete
 
-Performance comes before completeness.  Simplicity still comes
-first, including before performance; this principle applies when deciding
-whether to keep an extra feature, source record, or table merely for
-completeness.  Prefer the smaller, faster, leaner runtime over feature
-completeness.
+Completeness is a byproduct too.  When an extra feature, source record or
+table only adds lines, state or settings without serving symbols, terseness
+or a measured hot path, drop it.  Prefer the shorter, leaner runtime over
+feature completeness.
 
 Classic workspace `)save` / `)load` were removed for this reason.  Keeping
 workspace save/load would require retaining APL source and compiler tables
@@ -299,10 +314,7 @@ more layers around it.
 | registry dict construction (superseded by flat registry rows below) | rebuild `reg`/`gd`/`freg`/... with `@[...]` copies, startup ~160 ms | in-place `d[k]:v` updates, startup ~64 ms | remove repeated global dict copy, later flattened |
 | gk row-reduce dispatch for rank-2 arrays | `+/[1]` 1000×1000 ~9.8 ms | `+/'x` row handlers ~4.5 ms | thin gk-verb wrapper, keep |
 | `numpair`/overflow guard scalar micro-fast paths | no measurable change | — | reverted, keep simple generic path |
-| gk statement filename interning + always-on debug-slot omission (single mode) | per-statement filename copies/debug slots, empty-runtime ~41 MB | ~24 MB footprint | keep, memory |
-| gk dict initial capacity 0 + dynamic growth | 128-slot dict buffers for every empty/small dict | ~7 MB saved in the boot workspace | keep, memory |
-| gk dynamic `params[]` pool + removing dead `locals[]` pool | fixed 2.1 MB + 4.26 MB pools | ~6.3 MB saved in empty runtime | keep, memory |
-| Workspace `)save`/`)load` and global-assignment source replay (`wssrc`) | source retention and serialization tables for workspace snapshots | feature removed | remove, performance over completeness |
+| Workspace `)save`/`)load` and global-assignment source replay (`wssrc`) | source retention and serialization tables for workspace snapshots | feature removed | remove, short over complete |
 | lazy dyadic dfn compilation | compile monadic and dyadic bodies eagerly; `days1` 165 ms, `dsprenest` 870 ms, `dfns` load 5.80 s / 31.3 MB RSS | monadic eager, dyadic first-call source cache; `days1` 14 ms, `dsprenest` 24 ms, `dfns` 2.00 s / 25.1 MB RSS | compile unused valence on first call, keep |
 | flat registry data and direct globals | per-entry `def*`→`defreg`→`mkd` chain and dict copies; `registry.k` load 81 ms (Linux host) | flat rows, dense codepoint `gdt`, generated direct `f<name>` pairs and batched lookup getters; ~11 ms | remove layer copies, keep |
 | single registry declaration | `f<name>` pair globals, `regr` metadata and `inlr` lowerings described the same primitive three times | one row per primitive with named impl pair and `il` mask; `regbuild` derives pair, glyph, dispatch and inline tables; `inlm`/`inld` verified identical | one source of truth, keep |
@@ -328,7 +340,10 @@ grow `invreg` on every evaluation.
 
 The host timings below are in-process `\t` or wall-clock medians; RSS is
 gk's max RSS reported by `wait4`.  Timings are intentionally relative
-reference points (absolute values vary by machine).
+reference points (absolute values vary by machine).  The startup/RSS rows
+were taken while gkapl still patched gk; gk is now built unmodified
+(`6b688c7`), where an empty gkapl reports roughly 54 MB RSS, so re-measure
+before comparing startup memory.
 
 | Measurement | Before | After |
 |---|---:|---:|
