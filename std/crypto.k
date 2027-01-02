@@ -1,6 +1,5 @@
 / gkapl pure-k crypto helpers: keccak-256, big-int, secp256k1, hmac-sha256,
 / eip-712 / hyperliquid signing. lives in its own crypto namespace.
-cvec::{[x] $[((4:x)=3); ,x; x]}
 
 / keccak-f[1600] constants and tables (64-bit lanes stored as 32-bit lo/hi)
 kkm::4294967295j
@@ -18,10 +17,9 @@ kkf::{[lo;hi]if[1; r:0; while[r<24; cl:5#0j; ch:5#0j; x:0; while[x<5; al:0j; ah:
 / keccak-256 on a byte vector (ints 0..255) -> 32-byte vector
 kkhashbytes::{[bs]if[1; b0:0j+bs; n:#b0; rem:(n+1)-136*((n+1) div 136); z:$[rem=0; 0; 136-rem]; m:b0,1j,(z#0j); last:(n+1+z)-1; m[last]:(m@last) xor 128j; lo:25#0j; hi:25#0j; blk:0; nb:(#m) div 136; while[blk<nb; lane:0; while[lane<17; p:(blk*136)+(8*lane); b0i:m@p; b1i:m@(p+1); b2i:m@(p+2); b3i:m@(p+3); b4i:m@(p+4); b5i:m@(p+5); b6i:m@(p+6); b7i:m@(p+7); lv:(b0i or (b1i shift 8) or (b2i shift 16) or (b3i shift 24)); hv:(b4i or (b5i shift 8) or (b6i shift 16) or (b7i shift 24)); lo[lane]:lo[lane] xor lv; hi[lane]:hi[lane] xor hv; lane+:1]; st:kkf[lo;hi]; lo:st@0; hi:st@1; blk+:1]; out:32#0j; lane:0; while[lane<4; lv:lo@lane; hv:hi@lane; p:8*lane; out[p]:lv and 255; out[p+1]:(lv shift -8) and 255; out[p+2]:(lv shift -16) and 255; out[p+3]:(lv shift -24) and 255; out[p+4]:hv and 255; out[p+5]:(hv shift -8) and 255; out[p+6]:(hv shift -16) and 255; out[p+7]:(hv shift -24) and 255; lane+:1]; :(out)]}
 
-bmap::ci !256
-kkhex::{[bs] hb[bmap[0j+bs]]}
-kkunhex::{[s]if[1; tx:cvec s; if[((#tx)>1); if[(tx@0)="0"; if[(tx@1)="x"; tx:2_tx]; if[(tx@1)="X"; tx:2_tx]]]; :(ic[bh[tx]])]}
-kkhash::{[s] kkhex[kkhashbytes[ic[cvec s]]]}
+kkhex::{[bs] hb[.k.gkapl.bmap[0j+bs]]}
+kkunhex::{[s]if[1; tx:.k.gkapl.cvec s; if[((#tx)>1); if[(tx@0)="0"; if[(tx@1)="x"; tx:2_tx]; if[(tx@1)="X"; tx:2_tx]]]; :(ic[bh[tx]])]}
+kkhash::{[s] kkhex[kkhashbytes[ic[.k.gkapl.cvec s]]]}
 
 / ---- 256-bit big integers (base 2^26, 10 limbs, little-endian) ----
 kkb::67108864j
@@ -54,7 +52,7 @@ bnfrombytes::{[bs]if[1; r:kks#0j; i:0; while[i<#bs; c:bs@i; j:0; while[j<kks; v:
 bntobytes::{[a]if[1; r:kks#0j; i:0; while[i<kks; r[i]:a@i; i+:1]; out:32#0j; i:31; while[~(i<0); c:0j; j:kks-1; while[~(j<0); v:(c*kkb)+(r@j); q:v div 256; r[j]:q; c:v-256*q; j-:1]; out[i]:c; i-:1]; :(out)]}
 
 / ---- hmac-sha256 / rfc6979 ----
-kkshabytes::{[bs] 0j+ic[bh[sha2[bmap[bs]]]]}
+kkshabytes::{[bs] 0j+ic[bh[sha2[.k.gkapl.bmap[bs]]]]}
 kkhmac::{[ky;ms]if[1; kb:$[((#ky)>64); kkshabytes[ky]; 0j+ky]; kb:kb,((64-(#kb))#0j); ip:(64#54j) xor kb; op:(64#92j) xor kb; inner:kkshabytes[ip,ms]; :(kkshabytes[op,inner])]}
 kkrfc6979::{[privkb;h1]if[1; v:32#1j; k:32#0j; k:kkhmac[k;v,(,0j),privkb,h1]; v:kkhmac[k;v]; k:kkhmac[k;v,(,1j),privkb,h1]; v:kkhmac[k;v]; go:1; r:kkzero; while[go=1; v:kkhmac[k;v]; kk:bnfrombytes[v]; if[((bncmp[kk;kkzero])>0)&((bncmp[kk;kkn])<0); r:kk; go:0]; if[go=1; k:kkhmac[k;v,(,0j)]; v:kkhmac[k;v]]]; :(r)]}
 
@@ -80,7 +78,7 @@ kkaffine::{[p]if[1; x:p@0; y:p@1; z:p@2; if[bnzero[z]=1; :(kkzero;kkzero)]; zi:b
 kkecdsasign::{[privbytes;digestbytes]if[1; d:bnfrombytes[privbytes]; if[(bnzero[d]=1)|((bncmp[d;kkn])>(-1)); '"PRIVATE KEY ERROR"]; z:bnfrombytes[digestbytes]; if[(bncmp[z;kkn])>(-1); z:bnsub[z;kkn]@0]; zbytes:bntobytes[z]; k:kkrfc6979[privbytes;zbytes]; rj:kkscalarmulg[k]; xy:kkaffine[rj]; rx:xy@0; ry:xy@1; xge:0; if[(bncmp[rx;kkn])>(-1); xge:1]; r:$[xge=1; bnsub[rx;kkn]@0; rx]; rm:bntomont[r;kkn;kkn0n;kkr2n]; dm:bntomont[d;kkn;kkn0n;kkr2n]; zm:bntomont[z;kkn;kkn0n;kkr2n]; rdm:bnmontmul[rm;dm;kkn;kkn0n]; tm:bnmodadd[zm;rdm;kkn]; km:bntomont[k;kkn;kkn0n;kkr2n]; kinvm:bnpowmont[km;kknm2;kkn;kkn0n;kkonen]; smv:bnmontmul[kinvm;tm;kkn;kkn0n]; s:bnfrommont[smv;kkn;kkn0n]; flip:0; if[(bncmp[bnadd[s;s]@0;kkn])>(-1); s:bnsub[kkn;s]@0; flip:1]; recid:((ry@0) and 1j)+(2*xge); if[flip=1; recid:recid xor 1]; v:27+recid; :((bntobytes[r];bntobytes[s];v))]}
 
 / ---- json bool preservation + msgpack (for hyperliquid action hashing) ----
-kkmaskbools::{[s]if[1; bs:0j+ic cvec s; n:#bs; bs:bs,5#200j; o:""; insq:0; esc:0; i:0; while[i<n; b:bs@i; wq:insq; if[wq=1; o:o,bmap[b]; if[esc=1; esc:0]; if[esc=0; if[b=92; esc:1]; if[b=34; insq:0]]]; if[wq=0; if[b=34; insq:1; o:o,bmap[b]]; if[~(b=34); mt:0; if[((i+3)<n)&((bs@i)=116)&((bs@(i+1))=114)&((bs@(i+2))=117)&((bs@(i+3))=101); o:o,"\"@BT@\""; i+:3; mt:1]; if[mt=0; if[((i+4)<n)&((bs@i)=102)&((bs@(i+1))=97)&((bs@(i+2))=108)&((bs@(i+3))=115)&((bs@(i+4))=101); o:o,"\"@BF@\""; i+:4; mt:1]]; if[mt=0; o:o,bmap[b]]]]; i+:1]; :(o)]}
+kkmaskbools::{[s]if[1; bs:0j+ic .k.gkapl.cvec s; n:#bs; bs:bs,5#200j; o:""; insq:0; esc:0; i:0; while[i<n; b:bs@i; wq:insq; if[wq=1; o:o,.k.gkapl.bmap[b]; if[esc=1; esc:0]; if[esc=0; if[b=92; esc:1]; if[b=34; insq:0]]]; if[wq=0; if[b=34; insq:1; o:o,.k.gkapl.bmap[b]]; if[~(b=34); mt:0; if[((i+3)<n)&((bs@i)=116)&((bs@(i+1))=114)&((bs@(i+2))=117)&((bs@(i+3))=101); o:o,"\"@BT@\""; i+:3; mt:1]; if[mt=0; if[((i+4)<n)&((bs@i)=102)&((bs@(i+1))=97)&((bs@(i+2))=108)&((bs@(i+3))=115)&((bs@(i+4))=101); o:o,"\"@BF@\""; i+:4; mt:1]]; if[mt=0; o:o,.k.gkapl.bmap[b]]]]; i+:1]; :(o)]}
 kk2u::{[v;nb]if[1; o:nb#0j; i:nb-1; x:0j+v; while[~(i<0); b:x-256*(x div 256); o[i]:b; x:x div 256; i-:1]; :(o)]}
 kkmpstr::{[s]if[1; b:0j+ic[s]; n:#b; h:$[n<32; ,0j+160+n; $[n<256; (0j+217),0j+n; $[n<65536; (0j+218),kk2u[n;2]; (0j+219),kk2u[n;4]]]]; :(h,b)]}
 kkmpinta::{[v] $[v<128; ,v; $[(v<256); (0j+204),v; $[(v<65536); (0j+205),kk2u[v;2]; $[(v<4294967296); (0j+206),kk2u[v;4]; (0j+207),kk2u[v;8]]]]]}

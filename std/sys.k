@@ -89,8 +89,6 @@ jisnull:{[x]if[1; t:4:x; if[t=6; :1]; if[t=1; :(x=0N)]; if[t=8; :(x=0Nj)]; if[t=
 jnulmask:{[x;t] $[t=(-1); x=0N; $[t=(-8); x=0Nj; x=0n]]}
 jnorm:{[x] t:4:x; if[t=6; :0#`a]; if[(t=1)|(t=8)|(t=2); :$[jisnull x; 0#`a; x]]; if[(t=(-1))|(t=(-2))|(t=(-8)); m:jnulmask[x;t]; if[~((|/m)=1); :x]; :({[a;b] $[b; 0#`a; a]}'[x;m])]; if[t=0; :{jnorm x}'x]; if[t=5; ks:!x; if[(#ks)=0; :.()]; :.+(ks;jnorm'x[])]; :x}
 jdenorm:{[x] t:4:x; if[(t=(-4))&((#x)=0); :nul]; if[t=0; :jdenorm'x]; if[t=5; ks:!x; if[(#ks)=0; :.()]; :.+(ks;jdenorm'x[])]; :x}
-jkp:{[k;v] rs:cvec ($ k); ds:keydec rs; out:$[~(ds~rs); ,(rs;jk ds); ()]; :out,jkeypairs v}
-jkeypairs:{[x] t:4:x; if[t=5; :,/jkp'[!x;x[]]]; if[t=0; :,/jkeypairs'x]; :()}
 jkeypairs:{[x]if[1; t:4:x; out:(); if[t=5; ks:!x; n:#ks; i:0; while[i<n; k:ks@i; rs:cvec ($ k); ds:keydec rs; if[~(ds~rs); qs:jk ds; out:out,,(rs;qs)]; sub:jkeypairs[x[k]]; jj:0; while[jj<#sub; out:out,,sub@jj; jj+:1]; i+:1]; :out]; if[t=0; n:#x; i:0; while[i<n; sub:jkeypairs[x@i]; jj:0; while[jj<#sub; out:out,,sub@jj; jj+:1]; i+:1]; :out]; :(())]}
 / Rewrite JSON object keys: callback gets each quoted key token and returns
 / replacement text or nul.
