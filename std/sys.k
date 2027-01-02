@@ -26,7 +26,7 @@ Qfren::(monoerr;{[x;y] (cvec x) rename cvec y})
 Qls::({[x]if[1; r:@[{[p] !cvec p};x;:]; if[(r@0)=1; '"DOMAIN ERROR"]; :(r@1)]};monoerr)
 Qisdir::({[x]if[1; r:@[{[p] !cvec p};x;:]; :($[((r@0)=1); 0; 1])]};monoerr)
 / ⎕fexists path exists (file or directory), ⎕frm path remove file or tree
-psplit::{[p]if[1; p:cvec p; n:#p; l:-1; i:0; while[i<n; if[(p@i)="/"; l:i]; i+:1]; if[l<0; :(".";p)]; d:$[(l=0); "/"; l#p]; b:$[(l+1)<n; (l+1)_p; ""]; :((d;b))]}
+psplit::{[p]if[1; i:ss[p;"/"]; l:$[(#i)>0; i@((#i)-1); -1]; if[l<0; :(".";p)]; :($[(l=0); "/"; l#p]; (l+1)_p)]}
 Qfexists::({[x]if[1; p:cvec x; r:@[{[q] !q};p;:]; if[(r@0)=0; :1]; q:psplit p; d:q@0; b:q@1; rr:@[{[q] !q};d;:]; if[(rr@0)=1; :0]; ns:rr@1; h:0; i:0; while[i<#ns; if[(ns@i)~b; h:1]; i+:1]; :(h)]};monoerr)
 rmrf::{[p]if[1; p:cvec p; r:@[{[q] !q};p;:]; if[(r@0)=1; @[{[q] del q};p;:]]; if[(r@0)=1; :0]; ns:r@1; i:0; while[i<#ns; rmrf[(p,"/"),ns@i]; i+:1]; @[{[q] del q};p;:]; :(0)]}
 Qfrm::({[x]if[1; rmrf x; :(nul)]};monoerr)
@@ -109,9 +109,9 @@ Qw::{[u]if[1;
   :(s)]}
 
 / ---- APL keyboard chart (⎕kb) ----
-kbcw:{[s]if[1; if[(#s)=0; :0]; bs:tovec ic s; n:#bs; c:0; i:0; while[i<n; if[~((bs@i)>127)&((bs@i)<192); c+:1]; i+:1]; :(c)]}
+kbcw:{[s]if[1; b:tovec ic s; :+/~((b>127)&(b<192))]}
 kbfit:{[s;w]if[1; n:w-kbcw s; if[n<0; n:0]; :(s,(n#" "))]}
-kbdash:{[w]if[1; out:""; i:0; while[i<w; out:out,"─"; i+:1]; :(out)]}
+kbdash:{[w] $[w=0; ""; ,/(w#,"─")]}
 kbline:{[row;l;m;r;pick]if[1; out:l; n:#row; i:0; while[i<n; kk:row@i; c:$[(pick=0);kk@0;kk@1]; out:out,(kbfit[c;kk@2]); if[i<(n-1); out:out,m]; i+:1]; :(out,r)]}
 kbled:{[row;l;m;r]if[1; out:l; n:#row; i:0; while[i<n; out:out,(kbdash[(row@i)@2]); if[i<(n-1); out:out,m]; i+:1]; :(out,r)]}
 kbedges:{[row]if[1; out:(); p:0; n:#row; i:0; while[i<n; out:out,,p; p:p+((row@i)@2)+1; i+:1]; out:out,,p; :(out)]}
@@ -456,16 +456,12 @@ Qcurldelete::({[x] curlgo["DELETE";x;curlopts ();0]}; {[x;y] curlgo["DELETE";y;c
 / ---- strings ----
 iswsb:{[b] (b=32)|(b=9)|(b=10)|(b=11)|(b=12)|(b=13)}
 trim1:{[x]if[1;
-  s:cvec x; bs:ic s; n:#bs;
-  if[n=0; :""];
-  a:0; while[(a<n)&(iswsb bs@a); a+:1];
-  if[a=n; :""];
-  b:n-1; while[(b>a)&(iswsb bs@b); b-:1];
-  :(((b-a)+1)#(a _ s))]}
+  bs:ic cvec x; m:&~iswsb' bs;
+  if[(#m)=0; :""];
+  :(ci bs@((m@0)+!(((m@((#m)-1))-(m@0))+1)))]}
 lower1:{[x]if[1;
-  s:cvec x; bs:ic s; n:#bs; i:0; out:"";
-  while[i<n; b:bs@i; if[(b>64)&(b<91); b+:32]; out:out,ci b; i+:1];
-  :(out)]}
+  bs:ic cvec x;
+  :(ci bs+32*((bs>64)&(bs<91)))]}
 Qtrim::({[x] trim1 x}; monoerr)
 Qlower::({[x] lower1 x}; monoerr)
 Qsplitws::({[x]if[1;

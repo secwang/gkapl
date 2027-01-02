@@ -14,9 +14,9 @@ glr:@[.;".k.gkapl.gkloaded";:]
 gkskip:0
 if[(glr@0)=0; if[(glr@1)=1; gkskip:1]]
 if[gkskip=0;
-  gklp:.z.filepath
-  gkgi:0; i:0; while[i<#gklp; if[(gklp@i)="/"; gkgi:i]; i+:1]
-  gkgd:$[gkgi>0; gkgi#gklp; $[((#gklp)>0)&((gklp@0)="/"); "/"; "."]]
+  gkdir:{[p] i:ss[p;"/"]; l:$[(#i)>0; i@((#i)-1); -1]; $[(l<0); "."; $[(l=0); "/"; l#p]]}
+  gkbase:{[p] i:ss[p;"/"]; l:$[(#i)>0; i@((#i)-1); -1]; $[(l<0); p; $[l=(#p)-1; ""; (l+1)_p]]}
+  gkgd:gkdir .z.filepath
   gkgd:$[(gkgd~"/"); ""; gkgd]
   gkroot:gkgd
   stddir:gkroot,"/std"
@@ -36,8 +36,6 @@ if[gkskip=0;
   gkfiles:()
   runemitted:0
   gkisabs:{[p] ((#p)>0)&((((ic p)@0)=47))}
-  gkdir:{[p] bs:ic p; n:#bs; l:-1; i:0; while[i<n; if[(bs@i)=47; l:i]; i+:1]; if[l<0; :"."]; if[l=0; :"/"]; ci bs@(!l)}
-  gkbase:{[p] bs:ic p; n:#bs; l:-1; i:0; while[i<n; if[(bs@i)=47; l:i]; i+:1]; ci bs@((l+1)+!((n-1)-l))}
   gkjoin:{[d;p] $[(d~"."); p; $[(d~"/"); "/",p; d,"/",p]]}
   gksuffix:{[s;x] n:#s; m:#x; if[n<m; :0]; ((s@((n-m)+!m))~x)}
   gkexists:{[p] r:@[{[q] 0:q; 1};p;:]; $[((r@0)=0); 1; 0]}

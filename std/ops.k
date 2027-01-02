@@ -76,7 +76,7 @@ nwidn:{[n;len]if[1; w:n; if[n<0; w:-n]; if[n=0; :(len+1;0)]; if[w>(len+1); '"LEN
 idrep:{[m;id]if[1; if[isat id; :m#id]; cells:kv(m#0); i:0; while[i<m; cells[i]:id; i+:1]; :(cells)]}
 nwisev:{[f;n;x]if[1; len:#x; hw:nwidn[n;len]; m:hw@0; w:hw@1; if[n=0; :idrep[m;redid f]]; out:kv(m#0); i:0; while[i<m; win:x@(i+!w); if[n<0; win:|win]; out[i]:red1[f;win]; i+:1]; :(prv out)]}
 nwiselast:{[f;n;x]if[1; nn:nwint n; if[isat x; '"LENGTH ERROR"]; if[(rnk x)<2; :nwisev[f;nn;x]]; :((nwiselast[f;nn;])' x)]}
-idaxis:{[sh;axis;id]if[1; os:sh; n:#os; ns:(n#0); i:0; while[i<n; ns[i]:os@i; i+:1]; ns[axis]:(ns@axis)+1; c:prodv ns; if[isat id; :rs[ns;c#id]]; cells:kv(c#0); i:0; while[i<c; cells[i]:id; i+:1]; :(rs[ns;cells])]}
+idaxis:{[sh;axis;id]if[1; ns:sh; ns[axis]:(ns@axis)+1; c:prodv ns; if[isat id; :rs[ns;c#id]]; cells:kv(c#0); i:0; while[i<c; cells[i]:id; i+:1]; :(rs[ns;cells])]}
 nwisefirst:{[f;n;x]if[1; nn:nwint n; if[isat x; '"LENGTH ERROR"]; if[(rnk x)<2; :nwisev[f;nn;x]]; len:#x; hw:nwidn[nn;len]; m:hw@0; w:hw@1; if[nn=0; :idaxis[^x;0;redid f]]; out:kv(m#0); i:0; while[i<m; win:x@(i+!w); if[nn<0; win:|win]; out[i]:red1[f;win]; i+:1]; :(prv out)]}
 nwiseax:{[f;n;ax;x]if[1; nn:nwint n; r:rnk x; if[r=0; '"AXIS ERROR"]; ai:axck[ax;x]; if[r<2; :nwisev[f;nn;x]]; if[ai=(r-1); :nwiselast[f;nn;x]]; if[ai=0; :nwisefirst[f;nn;x]]; p:axperm[r;ai]; :(trperm[nwiselast[f;nn;trperm[x;p]];invperm p])]}
 opred:{[f]if[1; mf:{[x] redlast[f;x]}; df:{[x;y] nwiselast[f;x;y]}; am:{[ax;x] axred[f;ax;x]}; ad:{[ax;x;y] nwiseax[f;x;ax;y]}; :((mf;df;am;ad))]}

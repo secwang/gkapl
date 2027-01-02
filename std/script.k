@@ -1,9 +1,7 @@
 / script.k — script engine: chunking, runfile, and gk directive pass-through.
 / gkstrim and gksbdel are the one multiline scanner. gkapl.k's REPL uses them too.
 
-gkstrimc:{[bs;n]if[1; a:0; while[(a<n)&(((bs@a)=32)|((bs@a)=9)|((bs@a)=13)); a+:1]; b:n; while[(b>a)&(((bs@(b-1))=32)|((bs@(b-1))=9)|((bs@(b-1))=13)); b-:1]; :($[(a<b); ci bs@(a+!((b-a))); ""])]}
-
-gkstrim:{[s]if[1; bs:ic s; n:#bs; :($[(n=0); ""; gkstrimc[bs;n]])]}
+gkstrim:{[s]if[1; bs:ic s; m:&~((bs=32)|(bs=9)|(bs=13)); if[(#m)=0; :""]; :(ci bs@((m@0)+!(((m@((#m)-1))-(m@0))+1)))]}
 
 gksbdel:{[line;st]if[1; bs:ic line; n:#bs; i:0; d:0; while[i<n; b:bs@i; s0:st; if[s0=1; nxt:$[((i+1)<n); bs@(i+1); 0]; if[b=39; if[nxt=39; i+:1]; if[~(nxt=39); st:0]]; i+:1]; if[s0=0; if[b=39; st:1]; if[b=123; d+:1]; if[b=125; d-:1]; if[b=226; if[((i+2)<n); if[((bs@(i+1))=141)&((bs@(i+2))=157); i:n]]]; i+:1]]; :((d;st))]}
 
