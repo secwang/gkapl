@@ -208,8 +208,9 @@ jkeypairs:{[x]if[1;
       i+:1];
     :out];
   :(())]}
-jkeyout:{[s;pairs]if[1;
-  n:#pairs; if[n=0; :s];
+/ Rewrite JSON object keys: callback gets each quoted key token and returns
+/ replacement text or nul.
+jkeyrep:{[s;f;arg]if[1;
   bs:ic cvec s; m:#bs; out:""; last:0; i:0;
   while[i<m;
     b:bs@i;
@@ -229,14 +230,9 @@ jkeyout:{[s;pairs]if[1;
           bq:bs@q;
           if[(bq=32)|(bq=10)|(bq=13)|(bq=9); q:q+1];
           if[~((bq=32)|(bq=10)|(bq=13)|(bq=9)); go:0]];
-        iskey:(q<m)&((bs@q)=58);
-        if[iskey;
-          raw:ci bs@((i+1)+!((end-i)-1));
-          rep:nul; p:0;
-          while[p<n;
-            pr:pairs@p;
-            if[(pr@0)~raw; rep:pr@1];
-            p:p+1];
+        if[(q<m)&((bs@q)=58);
+          tok:ci bs@(i+!((end+1)-i));
+          rep:f[tok;arg];
           if[~(nul~rep);
             if[i>last; out:out,ci bs@(last+!(i-last))];
             out:out,rep; last:end+1]];
@@ -244,36 +240,10 @@ jkeyout:{[s;pairs]if[1;
     if[~(b=34); i:i+1]];
   if[last<m; out:out,ci bs@(last+!(m-last))];
   :(out)]}
-jkeyin:{[s]if[1;
-  bs:ic cvec s; m:#bs; out:""; last:0; i:0;
-  while[i<m;
-    b:bs@i;
-    if[b=34;
-      j:i+1; esc:0; end:-1;
-      while[(j<m)&(end<0);
-        bj:bs@j; was:esc;
-        if[was=1; esc:0];
-        if[was=0;
-          if[bj=92; esc:1];
-          if[bj=34; end:j]];
-        j:j+1];
-      if[end<0; i:m];
-      if[~(end<0);
-        q:end+1; go:1;
-        while[(q<m)&go;
-          bq:bs@q;
-          if[(bq=32)|(bq=10)|(bq=13)|(bq=9); q:q+1];
-          if[~((bq=32)|(bq=10)|(bq=13)|(bq=9)); go:0]];
-        iskey:(q<m)&((bs@q)=58);
-        if[iskey;
-          tok:ci bs@(i+!((end+1)-i));
-          nm:cvec kj[tok]; en:keyenc cvec nm; qt:jk en;
-          if[i>last; out:out,ci bs@(last+!(i-last))];
-          out:out,qt; last:end+1];
-        i:end+1]];
-    if[~(b=34); i:i+1]];
-  if[last<m; out:out,ci bs@(last+!(m-last))];
-  :(out)]}
+jkeyout:{[s;pairs]if[1;
+  if[(#pairs)=0; :s];
+  :(jkeyrep[s;{[tok;pairs] raw:1_(-1)_tok; rep:nul; p:0; n:#pairs; while[p<n; pr:pairs@p; if[(pr@0)~raw; rep:pr@1]; p:p+1]; :rep};pairs])]}
+jkeyin:{[s] jkeyrep[s;{[tok;u] :jk keyenc cvec kj[tok]};nul]}
 jsonfmt::{[i;x]if[1; . "\\j ",($i); v:jdenorm x; s:jk v; :(jkeyout[s;jkeypairs v])]}
 Qjson::({[x] jnorm[kj[cvec jkeyin[cvec x]]]};{[i;x] jsonfmt[i;x]})
 
