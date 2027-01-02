@@ -192,16 +192,15 @@ gkapl internals.  These notes describe gk v5.6.0, the pinned version in
   `q` as `qq`.  dfn-local assignments compile to gk lambda locals
   (`Vname:` inside the dfn lambda), so they are fresh per call and do not
   leak to APL globals.
-- Dfn compilation is lazy per valence: the monadic body is compiled at
-  definition.  Each unused dyadic body keeps one record per dfn id in the
-  lazy table `lz` (compact APL source, definition context and mode) until
-  its first dyadic call, which compiles it to gk source and releases the
-  input source/context/mode while keeping the compiled source (rendered as
-  compiled lambdas when displayed).  Alpha-only dfns without `⍺←` are
-  token-checked for syntax at definition.  Nested dfns that capture outer
-  locals and dfn operators evaluate their cached dyadic source inside the
-  dispatcher's lexical scope; top-level non-capturing dfns cache the compiled
-  dyadic lambda.
+- Dfn compilation is lazy per valence: a dfn keeps one record per dfn id in
+  the lazy table `lz` (lexer tokens, definition context and mode) until its
+  monadic or dyadic body is first called; that call compiles it to gk source
+  and caches the lambda where safe, releasing the input tokens/context/mode
+  once both valences are built (rendered as compiled lambdas when
+  displayed).  Alpha-only dfns without `⍺←` are token-checked for syntax at
+  definition.  Nested dfns that capture outer locals and dfn operators
+  evaluate their cached source inside the dispatcher's lexical scope;
+  top-level non-capturing dfns cache the compiled lambda.
 - `std/registry.k` is one flat declaration table (`regr` rows) rather than
   per-entry dicts or a separate inline table: each fn row carries its named
   implementation pair and `il` inline mask.  `regbuild[]` derives the dense

@@ -44,13 +44,15 @@ The 1-vCPU VM is noisy: repeated passes differ by up to ~1.6x on the
 
 Empty `gkapl` startup is `./bin/gkapl </dev/null`; its peak is the `VmHWM` of
 the idle REPL process. `\l load.k` is timed in fresh gk processes;
-`loadlib["dfns"]` loads the optional dfns library on top of it.
+`loadlib["dfns"]` loads the optional dfns library on top of it.  In-process
+`\l load.k` is `\t . "\\l /abs/load.k"` in a fresh gk process; its wall is
+`./bin/gk -q` on a script holding `\l load.k`.
 
 | case | in-process ms | wall ms | peak VmHWM KB |
 |---|---:|---:|---:|
-| empty `bin/gkapl` | - | 97 | 55,132-57,228 |
-| `\l load.k` | 75.5 | 91.0 | 55,008-57,144 |
-| `.k.gkapl.loadlib["dfns"]` | 886 | 1000 | 64,108-67,896 |
+| empty `bin/gkapl` | - | 95 | 57,096 |
+| `\l load.k` | 81.5 | 91.4 | 57,156 |
+| `.k.gkapl.loadlib["dfns"]` | 159 | 256 | 63,380 |
 
 Compiler phases (min of 5, ms). Generated dfn sources are
 `F←{x0←⍵+0 ⋄ x1←⍵+1 ⋄ … ⋄ x159←⍵+159 ⋄ x0}` (N assignments plus trailing
@@ -59,17 +61,18 @@ Compiler phases (min of 5, ms). Generated dfn sources are
 
 | source | lex ms | compile ms |
 |---|---:|---:|
-| generated dfn, 10 lines | 1.2 | 9.5 |
-| generated dfn, 40 lines | 5.0 | 33.9 |
-| generated dfn, 80 lines | 10.6 | 71.3 |
-| generated dfn, 160 lines | 21.3 | 152.5 |
-| `days1` | 3.2 | 6.6 |
-| `dsprenest` | 4.9 | 9.8 |
+| generated dfn, 10 lines | 1.1 | 0.56 |
+| generated dfn, 40 lines | 4.1 | 1.97 |
+| generated dfn, 80 lines | 8.8 | 4.66 |
+| generated dfn, 160 lines | 18.8 | 13.5 |
+| `days1` | 2.6 | 1.38 |
+| `dsprenest` | 4.5 | 2.94 |
 
 Recipe: `lex` is `.k.gkapl.lex[src]` on the whole `Name←{…}` source;
 `compile` is `.k.gkapl.ct[((.k.gkapl.splitby[tokens;`diamond])@0;.())]`, the
-`⋄` split itself taking ≤2.3 ms at 160 lines. The 160-line compile includes
-the eagerly compiled monadic dfn body.
+`⋄` split itself taking ≤1.1 ms at 160 lines. `ct` does definition-time
+token checks and records the lazy dfn; bodies compile on first call, so this
+measures definition work only.
 
 ```sh
 python3 - <<'PY' >/tmp/c.k
@@ -108,9 +111,9 @@ whole-process starts have no delta.
 |---|---:|---:|---:|
 | empty gk (status prelude) | - | 15,372 | - |
 | empty gkapl | - | 57,096 | - |
-| `\l load.k` | 17,588 | 57,068 | 39,480 |
+| `\l load.k` | 17,664 | 57,156 | 39,492 |
 | `.k.gkapl.loadlib["gkapldb"]` | 57,096 | 71,772 | 14,676 |
-| `.k.gkapl.loadlib["dfns"]` | 55,044 | 64,084 | 9,040 |
+| `.k.gkapl.loadlib["dfns"]` | 57,104 | 63,380 | 6,276 |
 | `.k.gkapl.loadlib["sql"]` | 55,020 | 63,220 | 8,200 |
 
 Values, compile and workload peaks. `payload` is the gk payload formula where
@@ -250,10 +253,12 @@ equivalent range join plus `GROUP BY`.
 
 ## Notes
 
-- Startup wall varies 97-118 ms run to run; empty `gk` alone is 5-9 ms
+- Startup wall varies 95-104 ms run to run; empty `gk` alone is 5-9 ms
   (`./bin/gk -q /dev/null`), so the rest is loading `load.k` and gkapl's
   REPL setup.
-- `dfns.gkapl` is the dominant load cost (886 ms, +10 MB VmHWM) and is loaded
-  only on demand.
+- `dfns.gkapl` is an optional package loaded only on demand.  Dfn bodies
+  compile on first call; loading costs 159 ms in-process (256 ms wall) and
+  +6.3 MB VmHWM (gk arena growth) instead of eagerly compiling all 63
+  function bodies.
 - Index-of memory: 10M-element `⌽⍳` and `⍳` plus gk's `?/` hash table exceed
   this host's RAM; the 5.43-13.6 s span is swap, not variance in gkapl.

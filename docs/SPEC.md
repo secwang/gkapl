@@ -21,19 +21,18 @@ supported subset; divergences from GNU APL / Dyalog APL are listed at the end.
 - **Runtime name resolution**: a name's class (function vs array/operator)
   is checked at execution time; recursion, mutual calls, forward references,
   and a name changing between array, function and operator all follow the
-  current value.  gkapl has one mode: each dfn's monadic body is compiled at
-  definition to direct gk function lambdas.  Each unused dyadic body keeps
-  one record per dfn id in the lazy table `lz` holding its compact APL
-  source, definition context and mode until first call; the first call
-  compiles it to gk source and releases the input source/context/mode,
-  retaining the compiled source (and, where safe, the compiled lambda);
-  display compiles it on demand.  Expressions that involve
-  global or ambiguous local names emit runtime class checks (`isfn` /
-  `isopv` / `gcls`), so later global reassignments and forward references
-  select the right compiled branch without recompilation.  After each
-  top-level statement is compiled, the temporary dfn compiler tables
-  (`dfninner` / `dfnctx` / `dfnval`) are dropped; no error-frame dfn source
-  tables are retained.  gkapl has one mode: `--debug` is not a
+  current value.  gkapl has one mode: each dfn keeps one record per dfn id
+  in the lazy table `lz` holding its lexer tokens, definition context and
+  mode until its monadic or dyadic body is first called; that call compiles
+  the body to gk source and caches the lambda where safe, releasing the
+  input tokens/context/mode once both valences are built, retaining the
+  compiled source; display compiles the needed body on demand.  Expressions
+  that involve global or ambiguous local names emit runtime class checks
+  (`isfn` / `isopv` / `gcls`), so later global reassignments and forward
+  references select the right compiled branch without recompilation.  After
+  each top-level statement is compiled, the temporary dfn compiler tables
+  (`dfninner` / `dfnval`) are dropped; no error-frame dfn source tables are
+  retained.  gkapl has one mode: `--debug` is not a
   launcher option (it is passed on as an ordinary argument, treated as a
   script name) and `GKAPL_DEBUG` is not read.
 - **Standard library vs optional lib modules**: `load.k` loads `std/` by

@@ -178,7 +178,7 @@ language, unmodified gk for the runtime.  Performance work belongs in
 compilation/lowering toward gk and in thin calls to gk builtins; aggressive
 compile-time lowering and simple JIT-style staging are fine, and the runtime
 carries no cache layer or mutable dispatch state.  gkapl has one mode: dfns
-compile directly to gk lambdas and the temporary compiler tables are dropped
+compile directly to gk lambdas on first call per valence and the temporary compiler tables are dropped
 after each top-level statement; errors always print lightweight locations
 (`file:line:` and the top-level `in: <statement>`, no dfn frames of its own;
 unmodified gk prints its own source line/caret for gk diagnostics); `--debug` is passed on as an ordinary argument and `GKAPL_DEBUG` is

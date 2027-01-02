@@ -109,16 +109,16 @@ gkapl has one runtime mode: `--debug` is passed on as an ordinary argument
   gkapl error output for APL errors is lightweight: gkapl prints `file:line:`
   plus the failing top-level statement (`  in: ...`), with no dfn frames of
   its own.  Trap values and program results are unchanged.
-- Each dfn compiles directly to gk lambdas (the dyadic body on first use) and
+- Each dfn compiles directly to gk lambdas on first call per valence and
   name-class changes resolve at runtime (`isfn`/`isopv`/`gcls`), so forward
   calls and reassignments between arrays, functions and operators work without
   recompilation.  After compiling each top-level statement, the temporary dfn
-  compiler tables (`dfninner`, `dfnctx`, `dfnval`) are empty.  An unused
-  dyadic body keeps one record per dfn id in the lazy table `lz` (compact APL
-  source, definition context and mode) until first call; the first call
-  compiles it to gk source and releases the input source/context/mode,
-  keeping the compiled source and, where safe, the cached lambda.  Function
-  display shows the compiled gk lambdas (compiling the dyadic body on demand).
+  compiler tables (`dfninner`, `dfnval`) are empty.  A dfn keeps one record
+  per dfn id in the lazy table `lz` (lexer tokens, definition context and
+  mode) until its monadic or dyadic body is first called; that call compiles
+  it to gk source and caches the lambda where safe, releasing the input
+  tokens/context/mode once both valences are built.  Function display shows
+  the compiled gk lambdas (compiling the needed body on demand).
   Classic workspace `)save`/`)load` are removed; they fail as ordinary APL
   syntax errors and never read or write `.gkws` files (short over complete;
   see `docs/DESIGN.md`).
