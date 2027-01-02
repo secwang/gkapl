@@ -83,6 +83,25 @@ node-table lowering, gk's array model, and optional library internals whose
 loops encode table schemas or persistence semantics.  No runtime result
 cache, second runtime or external dependency was added.
 
+## Compiler pass (2027-01-02, Linux x86-64)
+
+Measured by alternating the same `bin/gk` with baseline `6b688c7` and the
+current tree on one 1-vCPU host, minimum of six runs, in-process `\t`
+per call: 160-line simple dfn compile 202.0 -> 163.3 ms (1.24x), lexer alone
+27.9 -> 16.2 ms (1.72x), `lib/dfns/dfns.gkapl` load 1603 -> 1482 ms.
+The lexer now dispatches on one byte-class conditional, slices numeric
+literals once instead of appending chars, and grows its token vector
+geometrically instead of copying the token list per token; doubled-quote
+string scanning and comment/shebang skips guard index bounds explicitly.
+The parser binds token kind/value once per loop and compares directly in the
+hot scanners (`splitby`, `hasasg`, `findassign`, `dynand`, `dyncand`,
+`selok`, `startsval`, `fnstart`), batches node emission with `|/e,ze@ch`,
+uses vector indexing in `zcol`/`zarg`, and skips `parseassign` for plain
+name assignments in `assignstart`; `pprim` returns directly per literal
+instead of testing every alternative.  Emitted tokens and compiled sources
+are byte-identical to the previous tree (differential lexer check across
+all `.k`/`.gkapl` sources plus the full test suites).
+
 ## Hot-path pass (2027-01-02, Linux x86-64)
 
 Measured on a 1-vCPU Broadwell host with the unmodified pinned gk v5.6.0
