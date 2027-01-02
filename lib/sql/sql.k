@@ -51,7 +51,6 @@ sqlset::{[nm;t] sqltabs::@[sqltabs;nm;:;t]; t}
 sqlget::{[nm] if[~(sqinlist[nm;!sqltabs]); '"SQL NO SUCH TABLE"]; sqltabs[nm]}
 sqldel::{[nm] ks:!sqltabs; vls:sqltabs[]; nk:0#`a; nv:kv 0#0; i:0; while[i<#ks; if[~((ks@i)~nm); nk:nk,,ks@i; nv:nv,,vls@i]; i+:1]; sqltabs::sqlmake[nk;nv]}
 sqlnames::{[] ks:!sqltabs; o:0#`a; i:0; while[i<#ks; o:o,sqdecsym[ks@i]; i+:1]; o}
-sqisat::{[x] ((4:x)>0)}
 sqfind::{[v;x] r:v?x; $[(r<#v); r; -1]}
 sqdefval::{[col] t:4:col; $[(t=(-8)); 0j; $[(t=(-2)); 0.0; $[(t=(-4)); `$""; 0j]]]}
 sqtoi::{[v] t:4:v; $[(t=8)|(t=(-8)); v; $[(t=1)|(t=(-1)); 0j+v; $[(t=2)|(t=(-2)); 0j+_v; $[(t=3)|(t=(-3)); 0j$v; $[(t=4)|(t=(-4)); 0j$$v; v]]]]]}
@@ -60,7 +59,7 @@ sqtos::{[v] t:4:v; $[(t=4)|(t=(-4)); v; $[(t=3)|(t=(-3)); `$v; `$$v]]}
 sqcast::{[v;proto] t:4:proto; $[(t=(-8)); sqtoi[v]; $[(t=(-2)); sqtof[v]; $[(t=(-4)); sqtos[v]; v]]]}
 sqstr::{[x] t:4:x; $[(t=4)|(t=(-4)); $x; x]}
 sqlikem::{[s;p] bs:ic cvec s; bp:ic cvec p; ns:#bs; np:#bp; si:0; pi:0; st:-1; mt:0; go:1; while[go; if[si<ns; cok:0; if[pi<np; if[(bp@pi)=95; si+:1; pi+:1; cok:1]; c2:0; if[(cok=0)&(pi<np); if[(bp@pi)=37; st:pi; mt:si; pi+:1; cok:1]]; c3:0; if[(cok=0)&(pi<np); if[(bp@pi)=(bs@si); si+:1; pi+:1; cok:1]]; ]; if[cok=0; if[st<0; :0]; pi:st+1; mt+:1; si:mt]; ]; if[~(si<ns); go:0]; ]; go:1; while[go; if[pi<np; if[(bp@pi)=37; pi+:1]; ]; if[~(pi<np); go:0]; if[pi<np; if[~((bp@pi)=37); go:0]; ]; ]; $[pi=np;1;0]}
-sqlike::{[lv;rv] p:sqstr[rv]; if[sqisat[lv]; :sqlikem[sqstr[lv];p]]; s:sqstr[lv]; o:0#0; i:0; while[i<#s; o:o,sqlikem[s@i;p]; i+:1]; o}
+sqlike::{[lv;rv] p:sqstr[rv]; if[.k.gkapl.isat[lv]; :sqlikem[sqstr[lv];p]]; s:sqstr[lv]; o:0#0; i:0; while[i<#s; o:o,sqlikem[s@i;p]; i+:1]; o}
 sqrepeach::{[x;m] o:0#x; i:0; while[i<#x; j:0; while[j<m; o:o,(x@i); j+:1]; i+:1]; o}
 sqrepvec::{[x;m] o:0#x; i:0; while[i<m; o:o,x; i+:1]; o}
 sqcolexp::{[x;bef;aft] y:sqrepeach[x;aft]; $[(bef=1); y; sqrepvec[y;bef]]}
@@ -70,14 +69,14 @@ sqjoinctx::{[refs;jts;ons] nt:#refs; p:refs@0; tn:p@0; al:p@1; t:sqlget[tn]; cur
 
 / ---- expression evaluation ----
 sqbin::{[op;l;r] if[op~`add;:l+r]; if[op~`sub;:l-r]; if[op~`mul;:l*r]; if[op~`div;:l%r]; if[op~`eq;:l=r]; if[op~`lt;:l<r]; if[op~`gt;:l>r]; if[op~`le;:~(l>r)]; if[op~`ge;:~(l<r)]; if[op~`ne;:~(l=r)]; if[op~`and;:l&r]; if[op~`or;:l|r]; '"SQL OP ERROR"}
-sqinvec::{[lv;cd] if[sqisat[lv]; :sqinlist[lv;cd]]; r:0#0; i:0; while[i<#lv; r:r,sqinlist[lv@i;cd]; i+:1]; r}
+sqinvec::{[lv;cd] if[.k.gkapl.isat[lv]; :sqinlist[lv;cd]]; r:0#0; i:0; while[i<#lv; r:r,sqinlist[lv@i;cd]; i+:1]; r}
 sqfn::{[ast;rows] nm:ast@1; xs:ast@2; if[nm~`count; :#rows]; a0:xs@0; v:sqeval[a0;rows]; if[nm~`sum;:+/v]; if[nm~`min;:&/v]; if[nm~`max;:|/v]; if[nm~`avg;:(+/v)%#v]; '"SQL FN ERROR"}
 sqhasagg::{[a] if[a~`star;:0]; tg:a@0; if[tg~`lit;:0]; if[tg~`col;:0]; if[tg~`un;:sqhasagg[a@2]]; if[tg~`op;:sqhasagg[a@2]|sqhasagg[a@3]]; if[tg~`like;:sqhasagg[a@1]|sqhasagg[a@2]]; if[tg~`fn; if[sqinlist[a@1;`sum`min`max`avg`count];:1]; xs:a@2; i:0; r:0; while[i<#xs; r:r|sqhasagg[xs@i]; i+:1]; :r]; if[tg~`in; r:sqhasagg[a@1]; xs:a@2; i:0; while[i<#xs; r:r|sqhasagg[xs@i]; i+:1]; :r]; 0}
 sqeval::{[ast;rows] if[ast~`star;:`star]; if[((4:ast)~4); :ast]; tg:ast@0; if[tg~`lit;:ast@1]; if[tg~`col; if[(#ast)=2; nm:ast@1; if[~(sqinlist[nm;!sqctxu]); '"SQL UNKNOWN COLUMN"]; :sqctxu[nm]@rows]; al:ast@1; cn:ast@2; if[~(sqinlist[al;!sqlctx]); '"SQL UNKNOWN COLUMN"]; et:sqlctx[al]; if[~(sqinlist[cn;!et]); '"SQL UNKNOWN COLUMN"]; :et[cn]@rows]; if[tg~`op; :sqbin[ast@1;sqeval[ast@2;rows];sqeval[ast@3;rows]]]; if[tg~`un; if[(ast@1)~`neg; :-sqeval[ast@2;rows]]; :~sqeval[ast@2;rows]]; if[tg~`fn; :sqfn[ast;rows]]; if[tg~`in; lv:sqeval[ast@1;rows]; xs:ast@2; cd:kv 0#0; i:0; while[i<#xs; cd:cd,,sqeval[xs@i;rows]; i+:1]; :sqinvec[lv;cd]]; if[tg~`like; :sqlike[sqeval[ast@1;rows];sqeval[ast@2;rows]]]; '"SQL EVAL ERROR"}
 
 / ---- selection / aggregation helpers ----
-sqasvec::{[v;n] $[sqisat[v]; $[(n=0); 0#v; n#v]; v]}
-sqfirstv::{[v] $[sqisat[v]; v; *v]}
+sqasvec::{[v;n] $[.k.gkapl.isat[v]; $[(n=0); 0#v; n#v]; v]}
+sqfirstv::{[v] $[.k.gkapl.isat[v]; v; *v]}
 sqslicetbl::{[t;idx] ks:!t; vls:t[]; nk:0#`a; nv:kv 0#0; i:0; while[i<#ks; nk:nk,,ks@i; nv:nv,,(vls@i)@idx; i+:1]; sqlmake[nk;nv]}
 sqgroups::{[cols] n:#(cols@0); gk:kv 0#0; gr:kv 0#0; i:0; while[i<n; key:kv 0#0; j:0; while[j<#cols; key:key,,(cols@j)@i; j+:1]; fg:-1; g:0; while[g<#gk; if[key~gk@g; fg:g]; g+:1]; if[fg<0; gk:gk,,key; gr:gr,,,i]; if[~(fg<0); gr[fg]:gr[fg],i]; i+:1]; gr}
 sqdistincttbl::{[t] ks:!t; vls:t[]; n:#(vls@0); keys:kv 0#0; out:0#0j; i:0; while[i<n; key:kv 0#0; j:0; while[j<#ks; key:key,,(vls@j)@i; j+:1]; seen:0; g:0; while[g<#keys; if[key~keys@g; seen:1]; g+:1]; if[seen=0; keys:keys,,key; out:out,(0j+i)]; i+:1]; sqslicetbl[t;out]}

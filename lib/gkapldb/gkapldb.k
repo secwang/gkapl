@@ -13,7 +13,6 @@ excolsgo::{[t;ks;idx;cols;i] $[i=#ks; cols; excolsgo[t;ks;idx;appendl[cols;extco
 
 
 lc::{[s] bs:ic $s; ci bs+32*((bs>64)&(bs<91))}
-bmap::ci !256
 hexd::"0123456789abcdef"
 hxb::ic hexd
 hexv::{[b] $[((b>47)&(b<58)); b-48; b-87]}
@@ -23,7 +22,7 @@ issym::{[x] ((4:x)=4)}
 
 / ---- identifier encoding (gk dict keys are alphanumeric only) ----
 encnm::{[x] t:4:x; s:$[((t=4)|(t=(-4))); $x; $[((t=3)|(t=(-3))); $x; x]]; ck:`$s; vz:nmc[ck]; if[~(nul~vz); :vz]; s:lc[s]; bs:ic $s; n:#bs; if[n=0; v:`$""; nmc::@[nmc;ck;:;v]; :v]; let:((bs>96)&(bs<123)); dig:((bs>47)&(bs<58)); ok:let|dig; ok[0]:let@0; if[&/ok; v:`$s; nmc::@[nmc;ck;:;v]; :v]; ln:1+2*~ok; pp:(+\ln)-ln; out:((+/ln)#0); out[pp@&ok]:bs@&ok; up:pp@&~ok; ub:bs@&~ok; out[up]:88; out[(up+1)]:hxb@(ub div 16); out[(up+2)]:hxb@(ub!16); v:`$ci out; nmc::@[nmc;ck;:;v]; v}
-decnm::{[k] s:$[((4:k)=4)|((4:k)=(-4)); $k; k]; bs:ic $s; n:#bs; if[~(88 in bs); :ci bs]; o:""; i:0; while[i<n; b:bs@i; if[(b=88)&((i+2)<n); o:o,bmap[0j+((16*hexv[bs@(i+1)])+hexv[bs@(i+2)])]; i+:2]; if[(b=88)&~((i+2)<n); o:o,"X"]; if[~(b=88); o:o,bmap[b]]; i+:1]; :o}
+decnm::{[k] s:$[((4:k)=4)|((4:k)=(-4)); $k; k]; bs:ic $s; n:#bs; if[~(88 in bs); :ci bs]; o:""; i:0; while[i<n; b:bs@i; if[(b=88)&((i+2)<n); o:o,(ci !256)[0j+((16*hexv[bs@(i+1)])+hexv[bs@(i+2)])]; i+:2]; if[(b=88)&~((i+2)<n); o:o,"X"]; if[~(b=88); o:o,(ci !256)[b]]; i+:1]; :o}
 decsym::{[k] `$decnm[k]}
 declist::{[ks] o:0#`a; i:0; while[i<#ks; o:o,decsym[ks@i]; i+:1]; o}
 
@@ -209,7 +208,7 @@ fby::{[t;by;e] fby1[t;e;bykeys[t;normby[by]]]}
 
 / ---- persistence / partitions ----
 mkdir::{[p] r:"" 8:("mkdir -p ","'",ssr[$p;"'";"'\\''"],"'"); if[~((r@0)=0); '"GDB MKDIR ERROR"']; nul}
-sbase::{[p] bs:0j+ic $p; n:#bs; i:n-1; while[(i>0)&(~((bs@i)=47)); i-:1]; st:$[(bs@i)=47; i+1; 0]; o:""; j:st; while[j<n; o:o,bmap[bs@j]; j+:1]; o}
+sbase::{[p] bs:0j+ic $p; n:#bs; i:n-1; while[(i>0)&(~((bs@i)=47)); i-:1]; st:$[(bs@i)=47; i+1; 0]; o:""; j:st; while[j<n; o:o,(ci !256)[bs@j]; j+:1]; o}
 sstripk::{[s] n:#s; r:s; if[n>2; if[((0j+ic $s)@(n-2))=46; if[((0j+ic $s)@(n-1))=107; r:(-2)_s]]]; r}
 dfindk::{[p] p:$p; r:@[{[q] !q};p;:]; if[(r@0)=1; '"GDB FIND ERROR"]; ns:r@1; o:kv 0#0; i:0; while[i<#ns; fq:(p,"/"),ns@i; rr:@[{[q] !q};fq;:]; if[(rr@0)=0; o:o,dfindk[fq]]; if[(rr@0)=1; if[(((-2)#fq)~".k"); o:o,,fq]]; i+:1]; o}
 findk::{[p] dfindk[$p]}
