@@ -210,32 +210,10 @@ oppow:{[f;r]if[1;
 shapesame:{[res]if[1; n:#res; s:^res@0; ok:1; if[depth[res@0]>1; ok:0]; i:1; while[i<n; if[~((^res@i)~s); ok:0]; if[depth[res@i]>1; ok:0]; i+:1]; :(ok)]}
 mixresf:{[res;fsh]if[1; n:#res; :($[(n=0); 0#0j; $[shapesame[res]; joinres[res;fsh]; res]])]}
 
-groupidx:{[x]if[1;
-  n:axn x;
-  uks:kv 0#0; idxs:kv 0#0;
-  i:0;
-  while[i<n;
-    cell:x@i;
-    found:-1; j:0;
-    while[(j<#uks)&(found<0);
-      if[(uks@j)~cell; found:j];
-      j+:1];
-    if[found<0;
-      uks:uks,,cell;
-      idxs:idxs,,(,i)];
-    if[~(found<0);
-      idxs[found]:(idxs@found),i];
-    i+:1];
-  :((uks;idxs))]}
 keyone:{[f;x;y]if[1;
   xs:$[isat x; ,x; x];
-  if[(rnk xs)<3;
-    ks:?xs;
-    gs:=xs];
-  if[(rnk xs)>2;
-    gr:groupidx[xs];
-    ks:gr@0;
-    gs:gr@1];
+  ks:?xs;
+  gs:=xs;
   n:#ks;
   if[n=0; :0#0j];
   res:kv(n#0);
