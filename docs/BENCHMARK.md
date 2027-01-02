@@ -1,5 +1,55 @@
 # gkapl performance notes
 
+## 2027-01-02 terse style and vectorization pass (Linux x86-64)
+
+Baseline `0f0ae6f` vs the terse/vectorization pass, one 1-vCPU host,
+unmodified gk 5.6.0, alternating runs.  Code style first: `std/` + `lib/` +
+`load.k` + `gkapl.k` went 3846 -> 1939 lines (252756 -> 241287 bytes,
+1902 -> 9 indented continuation lines, all inside loader chunks); every
+`std/` and `lib/` lambda body is one horizontal line.
+
+| compile / load | baseline ms | after ms | speedup |
+|---|---:|---:|---:|
+| lex `days` / `dsprenest` | 28.9 / 34.2 | 17.8 / 20.7 | 1.62× |
+| compile 160-line dfn | 223.9 / 231.7 | 182.2 / 187.6 | 1.23× |
+| `dfns.gkapl` load | 1834.9 / 1871.7 | 1604.1 / 1719.6 | 1.14× |
+| empty startup wall | 100.5 / 105.4 | 100.9 / 102.2 | noise |
+| peak in-process VmHWM | ~57.1 MB | 55.1–57.2 MB | same |
+
+| runtime case (50k unless noted) | baseline ms | after ms | speedup |
+|---|---:|---:|---:|
+| `⎕base64url` | 1679.94 | 4.26 | 395× |
+| `⎕urlencode` | 1744.06 | 4.97 | 351× |
+| `⎕trim` | 55.42 | 6.65 | 8.34× |
+| `⎕wcwidth` | 813.21 | 98.53 | 8.25× |
+| `⎕width` | 834.29 | 100.05 | 8.34× |
+| rank-3 transpose | 961.04 | 8.94 | 107× |
+| rank-3 index | 15.20 | 7.17 | 2.12× |
+| `stencil` 1 20k | 1030.69 | 867.41 | 1.19× |
+| drop | 26.38 | 24.93 | 1.06× |
+| `⎕ucs` decode | — | 1.63 | — |
+
+`gkapldb` 100k rows, minimum of 4 alternating runs (ms):
+
+| operation | baseline | after | speedup |
+|---|---:|---:|---:|
+| left join (10-row dim) | 2.87 | 2.59 | 1.11× |
+| multi-key left join | 12.61 | 12.23 | 1.03× |
+| asof join | 14.26 | 13.77 | 1.04× |
+| window join | 30.74 | 27.28 | 1.13× |
+| xcols | 0.08 | 0.07 | 1.24× |
+| build table | 5.19 | 4.88 | 1.06× |
+| filter/group/sort/fby | — | — | 0.98–1.03× (noise) |
+
+Retained changes: one-byte-class lexer dispatch and direct token checks in
+`comp.k`; vectorized `strd`/prefix-offset scatter for indexing, take/drop,
+transpose and stencils; preallocated output buffers for UTF-8/base64/URL and
+CSV/JSON builders; `sjoin` replaces repeated append loops.  Memory stays flat:
+no cache layer or per-statement retained globals; peak VmHWM is still the gk
+floor.  Hot K helpers that receive large vectors or table dicts remain
+local-free (no local assignment, which makes gk deep-copy the borrowed
+argument).
+
 ## 2027-01-02 hot-path pass (Linux x86-64)
 
 Measured on one 1-vCPU Broadwell host with unmodified gk 5.6.0; baseline

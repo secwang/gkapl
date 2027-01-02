@@ -66,6 +66,11 @@ Rules for `.k`:
   test runner.  They are the only `.k` files that embed APL source strings; new
   standalone APL tests should be `.gkapl` scripts using `⎕assert`.
 - Prefer gk builtins to shelling out; K files stay usable on their own.
+- Keep K bodies terse and horizontal: one line per definition where possible,
+  no throwaway temporaries, no boilerplate.  Hot helpers taking large
+  vectors/table dicts stay local-free; the first local assignment in a K
+  function copies the borrowed argument in gk.  Use bracket-called helpers
+  and vector/scatter expressions instead of loops.
 
 ## Where `.gkapl` (APL) is used
 
