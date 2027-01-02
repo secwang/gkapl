@@ -101,7 +101,7 @@ trperm:{[x;p]if[1; r:#^x; pv:$[isat p; ,p; p]; os:^x; ns:os@pv; n:prodv ns; xf:f
 invperm:{[p]if[1; r:#p; q:kv(r#0); k:0; while[k<r; q[p@k]:k; k+:1]; :(q)]}
 axperm:{[r;ai]if[1; idx:!r; :((idx@&(~(idx=ai))),ai)]}
 
-/ ---- take / drop on rank-2 arrays ----
+/ ---- take / drop on rank-N arrays ----
 take2m:{[a;x]if[1;
   av:$[isat a; ,a; a];
   if[~isivec av; '"DOMAIN ERROR"];
@@ -113,31 +113,27 @@ take2m:{[a;x]if[1;
   if[isat a; if[r>1; sh0:^x; sh0:sh0+0j; av:(,av@0),(sh0@(1+!((r-1))))]];
   if[~((#av)=r); '"LENGTH ERROR"];
   if[r=1; :take1[av@0;x]];
-  sh:^x;
-  target:abs av;
-  ntot:prodv target;
-  f:fillof x;
-  xf:fl x;
-  st:kv(r#0j); acc:1; k:r-1;
-  while[~(k<0); st[k]:acc; acc:acc*(sh@k); k-:1];
-  out:0#xf;
-  o:0;
-  while[o<ntot;
-    q:o; src:0; ok:1; k:r-1;
-    while[~(k<0);
-      tk:target@k; ck:q!tk; q:q div tk;
-      nk:av@k; mk:sh@k; sk:0;
-      if[~(nk<0); if[ck<mk; sk:ck]; if[~(ck<mk); ok:0]];
-      if[nk<0;
-        mm:-nk; cc:$[mm<mk;mm;mk]; off:mm-cc;
-        if[ck<off; ok:0];
-        if[(~(ck<off))&(ck<(off+cc)); sk:(mk-cc)+(ck-off)];
-        if[~((off+cc)>ck); ok:0]];
-      if[ok=1; src:src+(sk*(st@k))];
-      k-:1];
-    out:out,$[ok=1; xf@src; f];
-    o+:1];
-  :(rs[target;out])]}
+  sh:^x; target:abs av; ntot:prodv target; xf:fl x;
+  if[ntot=0; :rs[target;0#xf]];
+  xst:kv(r#0j); ost:kv(r#0j); acc:1; acco:1; k:r-1;
+  while[~(k<0);
+    xst[k]:acc; ost[k]:acco;
+    acc:acc*(sh@k); acco:acco*(target@k);
+    k-:1];
+  idx:!ntot; src:ntot#0j; ok:ntot#1; k:0;
+  while[k<r;
+    ck:((idx div ost@k)!target@k); nk:av@k; mk:sh@k;
+    if[~(nk<0); vld:ck<mk; sk:ck];
+    if[nk<0;
+      mm:-nk; cc:$[mm<mk;mm;mk]; off:mm-cc;
+      vld:(ck>=off)&(ck<(off+cc));
+      sk:(mk-cc)+(ck-off)];
+    ok:ok&vld;
+    src:src+(@[sk;&~vld;:;0])*xst@k;
+    k+:1];
+  vals:xf@src;
+  if[~(&/ok); vals:@[vals;&~ok;:;fillof x]];
+  :(rs[target;vals])]}
 drop2m:{[a;x]if[1;
   av:$[isat a; ,a; a];
   if[~isivec av; '"DOMAIN ERROR"];
@@ -149,32 +145,25 @@ drop2m:{[a;x]if[1;
   if[isat a; if[r>1; av:(,av@0),((r-1)#0j)]];
   if[~((#av)=r); '"LENGTH ERROR"];
   if[r=1; :drop1[av@0;x]];
-  sh:^x;
-  start:kv(r#0j); cnt:kv(r#0j);
-  k:0;
+  sh:^x; start:kv(r#0j); cnt:kv(r#0j); k:0;
   while[k<r;
     nk:av@k; mk:sh@k;
-    if[~(nk<0);
-      c:$[nk<mk;nk;mk];
-      start[k]:c; cnt[k]:mk-c];
-    if[nk<0;
-      d:$[(-nk)<mk;(-nk);mk];
-      start[k]:0; cnt[k]:mk-d];
+    if[~(nk<0); c:$[nk<mk;nk;mk]; start[k]:c; cnt[k]:mk-c];
+    if[nk<0; d:$[(-nk)<mk;(-nk);mk]; start[k]:0; cnt[k]:mk-d];
     k+:1];
-  ntot:prodv cnt;
-  xf:fl x; out:0#xf;
-  st:kv(r#0j); acc:1; k:r-1;
-  while[~(k<0); st[k]:acc; acc:acc*(sh@k); k-:1];
-  o:0;
-  while[o<ntot;
-    q:o; src:0; k:r-1;
-    while[~(k<0);
-      tk:cnt@k; ck:q!tk; q:q div tk;
-      src:src+(((start@k)+ck)*(st@k));
-      k-:1];
-    out:out,xf@src;
-    o+:1];
-  :(rs[0j+cnt;out])]}
+  ntot:prodv cnt; xf:fl x;
+  if[ntot=0; :rs[cnt;0#xf]];
+  xst:kv(r#0j); ost:kv(r#0j); acc:1; acco:1; k:r-1;
+  while[~(k<0);
+    xst[k]:acc; ost[k]:acco;
+    acc:acc*(sh@k); acco:acco*(cnt@k);
+    k-:1];
+  idx:!ntot; src:ntot#0j; k:0;
+  while[k<r;
+    ck:((idx div ost@k)!cnt@k);
+    src:src+((start@k)+ck)*xst@k;
+    k+:1];
+  :(rs[cnt;xf@src])]}
 
 / ---- reverse / rotate ----
 rotlast2:{[a;x]if[1;
