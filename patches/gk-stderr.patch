@@ -1,0 +1,46 @@
+--- a/src/io.c
++++ b/src/io.c
+@@ -586,6 +586,10 @@
+   char *ppc,*z,*pz,*z0=0,g;
+   i32 *pqi=0;
+   char dl=0; int hdr=0,csv=0;   /* the delimited-text (csv) form of the schema */
++  /* Writing diagnostics to /dev/stderr used to fopen the path, which truncates
++     a redirected regular file and uses a separate file offset from fd 2.
++     Send that path through the process's stderr stream instead. */
++  int errout = (ta==-3 && n(a)==11 && !memcmp(px(a),"/dev/stderr",11));
+ 
+   if(s(a) || (s(x) && 0x80!=s(x))) return KERR_TYPE;
+   if((ta==4&&!strlen(sk(a))) || (ta==-3&&!na)) return b0colon(x);
+@@ -595,21 +599,28 @@
+     if(0x80==s(x)) { e=csvwrite_(a,x); if(E(e)) return e; break; }  /* a dict of columns -> csv */
+     switch(tx) {
+     case 0:  /* mixed list of lines */
+-      EC(fopen_(a,"wb",&fp));
++      if(!errout) EC(fopen_(a,"wb",&fp));
+       pxk=px(x);
+       /* fwrite the whole string + \n in one or two calls instead of
+        * fputc per byte. Cuts the syscall count dramatically when stdout
+        * is _IONBF (interactive case), which in turn reduces interleaving
+        * between forked-server children sharing the same tty. */
+       for(i=0;i<nx;i++) {
+-        if(s(pxk[i])||T(pxk[i])!=-3) { fclose(fp); return KERR_TYPE; }
+-        fwrite(px(pxk[i]),1,n(pxk[i]),fp);
+-        fputc('\n',fp);
++        if(s(pxk[i])||T(pxk[i])!=-3) { if(!errout) fclose(fp); return KERR_TYPE; }
++        if(errout) { fwrite(px(pxk[i]),1,n(pxk[i]),stderr); fputc('\n',stderr); }
++        else { fwrite(px(pxk[i]),1,n(pxk[i]),fp); fputc('\n',fp); }
+       }
++      if(errout) { fflush(stderr); break; }
+       e=fwclose_(0,0,fp); fp=0;  /* flush+close; catch disk full */
+       if(E(e)) return e;
+       break;
+     case -3:  /* single string */
++      if(errout) {
++        fwrite(px(x),1,nx,stderr);
++        fputc('\n',stderr);
++        fflush(stderr);
++        break;
++      }
+       EC(fopen_(a,"wb",&fp));
+       fwrite(px(x),1,nx,fp);
+       fputc('\n',fp);

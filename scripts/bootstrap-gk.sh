@@ -71,7 +71,7 @@ sha256_of() {
 }
 
 PATCH_DIR="$ROOT/patches"
-PATCHES="gk-stmt-buffers.patch gk-memory-debug.patch gk-pools.patch"
+PATCHES="gk-stmt-buffers.patch gk-memory-debug.patch gk-pools.patch gk-stderr.patch"
 MANIFEST="$TMP/gk-patch-manifest"
 : > "$MANIFEST"
 for pname in $PATCHES; do

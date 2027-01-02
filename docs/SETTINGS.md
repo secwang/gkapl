@@ -128,9 +128,11 @@ statement; dictionaries start empty and grow on demand; the parser's
 argument-tuple pool (`params[]`) allocates slots only to the actual
 evaluation depth (reused across calls); and the unused `locals[]` pool (about
 4 MB) is not allocated.  These gk changes are in
-`patches/gk-stmt-buffers.patch`, `patches/gk-memory-debug.patch` and
-`patches/gk-pools.patch` (applied by `scripts/bootstrap-gk.sh` and the
-Homebrew formula).
+`patches/gk-stmt-buffers.patch`, `patches/gk-memory-debug.patch`,
+`patches/gk-pools.patch` and `patches/gk-stderr.patch` (applied by
+`scripts/bootstrap-gk.sh` and the Homebrew formula).  The stderr patch makes
+`"/dev/stderr" 0:` write through the existing stderr stream, so redirected
+diagnostics are appended rather than truncated or overwritten.
 
 ## 3. gk basics relevant to gkapl
 

@@ -227,7 +227,7 @@ gkapl internals.  These notes describe gk v5.6.0, the pinned version in
 ## Bundled gk memory patches
 
 The pinned gk source is patched by `scripts/bootstrap-gk.sh` (and the
-Homebrew formula) with three patches, applied in order:
+Homebrew formula) with four patches, applied in order:
 
 - `patches/gk-stmt-buffers.patch`: shrink per-statement parser buffers.
 - `patches/gk-memory-debug.patch`: intern statement filenames per unique
@@ -241,6 +241,11 @@ Homebrew formula) with three patches, applied in order:
   pool on demand up to actual evaluation depth (reused across calls) instead
   of preallocating all 4096 slots, and remove the unused `locals[]` pool
   (about 4 MB that was initialized and freed but never read).
+- `patches/gk-stderr.patch`: write the path `/dev/stderr` through the
+  process's `stderr` stream instead of reopening it with `fopen("wb")`.
+  Reopening truncated redirected files and used a separate file offset from
+  fd 2, corrupting earlier diagnostics when several were printed to the same
+  regular file.
 
 Source trees record applied `<patch> <sha256>` lines in
 `.gkapl-gk-patches`; the binary cache records the manifest hash so changing
