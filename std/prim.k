@@ -316,10 +316,10 @@ invok:{[m] $[(det m)=0; '"DOMAIN ERROR"; inv m]}
 pinv:{[x]if[1; ty:+x; a:ty mul x; ai:invok a; :(ai mul ty)]}
 dom1:{[x]if[1; if[isat x; :%x]; r:rnk x; if[r=1; :x%(+/x*x)]; if[r=2; sh:^x; m:sh@0; n:sh@1; if[m=n; :invok x]; if[m>n; :pinv x]; '"DOMAIN ERROR"]; :(nyi x)]}
 dom2:{[x;y]if[1; if[isat x; if[isat y; :x%y]; if[(rnk y)=1; if[(#y)=1; :x%y]]; '"LENGTH ERROR"]; rx:rnk x; ry:rnk y; if[ry=1; if[rx=1; if[~((#x)=#y); '"LENGTH ERROR"]; : (+/x*y)%(+/y*y)]; if[rx=2; sh:^x; if[~((sh@0)=#y); '"LENGTH ERROR"]; k:sh@1; v:((+x) mul y)%(+/y*y); : rs[(1;k);v]]; '"LENGTH ERROR"]; if[ry=2; sh:^y; m:sh@0; n:sh@1; if[m<n; '"DOMAIN ERROR"]; if[rx=1; if[~((#x)=m); '"LENGTH ERROR"]]; if[rx=2; if[~(((^x)@0)=m); '"LENGTH ERROR"]]; if[m=n; : (invok y) mul x]; ty:+y; a:ty mul y; ai:invok a; : ai mul (ty mul x)]; :('"DOMAIN ERROR")]}
-execstr:{[s]if[1; ts:lex s; c:mctx[1;.()]; r:pe[ts;c]; :($[(#(r@1))=0; . (r@0); '"SYNTAX ERROR"])]}
+execstr:{[s]if[1; ts:lex s; c:.(); r:pe[ts;c]; :($[(#(r@1))=0; . (r@0); '"SYNTAX ERROR"])]}
 / A root ⍎ of a quiet statement (assignment, or monadic ⊣) returns the value
 / and does not display it. Parentheses around that ⍎ still display.
-shyline:{[s]if[1; got:@[{lex x};s;:]; if[(got@0)=1; :0]; ts:got@1; c:mctx[1;.()]; if[assignstart[ts;c]; :1]; if[(#ts)>1; t0:ts@0; if[(t0@0)=`fn; if[(t0@1)=`left; if[~((ts@1)@0)=`op; :1]]]]; :(0)]}
+shyline:{[s]if[1; got:@[{lex x};s;:]; if[(got@0)=1; :0]; ts:got@1; c:.(); if[assignstart[ts;c]; :1]; if[(#ts)>1; t0:ts@0; if[(t0@0)=`fn; if[(t0@1)=`left; if[~((ts@1)@0)=`op; :1]]]]; :(0)]}
 execroot:{[s]if[1; v:execstr s; if[shyline s; dsproot::1]; :(v)]}
 index2:{[a;x]if[1; if[((4:a)=0)&((tally a)=1)&(~isfn a); idx:first1[a]; :ixfirst[x;idx]]; :(pick2[a;x])]}
 isbxx:{[x] ((4:x)=0)&((#x)=1)}
