@@ -66,6 +66,78 @@ node-table lowering, gk's array model, and optional library internals whose
 loops encode table schemas or persistence semantics.  No runtime result
 cache, second runtime or external dependency was added.
 
+## Hot-path pass (2027-01-02, Linux x86-64)
+
+Measured on a 1-vCPU Broadwell host with the unmodified pinned gk v5.6.0
+(`GK_VERSION`); baseline commit `6b688c7` and the current tree were both run
+with the same gk binary, alternating runs, minimum of three per case, and
+in-process `\t do[N; gkapl.runstr["..."]]` timings divided by N.  Raw gk floors
+on the same host: for an 80 MB 10M-element i64 vector, one `+/` pass takes
+8.7–9.7 ms (about 8.7 GB/s), `|/`/`&/` 9.1–9.6 ms, `!` 27.4 ms and `-` 51 ms;
+i64 1000×1000 transpose is 72 ms and 300×300 `mul` is 44 ms.  A local-free K
+lambda call is ~0.13 µs, one with a local assignment ~0.5 µs, and a scalar
+`add2` call ~2.5 µs.
+
+The remaining runtime overhead was in gkapl's own K code, not gk:
+
+- gk deep-copies borrowed lambda arguments on the first local assignment.
+  Hot K helpers therefore copied whole arguments (vectors, matrices and table
+  dicts) on every call.  Arithmetic/comparison/reduce/scan/each fast paths,
+  reshape, indexing, reduction dispatch and the gkapldb table helpers are now
+  local-free or pass intermediate results through bracket-called helpers.
+- Elementwise overflow guards (`x < lim & x > -lim`) allocated and walked
+  temporary vectors.  The safe path now uses gk's C max/min reductions
+  (`|/`, `&/`) plus the raw operation; the scalar fallback still preserves
+  exact left-fold overflow errors.  Reduction is now min/max/sum, i.e. three
+  bandwidth passes, and `+/⍳10000000` (56.6 ms) is at the measured
+  iota + three-pass floor.
+- A compound/list expression in the argument list of a call that also carries
+  a table dict made gk copy the table.  gkapldb hot helpers no longer build
+  such argument lists, write output tables once with `mk` instead of
+  repeatedly amending a growing dict, use gk's batched `?/` find for lookups,
+  share one group-slice set across all aggregates, and scatter window-join
+  results into a local vector instead of functional list amends per group.
+- `isfn`/`ap1`/`ap2` are local-free and call through `call1`/`call2`; this
+  avoids copying function values and the slow expression-indexed closure
+  call.  `sIO` is fixed at 0, so where/grade/index paths no longer subtract or
+  add it merely to copy the index vector.
+- Diagnostics: gk's `0:` to `/dev/stderr` reopens and truncates the path (and
+  cannot open a socket fd); `senderr` writes through a shell `printf >&2` so
+  it inherits fd 2, preserves previous errors and works on files, pipes and
+  sockets without changing gk.
+
+Measured in-process minimum per call, baseline → after:
+
+| case | baseline ms | after ms | speedup |
+|---|---:|---:|---:|
+| `+/⍳10000000` | 477.65 | 56.64 | 8.43× |
+| `+/1+⍳10000000` | 779.56 | 112.69 | 6.92× |
+| `+/A×A` 1M | 41.15 | 12.64 | 3.25× |
+| `+\⍳1000000` | 28.44 | 10.36 | 2.75× |
+| `⍋⌽⍳1000000` | 19.99 | 16.55 | 1.21× |
+| `⍸10000000⍴1 0` | 137.75 | 61.67 | 2.23× |
+| `⍉1000 1000⍴⍳1000000` | 105.18 | 102.49 | 1.03× (gk `+` floor) |
+| `⍴(-¨⍳10000000)` | 297.68 | 69.14 | 4.31× |
+| `+/ {⍵+1}¨⍳1000000` | 19.00 | 11.40 | 1.67× |
+| `A+.×B` 300×300 | 63.99 | 62.81 | 1.02× (gk `mul` floor) |
+| `⍴(+/[1]1000 1000⍴⍳1000000)` | 21.92 | 10.73 | 2.04× |
+| `+/1000 1000⍴⍳1000000` | 15.30 | 7.71 | 1.99× |
+
+The gkapldb benchmark (100k rows, minimum of three alternating runs):
+filter+project 5.40→1.08 ms (5.0×), group-by 48.02→7.95 ms (6.0×), sort
+5.33→3.41 ms (1.56×), left join 10.53→2.61 ms (4.0×), fby 22.00→4.77 ms
+(4.6×), asof join 15.73→13.16 ms (1.2×), multi-key join 53.33→11.61 ms
+(4.6×), window join 122.19→28.56 ms (4.3×), xcols 0.09→0.08 ms.  The first
+timed `build table` was 3.70→4.86 ms because the larger loaded runtime makes
+the first large allocation colder; a second identical build is ~3.1 ms in
+both trees.  HKEX 100-order workloads improved inserts 707→251 ms (2.8×) and
+matches 1310→590 ms (2.2×).
+
+Startup and loader time stayed within noise (empty `bin/gkapl` wall minimum
+97.9 ms in both trees; in-process `load.k` 85.8→83.5 ms minimum).  No gk
+source, binary or patch was changed; all changes are in `std/`, `std/ix.k`,
+`std/ops.k`, `std/prim.k`, `std/run.k`, and `lib/gkapldb/gkapldb.k`.
+
 ## Positioning: a thin APL compatibility layer on gk
 
 gkapl is a thin APL **compatibility layer** over gk (K).  It is deliberately

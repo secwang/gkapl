@@ -68,7 +68,7 @@ ixfirst:{[x;i]if[1;
   if[r=0; '"RANK ERROR"];
   n:axn x;
   if[isat i;
-    jf:(,i)-sIO;
+    jf:,i;
     if[(|/ (jf<0))|(|/ (~(jf<n))); '"INDEX ERROR"];
     if[r=1;
       if[((4:x)<0); :(x@jf)@0];
@@ -76,13 +76,13 @@ ixfirst:{[x;i]if[1;
     :x@(jf@0)];
   vf:$[((4:i)=0); fl i; i];
   if[~(isnumarr vf); '"DOMAIN ERROR"];
-  jf:vf-sIO;
+  jf:vf;
   if[(|/ (jf<0))|(|/ (~(jf<n))); '"INDEX ERROR"];
-  :x@(i-sIO)]}
+  :x@i]}
 ix1:{[x;i]if[1; if[((4:x)=5); :ixd1[x;i]]; :ixfirst[x;i]]}
 ix2:{[x;i;j]if[1; s:^x; r1:ixrow[x;i]; :($[(nul~j); r1; ixcol[r1;j]])]}
 ixrow:{[x;i] $[(nul~i); x; ix1[x;i]]}
-ixcol:{[x;j]if[1; if[(rnk x)=1; :ixfirst[x;j]]; jj:$[isat j; ,j; j]; js:jj-sIO; n:((^x)@1); :($[(|/ (js<0))|(|/ (~(js<n))); '"INDEX ERROR"; ({[r;jj] r@jj}[;js])' x])]}
+ixcol:{[x;j]if[1; if[(rnk x)=1; :ixfirst[x;j]]; jj:$[isat j; ,j; j]; js:jj; n:((^x)@1); :($[(|/ (js<0))|(|/ (~(js<n))); '"INDEX ERROR"; ({[r;jj] r@jj}[;js])' x])]}
 ix:{[v;ax]if[1; if[((#ax)=2)&((ax@0)~`ax); if[~isfn v; if[(rnk v)<3; :ix1[v;ax@1]]]]; args:1_ax; :($[isfn v; bap[v;args]; ixarr[v;args]])]}
 ixn:{[v;args]if[1;
   r:rnk v; sh:^v; xf:fl v; xa:#args;
@@ -128,7 +128,7 @@ ixarr:{[v;args]if[1;
     :ixarr[v0;1_args]];
   if[n=0; :v];
   r:rnk v; if[n=1; :ixfirst[v;args@0]]; :($[(r=2); ix2[v;args@0;args@1]; ixn[v;args]])]}
-selidx:{[sel;n]if[1; if[nul~sel; :!n]; sel:unboxidx sel; if[isat sel; j:sel-sIO; if[(j<0)|(~(j<n)); '"INDEX ERROR"]; :,j]; if[(4:sel)=0; sel:fl sel]; if[~(isnumarr sel); '"DOMAIN ERROR"]; j:sel-sIO; if[(|/ (j<0))|(|/ (~(j<n))); '"INDEX ERROR"]; :(j)]}
+selidx:{[sel;n]if[1; if[nul~sel; :!n]; sel:unboxidx sel; if[isat sel; j:sel; if[(j<0)|(~(j<n)); '"INDEX ERROR"]; :,j]; if[(4:sel)=0; sel:fl sel]; if[~(isnumarr sel); '"DOMAIN ERROR"]; j:sel; if[(|/ (j<0))|(|/ (~(j<n))); '"INDEX ERROR"]; :(j)]}
 setbox1:{[v;j;b]if[1;
   it:$[isbxx b; first1[b]; b];
   n:#v; m:n#0; k:0;

@@ -52,9 +52,11 @@ rgfp:nopair
 rgsetd:{[f]if[1; rgd::f@1; :(1)]}
 rgsetf:{[f]if[1; rgfp::f; :(1)]}
 redid:{[f] $[nul~propget[redidreg;f]; '"DOMAIN ERROR"; propget[redidreg;f]]}
-safesum:{[x;n]if[1; lim:jmax div n; :(&/[(~(x<(-lim)))&(~(x>lim))])]}
-redplus:{[x]if[1; n:#x; if[n=0; :0j]; if[n=1; :x@0]; if[safesum[x;n]; :+/x]; acc:x@0; i:1; while[i<n; acc:sadd[acc;x@i]; i+:1]; :(acc)]}
-redtimes:{[x]if[1; n:#x; if[n=0; :1j]; if[n=1; :x@0]; if[0j in x; :0j]; acc:x@0; i:1; while[i<n; acc:smul[acc;x@i]; i+:1]; :(acc)]}
+safesum:{[x;n] (~((|/x)>(jmax div n)))&(~((&/x)<(-(jmax div n))))}
+redplus:{[x] $[(#x)=0; 0j; $[(#x)=1; x@0; $[safesum[x;#x]; +/x; redpluslow x]]]}
+redpluslow:{[x]if[1; n:#x; acc:x@0; i:1; while[i<n; acc:sadd[acc;x@i]; i+:1]; :(acc)]}
+redtimes:{[x] $[(#x)=0; 1j; $[(#x)=1; x@0; $[0j in x; 0j; $[(~((|/x)>1))&(~((&/x)<(-1))); */x; redtimeslow x]]]]}
+redtimeslow:{[x]if[1; n:#x; acc:x@0; i:1; while[i<n; acc:smul[acc;x@i]; i+:1]; :(acc)]}
 rfget:{[g;x] $[nul~g; nul; call1[g;x]]}
 redfast:{[f;x] rfget[redfastget[f];x]}
 rgo1:{[x;n]if[1; fl:rgd; i:n-2; acc:x@(n-1); while[~(i<0); acc:call2[fl;x@i;acc]; i-:1]; :(acc)]}
@@ -62,8 +64,10 @@ rgo:{[f;x;n]if[1; rgsetd f; :(rgo1[x;n])]}
 redgen:{[f;x] $[(axn x)=0; redid f; rgo[f;x;axn x]]}
 red1r:{[f;x;r] $[nul~r; redgen[f;x]; r]}
 red1:{[f;x] $[isat x; x; $[((axn x)=0); redid f; red1r[f;x;redfast[f;x]]]]}
-redrow:{[f;x]if[1; g:redrowget[f]; if[nul~g; :nul]; :(g[x])]}
-redlast:{[f;x]if[1; if[isbvx x; :red1[f;x]]; if[((#^x)<2); :red1[f;x]]; if[((#^x)=2)&((#x)>0)&numty[4:x@0]; r:redrow[f;x]; if[~(nul~r); :r]]; :((redlast[f;])' x)]}
+redrow:{[f;x] redrowcall[redrowget[f];x]}
+redrowcall:{[g;x] $[nul~g; nul; g[x]]}
+redlast:{[f;x] $[isbvx x; red1[f;x]; $[((#^x)<2); red1[f;x]; $[((#^x)=2)&((#x)>0)&numty[4:x@0]; redlastr[redrow[f;x];f;x]; (redlast[f;])' x]]]}
+redlastr:{[r;f;x] $[nul~r; (redlast[f;])' x; r]}
 redfirst:{[f;x] red1[f;x]}
 
 keep:{[a;v] v}
@@ -83,7 +87,8 @@ opred:{[f]if[1; mf:{[x] redlast[f;x]}; df:{[x;y] nwiselast[f;x;y]}; am:{[ax;x] a
 opred1:{[f]if[1; mf:{[x] redfirst[f;x]}; df:{[x;y] nwisefirst[f;x;y]}; am:{[ax;x] axred[f;ax;x]}; ad:{[ax;x;y] nwiseax[f;x;ax;y]}; :((mf;df;am;ad))]}
 
 / ---- scan ----
-scanplus:{[x]if[1; n:#x; if[n=0; :x]; if[n=1; :x]; if[safesum[x;n]; :+\x]; out:n#x@0; acc:x@0; out[0]:acc; i:1; while[i<n; acc:sadd[acc;x@i]; out[i]:acc; i+:1]; :(out)]}
+scanplus:{[x] $[(#x)<2; x; $[safesum[x;#x]; +\x; scanpluslow x]]}
+scanpluslow:{[x]if[1; n:#x; out:n#x@0; acc:x@0; out[0]:acc; i:1; while[i<n; acc:sadd[acc;x@i]; out[i]:acc; i+:1]; :(out)]}
 scantimes:{[x]if[1; n:#x; if[n=0; :x]; if[n=1; :x]; out:n#x@0; acc:x@0; out[0]:acc; i:1; while[i<n; acc:smul[acc;x@i]; out[i]:acc; i+:1]; :(out)]}
 scanf:{[f;x] rfget[scanfget[f];x]}
 scanv:{[f;x] $[(#x)=0; x; $[~(nul~scanf[f;x]); scanf[f;x]; scanvb[f;x;#x]]]}

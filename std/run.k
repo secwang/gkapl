@@ -1,6 +1,6 @@
 / gkapl top-level runner: lex -> parse -> compile -> eval -> print
 send:{[s]if[1; s:$[(4:s)=3; ,s; s]; :("" 0: s)]}
-senderr:{[s]if[1; s:$[(4:s)=3; ,s; s]; if[((#s)>0)&((ic s@((#s)-1))=10); s:(-1)_s]; r:@[{[s] "/dev/stderr" 0: s};s;:]; :($[((r@0)=1); send[s]; 1])]}
+senderr:{[s]if[1; s:$[(4:s)=3; ,s; s]; if[((#s)>0)&((ic s@((#s)-1))=10); s:(-1)_s]; r:@[{[s] "" 4:("printf '%s\\n' ",(shq s)," >&2")};s;:]; :($[((r@0)=1); send[s]; 1])]}
 does:{[s] . s}
 ct:{[a]if[1; ts:a@0; rootstmt::0; if[((#ts)>0); t:ts@0; if[(t@0)=`fn; if[((t@1)=`display)|((t@1)=`left)|((t@1)=`execute); rootstmt::1]]]; dn:#dfninner; r:@[{pstmt[x@0;x@1]};(ts;a@1);:]; rootstmt::0; dfnrestore dn; if[(r@0)=1; ' (r@1)]; :(r@1)]}
 lr:{[s] lex s}

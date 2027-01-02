@@ -1,5 +1,58 @@
 # gkapl performance notes
 
+## 2027-01-02 hot-path pass (Linux x86-64)
+
+Measured on one 1-vCPU Broadwell host with unmodified gk 5.6.0; baseline
+commit `6b688c7` and the current tree used the same gk binary, alternating
+runs, minimum of 3 per case.  Core numbers are in-process
+`\t do[N; gkapl.runstr["EXPR"]]` divided by N; table numbers are from
+`examples/k/gkapldb_bench.k`; HKEX numbers are 100-order workloads in the
+same engine.
+
+Hardware floor measured in raw gk on the same host: 10M i64 elements
+(80 MB) take ~8.7–9.7 ms per `+/`/`|/`/`&/` pass (about 8.7 GB/s), ~27.4 ms
+for `!`, and ~51 ms for `-`; i64 1000×1000 transpose takes ~72 ms and
+300×300 `mul` ~44 ms.
+
+| core expression | baseline ms | after ms | speedup |
+|---|---:|---:|---:|
+| `z←+/⍳10000000` | 477.65 | 56.64 | 8.43× |
+| `z←+/1+⍳10000000` | 779.56 | 112.69 | 6.92× |
+| `A←⍳1000000 ⋄ z←+/A×A` | 41.15 | 12.64 | 3.25× |
+| `z←⍴(+\⍳1000000)` | 28.44 | 10.36 | 2.75× |
+| `z←⍴(⍋(⌽⍳1000000))` | 19.99 | 16.55 | 1.21× |
+| `z←⍴⍸10000000⍴1 0` | 137.75 | 61.67 | 2.23× |
+| `z←⍉1000 1000⍴⍳1000000` | 105.18 | 102.49 | 1.03× |
+| `z←⍴(-¨⍳10000000)` | 297.68 | 69.14 | 4.31× |
+| `z←+/ {⍵+1}¨⍳1000000` | 19.00 | 11.40 | 1.67× |
+| `A←300 300⍴⍳90000 ⋄ B←300 300⍴⌽⍳90000 ⋄ z←A+.×B` | 63.99 | 62.81 | 1.02× |
+| `z←⍴(+/[1]1000 1000⍴⍳1000000)` | 21.92 | 10.73 | 2.04× |
+| `z←+/1000 1000⍴⍳1000000` | 15.30 | 7.71 | 1.99× |
+
+Transpose and matrix multiply are now at the raw gk `+`/`mul` floor;
+`+/⍳10000000` is at the measured iota + min/max/sum scan floor.  The
+`gkapldb_bench.k` 100k-row results (ms):
+
+| operation | baseline | after | speedup |
+|---|---:|---:|---:|
+| filter + project | 5.40 | 1.08 | 5.0× |
+| group by (sum, avg, count) | 48.02 | 7.95 | 6.0× |
+| sort desc | 5.33 | 3.41 | 1.56× |
+| left join (10-row dim) | 10.53 | 2.61 | 4.0× |
+| fby broadcast | 22.00 | 4.77 | 4.6× |
+| asof join 100k×1k | 15.73 | 13.16 | 1.2× |
+| multi-key left join | 53.33 | 11.61 | 4.6× |
+| window join 100k×10k | 122.19 | 28.56 | 4.3× |
+| xcols | 0.09 | 0.08 | 1.1× |
+
+HKEX 100-order benchmark (including its fixed engine load outside the timed
+run): inserts 707→251 ms (2.8×), matches 1310→590 ms (2.2×).  The first
+timed table build varies 3.70→4.86 ms due to cold first large allocation in
+the larger loaded runtime; a second identical build is ~3.1 ms in both trees.
+Startup remained within noise (empty `gkapl` wall minimum 97.9 ms in both;
+in-process `load.k` minimum 85.8→83.5 ms).  See `docs/DESIGN.md` for the root
+causes and retained code changes.
+
 Re-measured 2026-12-31: Apple Silicon macOS, minimum of 5 runs per case.
 "wall" is per-process wall-clock time including startup; "in-process" is
 `\t .k.gkapl.runstr["EXPR"]` after loading `load.k` in one gk process.
