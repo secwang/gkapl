@@ -121,9 +121,11 @@ Important details for agents:
   functions, operators or arrays and are classified when evaluated.  Self
   recursion, mutual/forward calls and changing a name between array and
   function behave correctly; each dfn compiles directly to gk lambdas (its
-  dyadic body lazily on first call), the temporary compiler tables drop
-  after each statement, and runtime class checks select the right compiled
-  branch when a name changes class.
+  dyadic body lazily on first call; input source/context/mode are retained
+  in one lazy-table record until then and released after compiling, leaving
+  the compiled source and, where safe, the lambda), the temporary compiler
+  tables drop after each statement, and runtime class checks select the
+  right compiled branch when a name changes class.
 - **Global assignment in dfns:** `x∘←expr` assigns the APL global `x`
   (ordinary `x←expr` is local to the dfn).  Scalar global targets are
   supported; this is the Dyalog `∘←` form used by the ALE port.

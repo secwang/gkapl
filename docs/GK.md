@@ -193,12 +193,15 @@ gkapl internals.  These notes describe gk v5.6.0, the pinned version in
   (`Vname:` inside the dfn lambda), so they are fresh per call and do not
   leak to APL globals.
 - Dfn compilation is lazy per valence: the monadic body is compiled at
-  definition, while the dyadic body is kept as compact APL source and
-  compiled on its first dyadic call (rendered as compiled lambdas when
-  displayed).  Alpha-only dfns without `⍺←` are token-checked for syntax at
-  definition.  Nested dfns that capture outer locals and dfn operators
-  evaluate their cached dyadic source inside the dispatcher's lexical scope;
-  top-level non-capturing dfns cache the compiled dyadic lambda.
+  definition.  Each unused dyadic body keeps one record per dfn id in the
+  lazy table `lz` (compact APL source, definition context and mode) until
+  its first dyadic call, which compiles it to gk source and releases the
+  input source/context/mode while keeping the compiled source (rendered as
+  compiled lambdas when displayed).  Alpha-only dfns without `⍺←` are
+  token-checked for syntax at definition.  Nested dfns that capture outer
+  locals and dfn operators evaluate their cached dyadic source inside the
+  dispatcher's lexical scope; top-level non-capturing dfns cache the compiled
+  dyadic lambda.
 - `std/registry.k` is one flat declaration table (`regr` rows) rather than
   per-entry dicts or a separate inline table: each fn row carries its named
   implementation pair and `il` inline mask.  `regbuild[]` derives the dense

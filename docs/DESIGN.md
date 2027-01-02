@@ -179,16 +179,19 @@ Performance work belongs in **translation and lowering**:
   lookup functions from that single table; there is no parallel `inlr`
   table and no per-entry dict copy.
 - Dfn bodies are compiled to gk lambdas and invoked directly once compiled.
-  The monadic body is compiled eagerly; the dyadic body is compiled on its
-  first call and its source is cached (the compiled lambda is cached for
-  top-level dfns without closure captures, while capturing/self-referential
-  and operator-derived bodies evaluate the cached source in their dispatcher
-  scope).  Alpha-only dfns without a default left argument are token-checked
-  for syntax at definition but do not compile their dyadic body until called.
-  Dfn display compiles the dyadic body on demand so it still shows the same
-  compiled gk lambdas.  For a top-level dfn applied with `¨`, the body lambda
-  is compiled directly and applied with gk's own each, rather than
-  re-entering the generic dfn-call wrapper per element.
+  The monadic body is compiled eagerly.  Each pending dyadic body has one
+  record in the lazy table `lz` holding its compact APL source, definition
+  context and plain/operator mode; its first call compiles that record to gk
+  source and releases the input source/context/mode, keeping the compiled
+  source (and the compiled lambda for top-level dfns without closure
+  captures, while capturing/self-referential and operator-derived bodies
+  evaluate the cached source in their dispatcher scope).  Alpha-only dfns
+  without a default left argument are token-checked for syntax at definition
+  but do not compile their dyadic body until called.  Dfn display compiles
+  the dyadic body on demand so it still shows the same compiled gk lambdas.
+  For a top-level dfn applied with `¨`, the body lambda is compiled directly
+  and applied with gk's own each, rather than re-entering the generic
+  dfn-call wrapper per element.
 - `regbuild[]` derives static tables and small direct lookup functions at
   load time from the registry.  This is load-time code generation from
   static data, not dynamic caching.
@@ -247,11 +250,13 @@ concrete, common need:
   temporary dfn compiler tables (`dfninner`/`dfnctx`/`dfnval`) after each
   top-level statement, emitting compile-time runtime class checks
   (`isfn`/`isopv`/`gcls`) so global reassignments do not need source
-  retention or recompilation.  An unused dyadic dfn body retains only a
-  compact APL source string until its first call (then the compiled source
-  and, where safe, the lambda are cached).  Error reporting keeps only
-  lightweight locations (`file:line:` and the top-level `in: <statement>`),
-  with no retained dfn source tables of its own (unmodified gk prints its own
+  retention or recompilation.  An unused dyadic dfn body keeps one record
+  per dfn id in the lazy table `lz` (compact APL source, definition context
+  and mode) until its first call; that call replaces the record with the
+  compiled gk source (and, where safe, the cached lambda) and releases the
+  input source/context/mode.  Error reporting keeps only lightweight
+  locations (`file:line:` and the top-level `in: <statement>`), with no
+  error-frame dfn source tables of its own (unmodified gk prints its own
   source line and caret for gk diagnostics); gkapl has one mode, `--debug`
   is passed on as an ordinary argument (treated as a script name), and
   `GKAPL_DEBUG` is not read.  Per "short over complete", workspace source replay was removed
