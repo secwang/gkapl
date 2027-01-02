@@ -48,7 +48,8 @@ Usage: gkapl [options] [script.gkapl [args...]]
   gkapl script.gkapl      run an APL script
   gkapl -                 read APL from stdin
   gkapl --help            show this help
-  gkapl --version         show commit hash and gk version
+  gkapl --version         show gkapl and gk version
+  gkapl --rev             show 7-char git commit hash
   gkapl --where           print runtime directory
 
 Uses the runtime beside this command and $runtime/bin/gk.
@@ -56,13 +57,19 @@ EOF
       exit 0
       ;;
     --version|-V|version)
-      VER=
-      if [ -e "$ROOT/.git" ]; then VER=$(git -C "$ROOT" rev-parse --short HEAD 2>/dev/null); fi
-      [ -n "$VER" ] || VER=$(sed -n '1p' "$ROOT/COMMIT" 2>/dev/null)
+      VER=$(sed -n '1p' "$ROOT/VERSION" 2>/dev/null)
       [ -n "$VER" ] || VER=unknown
       printf 'gkapl %s\n' "$VER"
       GKVER=$(sed -n '1p' "$ROOT/GK_VERSION" 2>/dev/null)
       if [ -n "$GKVER" ]; then printf 'gk %s\n' "$GKVER"; fi
+      exit 0
+      ;;
+    --rev|rev)
+      REV=
+      if [ -e "$ROOT/.git" ]; then REV=$(git -C "$ROOT" rev-parse HEAD 2>/dev/null); fi
+      [ -n "$REV" ] || REV=$(sed -n '1p' "$ROOT/COMMIT" 2>/dev/null)
+      [ -n "$REV" ] || REV=unknown
+      printf '%s\n' "$REV" | cut -c1-7
       exit 0
       ;;
     --where)

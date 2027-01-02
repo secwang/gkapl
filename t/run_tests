@@ -770,12 +770,12 @@ if grep -Eq '^[ ]*\^$' "$TMP/proddevenv.err" || grep -Fq "in dfn" "$TMP/proddeve
   exit 1
 fi
 
-# --version/-V/version print the short commit hash and gk version; installed
-# layouts read the stamped COMMIT file; --where prints the runtime root
-HASH=$(git -C "$ROOT" rev-parse --short HEAD 2>/dev/null || sed -n '1p' "$ROOT/COMMIT" 2>/dev/null || echo unknown)
-[ -n "$HASH" ] || HASH=unknown
+# --version/-V/version print the 1.0.0 version and gk version; --rev/rev print
+# the 7-char GitHub-style commit hash (git in a checkout, else the stamped
+# COMMIT file); --where prints the runtime root
+VERSION=$(sed -n '1p' "$ROOT/VERSION")
 GKVER=$(sed -n '1p' "$ROOT/GK_VERSION")
-EXP=$(printf 'gkapl %s\ngk %s' "$HASH" "$GKVER")
+EXP=$(printf 'gkapl %s\ngk %s' "$VERSION" "$GKVER")
 for o in --version -V version; do
   OUT=$("$ROOT/bin/gkapl" "$o" 2>&1)
   if [ "$OUT" != "$EXP" ]; then
@@ -783,6 +783,23 @@ for o in --version -V version; do
     exit 1
   fi
 done
+if [ -e "$ROOT/.git" ]; then
+  HASH=$(git -C "$ROOT" rev-parse HEAD 2>/dev/null | cut -c1-7)
+else
+  HASH=$(sed -n '1p' "$ROOT/COMMIT" 2>/dev/null | cut -c1-7)
+fi
+[ -n "$HASH" ] || HASH=unknown
+for o in --rev rev; do
+  OUT=$("$ROOT/bin/gkapl" "$o" 2>&1)
+  if [ "$OUT" != "$HASH" ]; then
+    echo "FAIL gkapl $o: [$OUT] expected [$HASH]" >&2
+    exit 1
+  fi
+done
+if ! printf '%s' "$HASH" | grep -Eq '^([0-9a-f]{7}|unknown)$'; then
+  echo "FAIL commit abbreviation: [$HASH]" >&2
+  exit 1
+fi
 ROOTP=$(CDPATH= cd -P "$ROOT" && pwd)
 OUT=$("$ROOT/bin/gkapl" --where)
 if [ "$OUT" != "$ROOTP" ]; then
@@ -791,35 +808,32 @@ if [ "$OUT" != "$ROOTP" ]; then
 fi
 mkdir -p "$TMP/inst/bin" "$TMP/inst/libexec/gkapl/bin"
 cp "$ROOT/bin/gkapl" "$TMP/inst/bin/gkapl"
-cp "$ROOT/gkapl.k" "$ROOT/GK_VERSION" "$TMP/inst/libexec/gkapl/"
+cp "$ROOT/gkapl.k" "$ROOT/VERSION" "$ROOT/GK_VERSION" "$TMP/inst/libexec/gkapl/"
 printf '#!/bin/sh\nexit 1\n' > "$TMP/inst/libexec/gkapl/bin/gk"
 chmod 0755 "$TMP/inst/libexec/gkapl/bin/gk"
-OUT=$("$TMP/inst/bin/gkapl" --version)
-if [ "$OUT" != "gkapl unknown
-gk $GKVER" ]; then
-  echo "FAIL installed version without COMMIT: [$OUT]" >&2
+OUT=$("$TMP/inst/bin/gkapl" --rev)
+if [ "$OUT" != "unknown" ]; then
+  echo "FAIL installed rev without COMMIT: [$OUT]" >&2
   exit 1
 fi
-printf 'deadbeef\n' > "$TMP/inst/libexec/gkapl/COMMIT"
-OUT=$("$TMP/inst/bin/gkapl" --version)
-if [ "$OUT" != "gkapl deadbeef
-gk $GKVER" ]; then
-  echo "FAIL stamped version: [$OUT]" >&2
+printf 'deadbeefcafe0123456789abcdef0123456789ab\n' > "$TMP/inst/libexec/gkapl/COMMIT"
+OUT=$("$TMP/inst/bin/gkapl" --rev)
+if [ "$OUT" != "deadbee" ]; then
+  echo "FAIL stamped rev: [$OUT]" >&2
   exit 1
 fi
 # a parent git repo (e.g. Homebrew's Cellar) must not override the COMMIT stamp
 if command -v git >/dev/null 2>&1; then
   mkdir -p "$TMP/parent/bin" "$TMP/parent/libexec/gkapl/bin"
   cp "$ROOT/bin/gkapl" "$TMP/parent/bin/gkapl"
-  cp "$ROOT/gkapl.k" "$ROOT/GK_VERSION" "$TMP/parent/libexec/gkapl/"
+  cp "$ROOT/gkapl.k" "$ROOT/VERSION" "$ROOT/GK_VERSION" "$TMP/parent/libexec/gkapl/"
   printf '#!/bin/sh\nexit 1\n' > "$TMP/parent/libexec/gkapl/bin/gk"
   chmod 0755 "$TMP/parent/libexec/gkapl/bin/gk"
-  printf 'cafebabe\n' > "$TMP/parent/libexec/gkapl/COMMIT"
+  printf 'cafebabe1234567890abcdef\n' > "$TMP/parent/libexec/gkapl/COMMIT"
   git -C "$TMP/parent" init -q
-  OUT=$("$TMP/parent/bin/gkapl" --version)
-  if [ "$OUT" != "gkapl cafebabe
-gk $GKVER" ]; then
-    echo "FAIL stamped version in parent git repo: [$OUT]" >&2
+  OUT=$("$TMP/parent/bin/gkapl" --rev)
+  if [ "$OUT" != "cafebab" ]; then
+    echo "FAIL stamped rev in parent git repo: [$OUT]" >&2
     exit 1
   fi
 fi
@@ -830,4 +844,4 @@ if [ "$OUT" != "$INSTR" ]; then
   exit 1
 fi
 
-echo "PASS shell checks (redirect, K mode x, no workspace save/load, directives, )off, shebang, runfile, recursion, lib loading, package folders, GKAPLPATH, quad W, quad ffi, display trains, embedding, renamed loader, error location, debug flag not consumed, quad p, quad output, quad pp, version)"
+echo "PASS shell checks (redirect, K mode x, no workspace save/load, directives, )off, shebang, runfile, recursion, lib loading, package folders, GKAPLPATH, quad W, quad ffi, display trains, embedding, renamed loader, error location, debug flag not consumed, quad p, quad output, quad pp, version, rev)"

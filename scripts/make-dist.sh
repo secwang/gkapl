@@ -4,7 +4,7 @@ set -eu
 
 ROOT=$(CDPATH= cd -P "$(dirname "$0")/.." && pwd)
 OUTDIR=${1:-"$ROOT/dist"}
-COMMIT=${COMMIT:-$(git -C "$ROOT" rev-parse --short HEAD 2>/dev/null || echo unknown)}
+COMMIT=${COMMIT:-$("$ROOT/scripts/commit.sh")}
 OS=$(uname -s | tr 'ABCDEFGHIJKLMNOPQRSTUVWXYZ' 'abcdefghijklmnopqrstuvwxyz')
 ARCH=$(uname -m)
 NAME="gkapl-${COMMIT}-${OS}-${ARCH}"

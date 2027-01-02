@@ -27,8 +27,8 @@ class Gkapl < Formula
       (runtime/"bin").install "gk"
     end
 
-    runtime.install "gkapl.k", "load.k", "GK_VERSION", "GK_SHA256"
-    commit = Utils.popen_read("git", "-C", buildpath.to_s, "rev-parse", "--short", "HEAD").strip
+    runtime.install "gkapl.k", "load.k", "VERSION", "GK_VERSION", "GK_SHA256"
+    commit = Utils.popen_read("sh", (buildpath/"scripts/commit.sh").to_s).strip
     (runtime/"COMMIT").write(commit.empty? ? "unknown" : commit)
     runtime.install "std"
     runtime.install "lib"
@@ -37,7 +37,8 @@ class Gkapl < Formula
   end
 
   test do
-    assert_match(/\Agkapl ([0-9a-f]+|unknown)\n/, shell_output("#{bin}/gkapl --version"))
+    assert_match(/\Agkapl 1\.0\.0\n/, shell_output("#{bin}/gkapl --version"))
+    assert_match(/\A[0-9a-f]{7}\n/, shell_output("#{bin}/gkapl --rev"))
     assert_equal "2", pipe_output("#{bin}/gkapl", "1+1\n").strip
   end
 end

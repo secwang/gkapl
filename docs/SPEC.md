@@ -932,7 +932,8 @@ f 10                     ⍝ 55
   some Linux systems).
 - `bin/gkapl` is a `/bin/sh` shim: it resolves the runtime root (installed
   prefix `libexec/gkapl` or repo layout), supports `--help`, `--version`/`-V`/`version`
-  (short git commit hash plus gk version), `--where` and `-` (stdin), sets `GKAPL_QUIET` for piped stdin, optionally
+  (gkapl version 1.0.0 plus gk version), `--rev`/`rev` (7-char git commit
+  hash), `--where` and `-` (stdin), sets `GKAPL_QUIET` for piped stdin, optionally
   wraps interactive sessions with `rlwrap` when `GKAPL_RLWRAP=1`, and execs
   `<runtime>/bin/gk -q <runtime>/gkapl.k -- "$@"`.  gkapl has one mode and
   always prints lightweight error locations; `--debug` is not a launcher

@@ -86,15 +86,17 @@ The `bin/gkapl` launcher is only a `/bin/sh` shim.  It resolves symlinks and
 finds the runtime root (repo/`/opt/gkapl` layout via
 `<launcher>/../gkapl.k`, or installed prefix layout via
 `<prefix>/libexec/gkapl/gkapl.k`).  It handles `--help`, `--version`/`-V`/`version`
-(short git commit hash plus the pinned gk version), `--where` and `-` (stdin), runs the bundled `<runtime>/bin/gk`, sets
+(gkapl version plus the pinned gk version), `--rev`/`rev` (7-char git commit
+hash), `--where` and `-` (stdin), runs the bundled `<runtime>/bin/gk`, sets
 `GKAPL_QUIET` for piped input, wraps interactive sessions with `rlwrap` only
 when `GKAPL_RLWRAP=1`, and runs `<runtime>/bin/gk -q <runtime>/gkapl.k -- "$@"`.
 gkapl has one mode: `--debug` is not a launcher option and is passed on as
 an ordinary argument (treated as a script name), and `GKAPL_DEBUG` is not
-read.  `--version` asks git in a repository checkout and otherwise reads the
-runtime's `COMMIT` file (first line: short git hash, written by `make
-install`; `COMMIT=<hash>` overrides it at install time), falling back to
-`unknown`.  Arguments after the script name are passed to the script unchanged.
+read.  `--version` reads `VERSION` (1.0.0).  `--rev` asks git in a repository
+checkout and otherwise reads the runtime's `COMMIT` file (first line: commit
+hash, written by `make install` from git or one GitHub API fetch when there is
+no `.git`; `COMMIT=<hash>` overrides it at install time), printing its first 7
+hex chars (GitHub convention), falling back to `unknown`.  Arguments after the script name are passed to the script unchanged.
 
 To embed gkapl inside an existing gk process, load `load.k` from its
 absolute path (`\l /path/to/gkapl/load.k`); the loader derives its runtime

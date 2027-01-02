@@ -17,7 +17,7 @@ GK_TARBALL ?=
 GK_URL ?=
 GK_CACHE ?=
 DISTDIR ?= dist
-COMMIT ?= $(shell git rev-parse --short HEAD 2>/dev/null || echo unknown)
+COMMIT ?= $(shell ./scripts/commit.sh)
 
 .PHONY: all help gk install uninstall dist test check examples
 
@@ -44,8 +44,8 @@ install:
 		${INSTALL} -m 0644 "$$d"/* "${DESTDIR}${LIBEXECDIR}/$$d/"; \
 	done
 	${INSTALL} -m 0755 bin/gkapl "${DESTDIR}${BINDIR}/gkapl"
-	${INSTALL} -m 0644 gkapl.k load.k GK_VERSION GK_SHA256 "${DESTDIR}${LIBEXECDIR}/"
-	@printf '%s\n' "${COMMIT}" > "${DESTDIR}${LIBEXECDIR}/COMMIT" && chmod 0644 "${DESTDIR}${LIBEXECDIR}/COMMIT"
+	${INSTALL} -m 0644 gkapl.k load.k VERSION GK_VERSION GK_SHA256 "${DESTDIR}${LIBEXECDIR}/"
+	@printf '%s\n' "${COMMIT}" | cut -c1-7 > "${DESTDIR}${LIBEXECDIR}/COMMIT" && chmod 0644 "${DESTDIR}${LIBEXECDIR}/COMMIT"
 	${INSTALL} -m 0644 std/*.k "${DESTDIR}${LIBEXECDIR}/std/"
 	mkdir -p "${DESTDIR}${LIBEXECDIR}/contrib/skills/gkapl" "${DESTDIR}${LIBEXECDIR}/contrib/skills/gk"
 	${INSTALL} -m 0644 contrib/skills/gkapl/SKILL.md "${DESTDIR}${LIBEXECDIR}/contrib/skills/gkapl/"

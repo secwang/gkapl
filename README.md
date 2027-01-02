@@ -3,9 +3,10 @@
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [github.com/secwang/gkapl](https://github.com/secwang/gkapl)
 
-`gkapl --version` prints the short git commit hash (from git in a checkout,
-or the `COMMIT` file stamped by `make install`; `unknown` if neither) and the
-pinned gk version (`GK_VERSION`, v5.6.0).  main/trunk; no tagged release.
+**Version 1.0.0** (main/trunk; no tagged releases).  `gkapl --version` prints
+`gkapl 1.0.0` and the pinned gk version (`GK_VERSION`, v5.6.0); `gkapl --rev`
+prints the 7-char GitHub-style commit hash (git in a checkout, else the
+`COMMIT` stamp written at install time).
 
 gkapl is a small APL implementation written in K
 ([gk](https://github.com/cmh25/gk)).  Loader, REPL, lexer,
@@ -73,10 +74,12 @@ make uninstall PREFIX="$HOME/.local"
 ```
 
 Layout: `$PREFIX/bin/gkapl` is the only command on `PATH`;
-`$PREFIX/libexec/gkapl/` holds `gkapl.k`, `load.k`, `COMMIT` (short git
-hash), `GK_VERSION`, `GK_SHA256`, `std/`, `lib/`, `contrib/skills/` and the
-bundled `bin/gk`.  `make install COMMIT=<hash>` overrides the stamp for
-non-git trees.  On macOS the repository's
+`$PREFIX/libexec/gkapl/` holds `gkapl.k`, `load.k`, `VERSION`, `COMMIT`
+(7-char git hash), `GK_VERSION`, `GK_SHA256`, `std/`, `lib/`,
+`contrib/skills/` and the bundled `bin/gk`.  `make install` stamps `COMMIT`
+from git, or fetches the latest commit once from GitHub when the source tree
+has no `.git`; `make install COMMIT=<hash>` overrides it.  On macOS the
+repository's
 Homebrew formula (`Formula/gkapl.rb`) builds gk from the pinned resource.
 `make dist` makes a self-contained `dist/gkapl-<commit>-<os>-<arch>.tar.gz`.
 `GK_TARBALL`/`GK_URL`/`GK_CACHE` override the source fetch and cache.
@@ -87,7 +90,7 @@ Command line:
 gkapl                    # interactive APL REPL
 gkapl script.gkapl       # run an APL script
 gkapl -                  # read APL from stdin
-gkapl --help | --version | --where
+gkapl --help | --version | --rev | --where
 ```
 
 `bin/gkapl` resolves symlinks and locates the runtime beside itself
