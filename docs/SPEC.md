@@ -931,8 +931,8 @@ f 10                     ⍝ 55
   installed (choosing raw input avoids a ~0.7 s rlwrap PTY startup delay on
   some Linux systems).
 - `bin/gkapl` is a `/bin/sh` shim: it resolves the runtime root (installed
-  prefix `libexec/gkapl` or repo layout), supports `--help`, `--version`,
-  `--where` and `-` (stdin), sets `GKAPL_QUIET` for piped stdin, optionally
+  prefix `libexec/gkapl` or repo layout), supports `--help`, `--version`/`-V`/`version`
+  (short git commit hash plus gk version), `--where` and `-` (stdin), sets `GKAPL_QUIET` for piped stdin, optionally
   wraps interactive sessions with `rlwrap` when `GKAPL_RLWRAP=1`, and execs
   `<runtime>/bin/gk -q <runtime>/gkapl.k -- "$@"`.  gkapl has one mode and
   always prints lightweight error locations; `--debug` is not a launcher

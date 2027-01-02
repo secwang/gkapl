@@ -7,7 +7,7 @@ on this machine with the unmodified `bin/gk` 5.6.0 runtime.
 
 Host: `Linux 6.12.122+deb13-amd64 x86_64`, 1 vCPU (Intel Core Processor
 (Broadwell, no TSX, IBRS)), 961 MB RAM, 2.4 GB swap. Single-threaded; gkapl
-1.0.0 on gk 5.6.0 (`\v` prints `gk-v5.6.0`).
+gkapl on gk 5.6.0 (`\v` prints `gk-v5.6.0`).
 
 | metric | definition |
 |---|---|

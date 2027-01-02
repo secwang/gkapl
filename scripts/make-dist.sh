@@ -4,10 +4,10 @@ set -eu
 
 ROOT=$(CDPATH= cd -P "$(dirname "$0")/.." && pwd)
 OUTDIR=${1:-"$ROOT/dist"}
-VERSION=$(sed -n '1p' "$ROOT/VERSION" 2>/dev/null || echo unknown)
+COMMIT=${COMMIT:-$(git -C "$ROOT" rev-parse --short HEAD 2>/dev/null || echo unknown)}
 OS=$(uname -s | tr 'ABCDEFGHIJKLMNOPQRSTUVWXYZ' 'abcdefghijklmnopqrstuvwxyz')
 ARCH=$(uname -m)
-NAME="gkapl-${VERSION}-${OS}-${ARCH}"
+NAME="gkapl-${COMMIT}-${OS}-${ARCH}"
 
 TMP=$(mktemp -d "${TMPDIR:-/tmp}/gkapl-dist.XXXXXX")
 cleanup() { rm -rf "$TMP"; }
@@ -17,7 +17,7 @@ STAGE="$TMP/$NAME"
 mkdir -p "$STAGE" "$OUTDIR"
 cd "$ROOT"
 
-make install PREFIX=/ DESTDIR="$STAGE" \
+make install PREFIX=/ DESTDIR="$STAGE" COMMIT="$COMMIT" \
   GK_TARBALL="${GK_TARBALL:-}" \
   GK_URL="${GK_URL:-}" \
   GK_CACHE="${GK_CACHE:-}" >&2

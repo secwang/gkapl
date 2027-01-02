@@ -8,7 +8,7 @@ description: Run, write, or test APL with gkapl — a GNU APL-compatible APL sym
 gkapl is a lightweight APL implementation built on **gk (K)**.  It is an
 independent MIT-licensed project; the implementation, loader, REPL and tests
 are pure K, with only tiny `/bin/sh` launchers to run the runtime's bundled
-`gk`.  Current version: **1.0.0** (main/trunk; no tagged releases).
+`gk`.  `gkapl --version` prints the short git commit hash (main/trunk; no tagged releases).
 
 Use this skill whenever you need to execute APL code, translate APL examples,
 write tests for the language, or use APL's array notation for computation.
@@ -16,7 +16,7 @@ write tests for the language, or use APL's array notation for computation.
 ## 1. Where things are
 
 - CLI: `gkapl` (installed via `make install`, default `~/.local/bin/gkapl`) or `./bin/gkapl` inside the repo.
-  Flags: `--help`, `--version`, `--where`, `-` (stdin).  gkapl has one mode:
+  Flags: `--help`, `--version` (`-V`, `version`), `--where`, `-` (stdin).  gkapl has one mode:
   `--debug` is not a launcher option (it is passed on as an ordinary argument,
   treated as a script name) and `GKAPL_DEBUG` is not read.  The launcher uses
   the runtime beside the command and `<runtime>/bin/gk`.

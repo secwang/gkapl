@@ -770,4 +770,48 @@ if grep -Eq '^[ ]*\^$' "$TMP/proddevenv.err" || grep -Fq "in dfn" "$TMP/proddeve
   exit 1
 fi
 
-echo "PASS shell checks (redirect, K mode x, no workspace save/load, directives, )off, shebang, runfile, recursion, lib loading, package folders, GKAPLPATH, quad W, quad ffi, display trains, embedding, renamed loader, error location, debug flag not consumed, quad p, quad output, quad pp)"
+# --version/-V/version print the short commit hash and gk version; installed
+# layouts read the stamped COMMIT file; --where prints the runtime root
+HASH=$(git -C "$ROOT" rev-parse --short HEAD 2>/dev/null || sed -n '1p' "$ROOT/COMMIT" 2>/dev/null || echo unknown)
+[ -n "$HASH" ] || HASH=unknown
+GKVER=$(sed -n '1p' "$ROOT/GK_VERSION")
+EXP=$(printf 'gkapl %s\ngk %s' "$HASH" "$GKVER")
+for o in --version -V version; do
+  OUT=$("$ROOT/bin/gkapl" "$o" 2>&1)
+  if [ "$OUT" != "$EXP" ]; then
+    echo "FAIL gkapl $o: [$OUT] expected [$EXP]" >&2
+    exit 1
+  fi
+done
+ROOTP=$(CDPATH= cd -P "$ROOT" && pwd)
+OUT=$("$ROOT/bin/gkapl" --where)
+if [ "$OUT" != "$ROOTP" ]; then
+  echo "FAIL --where: [$OUT]" >&2
+  exit 1
+fi
+mkdir -p "$TMP/inst/bin" "$TMP/inst/libexec/gkapl/bin"
+cp "$ROOT/bin/gkapl" "$TMP/inst/bin/gkapl"
+cp "$ROOT/gkapl.k" "$ROOT/GK_VERSION" "$TMP/inst/libexec/gkapl/"
+printf '#!/bin/sh\nexit 1\n' > "$TMP/inst/libexec/gkapl/bin/gk"
+chmod 0755 "$TMP/inst/libexec/gkapl/bin/gk"
+OUT=$("$TMP/inst/bin/gkapl" --version)
+if [ "$OUT" != "gkapl unknown
+gk $GKVER" ]; then
+  echo "FAIL installed version without COMMIT: [$OUT]" >&2
+  exit 1
+fi
+printf 'deadbeef\n' > "$TMP/inst/libexec/gkapl/COMMIT"
+OUT=$("$TMP/inst/bin/gkapl" --version)
+if [ "$OUT" != "gkapl deadbeef
+gk $GKVER" ]; then
+  echo "FAIL stamped version: [$OUT]" >&2
+  exit 1
+fi
+OUT=$("$TMP/inst/bin/gkapl" --where)
+INSTR=$(CDPATH= cd -P "$TMP/inst/libexec/gkapl" && pwd)
+if [ "$OUT" != "$INSTR" ]; then
+  echo "FAIL installed --where: [$OUT]" >&2
+  exit 1
+fi
+
+echo "PASS shell checks (redirect, K mode x, no workspace save/load, directives, )off, shebang, runfile, recursion, lib loading, package folders, GKAPLPATH, quad W, quad ffi, display trains, embedding, renamed loader, error location, debug flag not consumed, quad p, quad output, quad pp, version)"

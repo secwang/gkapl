@@ -3,8 +3,9 @@
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [github.com/secwang/gkapl](https://github.com/secwang/gkapl)
 
-**Current version: 1.0.0** (main/trunk; no tagged release).  `gkapl --version`
-reads `VERSION` and reports the pinned gk version (`GK_VERSION`, v5.6.0).
+`gkapl --version` prints the short git commit hash (from git in a checkout,
+or the `COMMIT` file stamped by `make install`; `unknown` if neither) and the
+pinned gk version (`GK_VERSION`, v5.6.0).  main/trunk; no tagged release.
 
 gkapl is a small APL implementation written in K
 ([gk](https://github.com/cmh25/gk)).  Loader, REPL, lexer,
@@ -72,10 +73,12 @@ make uninstall PREFIX="$HOME/.local"
 ```
 
 Layout: `$PREFIX/bin/gkapl` is the only command on `PATH`;
-`$PREFIX/libexec/gkapl/` holds `gkapl.k`, `load.k`, `std/`, `lib/`,
-`contrib/skills/` and the bundled `bin/gk`.  On macOS the repository's
+`$PREFIX/libexec/gkapl/` holds `gkapl.k`, `load.k`, `COMMIT` (short git
+hash), `GK_VERSION`, `GK_SHA256`, `std/`, `lib/`, `contrib/skills/` and the
+bundled `bin/gk`.  `make install COMMIT=<hash>` overrides the stamp for
+non-git trees.  On macOS the repository's
 Homebrew formula (`Formula/gkapl.rb`) builds gk from the pinned resource.
-`make dist` makes a self-contained `dist/gkapl-<ver>-<os>-<arch>.tar.gz`.
+`make dist` makes a self-contained `dist/gkapl-<commit>-<os>-<arch>.tar.gz`.
 `GK_TARBALL`/`GK_URL`/`GK_CACHE` override the source fetch and cache.
 
 Command line:
