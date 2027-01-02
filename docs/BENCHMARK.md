@@ -13,7 +13,7 @@ Host: `Linux 6.12.122+deb13-amd64 x86_64`, 1 vCPU (Intel Core Processor
 |---|---|
 | in-process ms | gk `\t` time of one `gkapl.runstr[EXPR]` call after `\l load.k`; minimum of 5 samples per process over 3-4 processes |
 | wall ms | whole `./bin/gkapl <script>` process including startup; minimum of 3 runs (9 for the core table) |
-| peak memory | `VmHWM` from `/proc/self/status` read inside the process, not `ru_maxrss` (which includes the parent's pages) |
+| peak memory | `VmHWM` from `/proc/self/status` read inside the process, not `ru_maxrss` (which includes the parent's pages); Memory rows are the minimum-peak run of 3 fresh processes with the status read warmed once, baseline after runtime/setup and before the workload, delta = peak - baseline |
 
 Run commands from the repository root. Harnesses:
 
@@ -32,6 +32,9 @@ print(min(t))'
 # peak VmHWM (KB), in-process
 printf '\\l load.k\npr:{[s] "" 0: s,"\\n"}\ni:0;s:0:"/proc/self/status";while[i<#s;l:s@i;if[(6#l)~"VmHWM:";pr[l]];i+:1]\n' >/tmp/m.k
 ./bin/gk -q /tmp/m.k
+
+# memory (KB): peak VmHWM per fresh process, min of 3; prints the Memory tables
+./examples/k/mem_bench.sh
 ```
 
 The 1-vCPU VM is noisy: repeated passes differ by up to ~1.6x on the
@@ -83,6 +86,76 @@ PY
   printf '\\t t:.k.gkapl.lex[src]\n\\t st:.k.gkapl.splitby[t;`diamond]\n\\t s:.k.gkapl.ct[((st@0);.())]\n'; } >/tmp/c.k
 ./bin/gk -q /tmp/c.k
 ```
+
+## Memory
+
+Fresh process per case, `VmHWM` from `/proc/self/status` read inside the
+process after one warm status read; minimum-peak of 3 runs. `base` is the
+process after its runtime/setup and before the workload, `delta = peak - base`;
+1 MB = 1,024 KB. `./examples/k/mem_bench.sh` reproduces every row. Vector rows
+are gkapl `runstr` expressions; nested list, matrix and dict are gk values with
+prepared inputs (gk is the runtime model); `gkapldb` rows load the library.
+Payload is gk's 24-byte object header plus 4/8/1/8/8/4 B/elem for
+i32/f64/char/symbol/i64/f32. Empty gk is a fresh `./bin/gk -q` process running
+only the status prelude; empty gkapl is `./bin/gkapl -` reading its own
+`VmHWM` in K mode.
+
+Baseline processes. `delta` for load rows is the in-process increase from
+loading that row (`\l load.k` from empty gk; packages from `\l load.k`);
+whole-process starts have no delta.
+
+| case | base KB | peak VmHWM KB | delta KB |
+|---|---:|---:|---:|
+| empty gk (status prelude) | - | 15,372 | - |
+| empty gkapl | - | 57,096 | - |
+| `\l load.k` | 17,588 | 57,068 | 39,480 |
+| `.k.gkapl.loadlib["gkapldb"]` | 57,096 | 71,772 | 14,676 |
+| `.k.gkapl.loadlib["dfns"]` | 55,044 | 64,084 | 9,040 |
+| `.k.gkapl.loadlib["sql"]` | 55,020 | 63,220 | 8,200 |
+
+Values, compile and workload peaks. `payload` is the gk payload formula where
+known (i64 vector and `⍳` are gk i64, 8 B/elem); compile rows are one-line gk
+lambdas `fN:{x+N}` defined in a fresh process.
+
+| case | elements | payload | base KB | peak KB | delta KB |
+|---|---:|---|---:|---:|---:|
+| value: i64 vector 10M (`⍳`) | 10M | 8 B/elem | 55,156 | 133,424 | 78,268 |
+| value: f64 vector 10M | 10M | 8 B/elem | 55,056 | 133,316 | 78,260 |
+| value: char vector 10M | 10M | 1 B/elem | 55,012 | 63,324 | 8,312 |
+| value: symbol vector 10M | 10M | 8 B/elem | 56,992 | 135,232 | 78,240 |
+| value: nested list 1M boxes | 1M | 36 B/elem | 21,600 | 89,248 | 67,648 |
+| value: i64 matrix 1000x1000 | 1M | 8 B/elem | 29,944 | 38,136 | 8,192 |
+| value: dict 100k entries | 100k | 12 B/elem | 15,512 | 44,308 | 28,796 |
+| value: gkapldb table 100k rows | 100k | 28 B/row | 69,724 | 88,156 | 18,432 |
+| compile: 1,000 gk lambdas | 1,000 | 14.4 KB/lambda | 15,524 | 29,924 | 14,400 |
+| compile: 5,000 gk lambdas | 5,000 | 16.8 KB/lambda | 15,564 | 99,532 | 83,968 |
+| workload: `z←+/⍳10000000` | - | - | 57,056 | 135,200 | 78,144 |
+| workload: `z←⍉1000 1000⍴⍳1000000` | - | - | 54,956 | 114,532 | 59,576 |
+| workload: `z←⍴⍸10000000⍴1 0` | - | - | 55,104 | 153,820 | 98,716 |
+| workload: `z←⍴(-¨⍳10000000)` | - | - | 57,012 | 213,336 | 156,324 |
+| workload: index-of 10M | - | - | 57,196 | 759,548 | 702,352 |
+| workload: gkapldb group by 100k | - | - | 90,096 | 98,288 | 8,192 |
+| workload: gkapldb wj 100k x 10k | - | - | 90,212 | 114,916 | 24,704 |
+
+Effective delta per element: i64/f64/symbol 8.0 B, char 0.85 B (1 B/elem
+payload; free arena blocks absorb ~1.5 MB), nested list 69 B (36 B/elem
+payload plus a 64 B block per box), matrix 8.4 B, dict 295 B (distinct symbol
+table + dict table), table 189 B/row (28 B/row payload + build temporaries);
+gk lambdas 14.4-16.8 KB/lambda (~17 KB at scale). Nested list and matrix rows
+prepare their source gk vector before `base`; dict builds 100k symbol keys and
+i32 values; table build includes column construction.
+
+Repeat check: re-defining the 1,000 lambdas three times in one process peaks
+at 31,984 KB each time; three `runstr["z←+/⍳10000000"]` runs peak at 135,244 KB
+each. The second identical compile/run does not grow `VmHWM`. Index-of 10M
+swaps ~250 MB on this 1 GB host, so its peak varies across runs.
+
+Limits: `VmHWM` is high-water RSS including the gk arena, not live bytes; gk
+keeps freed blocks and does not return arena memory to the OS, so construction
+temporaries count in `delta` while repeated runs stay flat. Absolute
+baselines/peaks move in ~2 MB allocator steps; deltas usually reproduce within
+~0.2 MB, with occasional ~2 MB steps and larger spread for index-of (~±10 MB
+from swap) and query deltas (e.g. `wj`) that depend on block reuse.
 
 ## Core runtime primitives
 
