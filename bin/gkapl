@@ -56,7 +56,9 @@ EOF
       exit 0
       ;;
     --version|-V|version)
-      VER=$(git -C "$ROOT" rev-parse --short HEAD 2>/dev/null) || VER=$(sed -n '1p' "$ROOT/COMMIT" 2>/dev/null)
+      VER=
+      if [ -e "$ROOT/.git" ]; then VER=$(git -C "$ROOT" rev-parse --short HEAD 2>/dev/null); fi
+      [ -n "$VER" ] || VER=$(sed -n '1p' "$ROOT/COMMIT" 2>/dev/null)
       [ -n "$VER" ] || VER=unknown
       printf 'gkapl %s\n' "$VER"
       GKVER=$(sed -n '1p' "$ROOT/GK_VERSION" 2>/dev/null)

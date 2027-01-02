@@ -2,6 +2,7 @@ class Gkapl < Formula
   desc "APL interpreter built on top of the gk K interpreter"
   homepage "https://github.com/secwang/gkapl"
   url "https://github.com/secwang/gkapl.git", branch: "main"
+  version "1.0.0"
   license "MIT"
 
   head "https://github.com/secwang/gkapl.git", branch: "main"

@@ -807,6 +807,22 @@ gk $GKVER" ]; then
   echo "FAIL stamped version: [$OUT]" >&2
   exit 1
 fi
+# a parent git repo (e.g. Homebrew's Cellar) must not override the COMMIT stamp
+if command -v git >/dev/null 2>&1; then
+  mkdir -p "$TMP/parent/bin" "$TMP/parent/libexec/gkapl/bin"
+  cp "$ROOT/bin/gkapl" "$TMP/parent/bin/gkapl"
+  cp "$ROOT/gkapl.k" "$ROOT/GK_VERSION" "$TMP/parent/libexec/gkapl/"
+  printf '#!/bin/sh\nexit 1\n' > "$TMP/parent/libexec/gkapl/bin/gk"
+  chmod 0755 "$TMP/parent/libexec/gkapl/bin/gk"
+  printf 'cafebabe\n' > "$TMP/parent/libexec/gkapl/COMMIT"
+  git -C "$TMP/parent" init -q
+  OUT=$("$TMP/parent/bin/gkapl" --version)
+  if [ "$OUT" != "gkapl cafebabe
+gk $GKVER" ]; then
+    echo "FAIL stamped version in parent git repo: [$OUT]" >&2
+    exit 1
+  fi
+fi
 OUT=$("$TMP/inst/bin/gkapl" --where)
 INSTR=$(CDPATH= cd -P "$TMP/inst/libexec/gkapl" && pwd)
 if [ "$OUT" != "$INSTR" ]; then
