@@ -34,7 +34,7 @@ language, unmodified gk for the runtime.  See
 | document | contents |
 |---|---|
 | [`docs/SPEC.md`](docs/SPEC.md) | full language reference: syntax, types, dfns, trains, primitives, system functions, errors, differences from GNU APL / Dyalog |
-| [`docs/DESIGN.md`](docs/DESIGN.md) | design principles, ATW review, refactors, measured decisions and before/after numbers |
+| [`docs/DESIGN.md`](docs/DESIGN.md) | design principles, positioning, performance principles, boundaries and module map |
 | [`docs/CONVENTIONS.md`](docs/CONVENTIONS.md) | `.k` vs `.gkapl` boundary, module layout, registry, loading and test conventions |
 | [`docs/GK.md`](docs/GK.md) | gk runtime notes and quirks |
 | [`docs/SETTINGS.md`](docs/SETTINGS.md) | display precision (`\p`/`⎕pp`), environment, paths, namespaces |
