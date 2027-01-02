@@ -49,7 +49,7 @@ gk directly, or is host-side tooling:
 | Default system layers | `std/builtins.k`, `std/crypto.k`, `std/re.k`, `std/sys.k` |
 | Optional K backends | `lib/gkapldb/gkapldb.k`, `lib/sql/sql.k` |
 | K benchmarks / K test harnesses | `examples/k/*_bench.k`, `examples/k/exampletests*`, `examples/k/*_cases.k`, `examples/k/f.k`, `examples/k/tick.k`, `examples/k/r.k`, `examples/k/h.k` |
-| Host test runners and test fixture tables | `t/run_tests.k`, `t/cases*.k`, `t/run_lib_tests.k`, `t/cases_lib.k`, `examples/k/exampletests.k`, `examples/k/sql_cases.k`, `examples/k/gkapldb_cases.k` |
+| Host test runners and test fixture tables | `t/harness.k`, `t/run_tests.k`, `t/cases*.k`, `t/run_lib_tests.k`, `t/cases_lib.k`, `examples/k/exampletests.k`, `examples/k/sql_cases.k`, `examples/k/gkapldb_cases.k` |
 
 Rules for `.k`:
 
@@ -122,10 +122,12 @@ Rules for `.gkapl`:
 
 ## Tests and examples
 
-- `./t/run_tests` — core APL runtime cases (`t/cases*.k` fixtures).
-- `./t/run_lib_tests` — optional package cases (`t/cases_lib.k` fixtures).
-- Test comparison normalizes horizontal whitespace but keeps newlines
-  significant, so multiline display or error output must match line breaks.
+- `./t/run_tests` — core APL runtime cases (`t/cases*.k` fixtures, 747 cases
+  plus shell checks).
+- `./t/run_lib_tests` — optional package cases (`t/cases_lib.k`, 63 cases).
+- All runners share `t/harness.k`: it normalizes `¯` and horizontal
+  whitespace, keeps newlines significant, reports failures and returns the bad
+  count as the exit status.
 - `./examples/k/exampletests` — local example tests: SQL/gkapldb cases,
   HKEX, JSON, YAML, ALE, `jthink.gkapl`, `aplthink.gkapl`, serialization,
   and the Python embed (skipped when `python3` or numpy is absent).
@@ -139,18 +141,20 @@ Rules for `.gkapl`:
 ## Adding primitives, operators and system functions
 
 - **Primitive**: implement the monadic/dyadic K helpers in `std/prim.k` (or
-  reuse existing ones), add its function pair global `f<name>` in
-  `std/registry.k` (a 2-list `(monadic; dyadic)` or axis-capable 4-list), and
-  add one row to the flat `regr` table with the canonical APL token name,
-  kind, primary glyph, alias glyphs, optional properties (`inv` self-inverse,
-  `di` dyadic power-inverse, `si` scan inverse, `rid` reduce identity,
-  `rf`/`sf` fast reduce/scan handlers, `e` fast elementwise each, `role`
-  `plus`/`times` native matrix-product path).  Add matching inline call
-  names to `inlr`; `regbuild[]` derives `gdt` (dense codepoint glyph table),
-  `dfnglyph`, `f<name>` globals, `inlm`/`inld`, operator dispatch and
-  reduce/scan/each lookups directly from those rows.
+  reuse existing ones) and add one row to the single `regr` table in
+  `std/registry.k` with the shape
+  `(name; `fn; glyph; aliases; (monadic;dyadic[;axis-mon;axis-dy]); props)`.
+  The implementation list contains helper names (symbols), which become the
+  `f<name>` global and, when allowed by the `il` mask (`1` monadic, `2`
+  dyadic, `3` both), the compiler's direct `inlm`/`inld` calls.  Optional
+  props are `inv` self-inverse, `di` dyadic power-inverse, `si` scan
+  inverse, `rid` reduce identity, `rf`/`rr`/`sf` fast reduce/row-reduce/scan
+  handlers, `e` fast elementwise each, and `role` `plus`/`times` native
+  matrix-product path.  `regbuild[]` derives `gdt` (dense codepoint glyph
+  table), `dfnglyph`, `f<name>` globals, `inlm`/`inld`, operator dispatch
+  and reduce/scan/each lookups directly from those rows.
 - **Operator**: implement its constructor `op<name>` in `std/ops.k` and add
-  one row to `regr` with the shape `(name; kind; glyph; aliases; constructor;
+  one row to `regr` with the shape `(name; `op; glyph; aliases; constructor;
   mode; properties)` (constructor name, mode `post` for `c[base]`, `arg` for
   `c[base;operand]`, or `jot`, plus optional `dy` value-left handler and
   `bare` bare-operator pair name).  The compiler dispatches from `opreg`,

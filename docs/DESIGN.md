@@ -17,6 +17,63 @@ kept, keep the fast path small and stateless, and do not build more layers
 around it.  Performance is pursued by lowering APL to gk and by calling gk
 builtins, not by adding runtime machinery.
 
+## ATW review (2027-01-02)
+
+The project was reviewed with Arthur Taylor Whitney's taste as the standard:
+one fact in one place, straight data, no bookkeeping in the middle of the
+language, and let the array engine do the walking.  What was wrong:
+
+- **One primitive described three times.**  A primitive's pair lived as an
+  `f<name>::` global, its facts in `regr`, and its inline lowering in
+  `inlr`; some pairs were inline lambdas.  Adding a primitive meant editing
+  three places and keeping them in sync.
+- **Diagnostics reopened `/dev/stderr` for every write.**  Opening that path
+  with `wb` truncated a redirected regular file and used a file offset
+  unrelated to fd 2.  A warning followed by a result ate its own prefix, and
+  nested `runfile` errors lost the inner `SYNTAX ERROR` (the pre-existing
+  shell checks failed on this host).
+- **Hand-written scalar loops for array work.**  N-dimensional take/drop,
+  decode/encode, Key grouping, path scans, lowercase/trim/width and list
+  membership all stepped with `while`/indices where gk already has `ss`,
+  `&`, `|`, `?`, `=`, `in`, `#` and vector arithmetic.  JSON input and
+  output each copied the same quote/escape scanner.
+- **Dead apparatus.**  The compiler carried a write-only node column (`zp`),
+  dead helpers (`tk2m`, `dr2m`, `encl`, `rotate2`, `take2`, `drop2`, `fmt`,
+  `atpos`, `zrops`, `fnumtxt`), duplicate `axn`/`Q0` definitions and
+  copy-pasted At update paths; the test harness copied the same normalizer
+  and runner into three files.
+- **Two manuals.**  A 900-line README restated `SPEC.md`, `DESIGN.md` and
+  `CONVENTIONS.md`; it was harder to keep true than the code.
+
+What changed, in order of commits:
+
+1. `patches/gk-stderr.patch` makes `/dev/stderr` in gk's `0:` writer use the
+   process `stderr` stream instead of reopening it.  Warnings, nested script
+   errors and ordinary output now append in order to redirected files.
+2. Dead compiler columns/helpers and duplicate definitions were deleted;
+   reversal uses gk `|` directly.
+3. The registry became one row per primitive, carrying its named
+   implementation pair and `il` inline mask; `regbuild` generates the
+   `f<name>` pairs, `inlm`/`inld`, glyph tables and lookup tables from it.
+   Inline maps were diffed byte-for-byte against the previous runtime.  The
+   generated complex lambda stubs became named helpers in `std/prim.k`.
+4. Loader paths, lowercase/trim/width, file-existence checks and JSON key
+   handling use one shared scanner / array operations; `gkstrim` is one
+   vector expression.  `gk`'s `in` replaced manual membership loops in
+   compiler state, runfile recursion and library helpers.
+5. `take2m`/`drop2m` and `decode2`/`encode2` compute coordinates, masks and
+   recurrences over vectors.  Key cells use `?` and `=` at every rank, so
+   `groupidx` was deleted.  At update paths collapsed to one tail.
+6. All three test runners share `t/harness.k`; the README is now a signpost
+   and the details live in the topic documents.
+
+Things intentionally left alone: the dynamic name-class branch compiler
+(function vs array/operator retargeting requires re-parsing variants), the
+lazy dyadic-body source cache (measured 25× on compile-heavy dfns), compiler
+node-table lowering, gk's array model, and optional library internals whose
+loops encode table schemas or persistence semantics.  No runtime result
+cache, second runtime or external dependency was added.
+
 ## Positioning: a thin APL compatibility layer on gk
 
 gkapl is a thin APL **compatibility layer** over gk (K).  It is deliberately
@@ -73,14 +130,16 @@ Performance work belongs in **translation and lowering**:
 
 - The parser/compiler turns APL into gk source and prefers direct gk
   expressions for primitive applications.
-- `std/registry.k` holds the static primitive/operator registry as flat
-  data rows (`regr`) plus inline implementation rows (`inlr`).  Common
-  primitives map to direct K implementation globals (`+` → `add2`,
-  `<` → `lt2`, …), so the compiler emits `add2[Vx;1j]` instead of a generic
-  runtime dispatch.  `regbuild[]` derives dictionaries and lookup tables
-  directly from those rows, builds the glyph table as a dense codepoint
-  vector `gdt` instead of `"p",$cp` string keys, and defines the `f<name>`
-  pairs as direct globals instead of copying pairs through per-entry dicts.
+- `std/registry.k` holds one flat declaration row per primitive/operator.
+  A function row carries its canonical name, kind, glyph, aliases, named
+  implementation pair and properties (including the `il` inline mask:
+  1 monadic, 2 dyadic).  Common primitives map to direct K helper globals
+  (`+` → `add2`, `<` → `lt2`, …), so the compiler emits `add2[Vx;1j]`
+  instead of a generic runtime dispatch.  `regbuild[]` generates the
+  `f<name>` pair globals, `inlm`/`inld` inline maps, dense codepoint glyph
+  table `gdt`, `dfnglyph`, dispatch dictionaries and reduce/scan/each
+  lookup functions from that single table; there is no parallel `inlr`
+  table and no per-entry dict copy.
 - Dfn bodies are compiled to gk lambdas and invoked directly once compiled.
   The monadic body is compiled eagerly; the dyadic body is compiled on its
   first call and its source is cached (the compiled lambda is cached for
@@ -181,7 +240,8 @@ more layers around it.
 | gk dynamic `params[]` pool + removing dead `locals[]` pool | fixed 2.1 MB + 4.26 MB pools | ~6.3 MB saved in empty runtime | keep, memory |
 | Workspace `)save`/`)load` and global-assignment source replay (`wssrc`) | source retention and serialization tables for workspace snapshots | feature removed | remove, performance over completeness |
 | lazy dyadic dfn compilation | compile monadic and dyadic bodies eagerly; `days1` 165 ms, `dsprenest` 870 ms, `dfns` load 5.80 s / 31.3 MB RSS | monadic eager, dyadic first-call source cache; `days1` 14 ms, `dsprenest` 24 ms, `dfns` 2.00 s / 25.1 MB RSS | compile unused valence on first call, keep |
-| flat registry data and direct globals | per-entry `def*`→`defreg`→`mkd` chain and dict copies; `registry.k` load 81 ms (Linux host) | flat `regr`/`inlr` rows, dense codepoint `gdt`, direct `f<name>` pairs and batched lookup getters; ~11 ms | remove layer copies, keep |
+| flat registry data and direct globals | per-entry `def*`→`defreg`→`mkd` chain and dict copies; `registry.k` load 81 ms (Linux host) | flat rows, dense codepoint `gdt`, generated direct `f<name>` pairs and batched lookup getters; ~11 ms | remove layer copies, keep |
+| single registry declaration | `f<name>` pair globals, `regr` metadata and `inlr` lowerings described the same primitive three times | one row per primitive with named impl pair and `il` mask; `regbuild` derives pair, glyph, dispatch and inline tables; `inlm`/`inld` verified identical | one source of truth, keep |
 | compiler node table and source joins | `zp::zp,,i` and `@[...]` copy-amends per node, repeated string concat in `sx`/`cltxt` | preallocated columns with native index writes, one native `,/` join, sliced tokens; ~4% on simple dfn, larger on big bodies | remove quadratic copies, keep |
 | direct `.r` builtin pairs | 200 wrapper lambdas in `std/builtins.k`; load ~3.6 ms | direct `.r` verb pairs; load ~1.5 ms and 200 fewer retained lambdas | remove wrappers, keep |
 | lazy curl resolution (`std/sys.k`) | startup shell probe ~4.8 ms (sys load ~11.7 ms) | resolve on first `⎕curl`/`⎕http`/`⎕ws` use; sys load ~5.9 ms | remove startup shell call, keep |
@@ -218,13 +278,41 @@ reference points (absolute values vary by machine).
 | simple 160-line dfn `runstr` | 404 ms | 231 ms |
 | `lib/dfns/dfns.gkapl` load (wall / max RSS) | 5.80 s / 31.3 MB | 2.00 s / 25.1 MB |
 
+### ATW refactor measurements (Linux x86-64, 2027-01-02)
+
+Measured by alternating the same `bin/gk` and an `efb5c7c` worktree with the
+current tree on one 1-vCPU host (9 runs for in-process `\t`, 3 for the
+1.8 s `dfns` load and 9 for short wall runs); values are min / median.
+This host has noticeable scheduling noise, so differences of a few percent
+are not significant.  RSS is gk's max RSS via `wait4` and also varies by a
+few MB run to run.  All functional suites stayed green throughout.
+
+| Measurement | `efb5c7c` | after |
+|---|---:|---:|
+| `printf 'x←1+1\n' \| bin/gkapl` wall / RSS | 82.9 / 87.3 ms, 22.0 / 23.8 MB | 83.2 / 87.9 ms, 21.8 / 21.9 MB |
+| empty `bin/gkapl` wall | 78.5 / 79.6 ms | 78.9 / 81.7 ms |
+| `load.k` full standard library (in-process) | 68.25 / 71.24 ms | 66.67 / 73.12 ms |
+| `registry.k` load | 11.56 / 12.38 ms | 12.17 / 12.98 ms |
+| `builtins.k` load | 1.67 / 1.74 ms | 1.66 / 1.84 ms |
+| `sys.k` reload | 5.95 / 6.35 ms | 5.65 / 6.07 ms |
+| 160-line simple dfn compile | 86.72 / 91.09 ms | 89.90 / 94.89 ms |
+| `days1` (20-line dfn compile) | 13.19 / 13.99 ms | 13.08 / 14.83 ms |
+| `dsprenest` (43-line nested dfn compile) | 23.35 / 24.78 ms | 24.01 / 25.33 ms |
+| `lib/dfns/dfns.gkapl` load (wall) | 1787 / 1805 ms | 1727 / 1763 ms |
+
+No measured path regressed materially; `dfns` load was slightly faster and
+the other timings stayed within run-to-run noise.  The refactors reduce code
+and duplicate state rather than trading runtime machinery for speed; no
+cache layer was added.
+
 ## Module boundaries
 
 - `std/lex.k`: UTF-8 APL lexer; glyph/punctuation data comes from the
   registry-derived codepoint table `gdt` and `dfnglyph`.
 - `std/registry.k`: single declaration point for primitives/operators as
-  flat rows (`regr`/`inlr`) plus load-time derived tables and inline
-  implementation names.
+  flat rows (fn rows carry their named implementation pair and `il` inline
+  mask); `regbuild` derives glyph tables, dispatch, inline maps and the
+  `f<name>` pair globals at load time.
 - `std/comp.k`: parser/compiler; preallocated node table, lazy dyadic dfn
   compilation with token syntax checks, lowering and generated gk code.
 - `std/prim.k`: primitive helpers; prefer one-line gk wrappers and minimal

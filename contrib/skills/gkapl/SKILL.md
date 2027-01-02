@@ -68,8 +68,10 @@ write tests for the language, or use APL's array notation for computation.
   script
   relative paths resolve against the current script directory first, then
   CWD.  Absolute package paths may name the `.gkapl` file, its package
-  folder, or a suffixless basename.  Startup is ~15-20 ms; `'all'` adds the
-  lib load cost.  See `docs/GK.md` for gk runtime quirks.
+  folder, or a suffixless basename.  On the Linux reference host `load.k`
+  loads the standard library in ~60 ms in-process (~85–90 ms wall for a
+  script run including gk); `'all'` adds the lib load cost.  See `docs/GK.md`
+  for gk runtime quirks.
 - Requires `<runtime>/bin/gk`.
 
 ## 2. Agent invocation contract
@@ -500,9 +502,10 @@ elements with scalar control flow.
    horizontal whitespace runs; newlines remain significant, so multiline
    output must match its line structure.
 5. For missing functionality, check `docs/SPEC.md` first; if a primitive is
-   genuinely absent, add an entry to `std/registry.k` (implementation helpers
-   in `std/prim.k`, operator constructors in `std/ops.k`) or evaluate a gk
-   expression via K mode / helper with `gkapl.runstr`.
+   genuinely absent, add one row to the single `regr` table in
+   `std/registry.k` (implementation helpers in `std/prim.k`, operator
+   constructors in `std/ops.k`) or evaluate a gk expression via K mode /
+   helper with `gkapl.runstr`.
 
 ## 6. Examples with expected output
 

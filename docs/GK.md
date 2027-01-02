@@ -199,13 +199,15 @@ gkapl internals.  These notes describe gk v5.6.0, the pinned version in
   definition.  Nested dfns that capture outer locals and dfn operators
   evaluate their cached dyadic source inside the dispatcher's lexical scope;
   top-level non-capturing dfns cache the compiled dyadic lambda.
-- `std/registry.k` is a flat data registry (`regr` rows and `inlr` inline
-  rows) rather than per-entry dicts.  Derived state includes the dense
-  codepoint glyph table `gdt`, `dfnglyph`, direct `f<name>` pair globals
-  and generated reduce/scan/each lookup functions; the old `reg`/`gd`/
-  `freg` dict copies are gone.  `std/builtins.k` exposes `.r` verbs directly
-  as pairs, and `std/sys.k` resolves curl on first use instead of probing
-  the shell at startup.
+- `std/registry.k` is one flat declaration table (`regr` rows) rather than
+  per-entry dicts or a separate inline table: each fn row carries its named
+  implementation pair and `il` inline mask.  `regbuild[]` derives the dense
+  codepoint glyph table `gdt`, `dfnglyph`, direct `f<name>` pair globals,
+  `inlm`/`inld` inline maps, operator dispatch and generated reduce/scan/
+  each lookup functions from those rows; the old `reg`/`gd`/`freg` dict
+  copies are gone.  `std/builtins.k` exposes `.r` verbs directly as pairs,
+  and `std/sys.k` resolves curl on first use instead of probing the shell at
+  startup.
 - `load.k` loads the standard library `std/` by default; optional APL
   packages in `lib/<name>/<name>.gkapl` are loaded manually via
   `⎕loadlib 'name'` / `gkapl.loadlib` (`'lib'`/`'all'` loads all optional

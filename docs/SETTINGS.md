@@ -153,7 +153,9 @@ diagnostics are appended rather than truncated or overwritten.
   colon-separated `GKAPLPATH`, trying `<dir>/<name>/<name>.gkapl` then
   `<dir>/<name>.gkapl`.  `load.k` is
   idempotent and can be loaded at any time from a K process; run other
-  scripts with `gkapl.runfile` / `⎕runfile`.  Startup is ~15-20 ms.
+  scripts with `gkapl.runfile` / `⎕runfile`.  On the Linux reference host
+  the full `load.k` standard-library load is ~60 ms in-process and a script
+  run is ~85–90 ms wall including gk (see `docs/DESIGN.md`).
 - Root namespace is `.k`; the APL layer lives in `.k.gkapl`; optional
   crypto lives in `.k.crypto` and gkapldb in `.k.gkapldb` after loading
   their lib modules:
