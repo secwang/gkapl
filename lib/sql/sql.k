@@ -59,70 +59,14 @@ sqtof::{[v] t:4:v; $[(t=2)|(t=(-2)); v; $[(t=1)|(t=(-1))|(t=8)|(t=(-8)); 0.0+v; 
 sqtos::{[v] t:4:v; $[(t=4)|(t=(-4)); v; $[(t=3)|(t=(-3)); `$v; `$$v]]}
 sqcast::{[v;proto] t:4:proto; $[(t=(-8)); sqtoi[v]; $[(t=(-2)); sqtof[v]; $[(t=(-4)); sqtos[v]; v]]]}
 sqstr::{[x] t:4:x; $[(t=4)|(t=(-4)); $x; x]}
-sqlikem::{[s;p] bs:ic cvec s; bp:ic cvec p; ns:#bs; np:#bp; si:0; pi:0; st:-1; mt:0; go:1;
- while[go;
-  if[si<ns;
-    cok:0;
-    if[pi<np;
-      if[(bp@pi)=95; si+:1; pi+:1; cok:1];
-      c2:0;
-      if[(cok=0)&(pi<np); if[(bp@pi)=37; st:pi; mt:si; pi+:1; cok:1]];
-      c3:0;
-      if[(cok=0)&(pi<np); if[(bp@pi)=(bs@si); si+:1; pi+:1; cok:1]];
-    ];
-    if[cok=0; if[st<0; :0]; pi:st+1; mt+:1; si:mt];
-  ];
-  if[~(si<ns); go:0];
- ];
- go:1;
- while[go;
-  if[pi<np;
-    if[(bp@pi)=37; pi+:1];
-  ];
-  if[~(pi<np); go:0];
-  if[pi<np;
-    if[~((bp@pi)=37); go:0];
-  ];
- ];
- $[pi=np;1;0]}
+sqlikem::{[s;p] bs:ic cvec s; bp:ic cvec p; ns:#bs; np:#bp; si:0; pi:0; st:-1; mt:0; go:1; while[go; if[si<ns; cok:0; if[pi<np; if[(bp@pi)=95; si+:1; pi+:1; cok:1]; c2:0; if[(cok=0)&(pi<np); if[(bp@pi)=37; st:pi; mt:si; pi+:1; cok:1]]; c3:0; if[(cok=0)&(pi<np); if[(bp@pi)=(bs@si); si+:1; pi+:1; cok:1]]; ]; if[cok=0; if[st<0; :0]; pi:st+1; mt+:1; si:mt]; ]; if[~(si<ns); go:0]; ]; go:1; while[go; if[pi<np; if[(bp@pi)=37; pi+:1]; ]; if[~(pi<np); go:0]; if[pi<np; if[~((bp@pi)=37); go:0]; ]; ]; $[pi=np;1;0]}
 sqlike::{[lv;rv] p:sqstr[rv]; if[sqisat[lv]; :sqlikem[sqstr[lv];p]]; s:sqstr[lv]; o:0#0; i:0; while[i<#s; o:o,sqlikem[s@i;p]; i+:1]; o}
 sqrepeach::{[x;m] o:0#x; i:0; while[i<#x; j:0; while[j<m; o:o,(x@i); j+:1]; i+:1]; o}
 sqrepvec::{[x;m] o:0#x; i:0; while[i<m; o:o,x; i+:1]; o}
 sqcolexp::{[x;bef;aft] y:sqrepeach[x;aft]; $[(bef=1); y; sqrepvec[y;bef]]}
 sqfromctx::{[refs] nt:#refs; tbs:kv 0#0; ns:0#0j; als:kv 0#0; i:0; while[i<nt; p:refs@i; tn:p@0; al:p@1; t:sqlget[tn]; vls:t[]; n:#(vls@0); tbs:tbs,,t; ns:ns,,n; als:als,,al; i+:1]; sqn::1; i:0; while[i<nt; sqn::sqn*ns@i; i+:1]; ctx:.(); uc:.(); i:0; while[i<nt; p:refs@i; tn:p@0; al:p@1; t:tbs@i; bef:1; j:0; while[j<i; bef:bef*ns@j; j+:1]; aft:1; j:i+1; while[j<nt; aft:aft*ns@j; j+:1]; ks:!t; vls:t[]; m:#ks; k:0; et:.(); while[k<m; cn:ks@k; ec:sqcolexp[vls@k;bef;aft]; et:sqlput[et;cn;ec]; if[~(sqinlist[cn;!uc]); uc:sqlput[uc;cn;ec]]; k+:1]; ctx:sqlput[ctx;al;et]; if[~(al~tn); ctx:sqlput[ctx;tn;et]]; i+:1]; sqlctx::ctx; sqctxu::uc}
 
-sqjoinctx::{[refs;jts;ons] nt:#refs; p:refs@0; tn:p@0; al:p@1; t:sqlget[tn]; cur:.(); cur:sqlput[cur;al;t]; als:kv 0#0; als:als,,al; atns:kv 0#0; atns:atns,,tn; n:#((t[])@0); i:1;
- while[i<nt;
-  p:refs@i; ntn:p@0; nal:p@1; tb:sqlget[ntn]; m:#((tb[])@0); jt:jts@i; on:ons@i;
-  cand:.(); uc:.(); j:0;
-  while[j<#als; aa:als@j; dt:cur[aa]; ks:!dt; vls:dt[]; et:.(); k:0;
-   while[k<#ks; cn:ks@k; ec:sqrepeach[vls@k;m]; et:sqlput[et;cn;ec]; if[~sqinlist[cn;!uc]; uc:sqlput[uc;cn;ec]]; k+:1];
-   cand:sqlput[cand;aa;et]; if[~(aa~(atns@j)); cand:sqlput[cand;atns@j;et]];
-   j+:1];
-  ks:!tb; vls:tb[]; et:.(); k:0;
-  while[k<#ks; cn:ks@k; ec:sqrepvec[vls@k;n]; et:sqlput[et;cn;ec]; if[~sqinlist[cn;!uc]; uc:sqlput[uc;cn;ec]]; k+:1];
-  cand:sqlput[cand;nal;et]; if[~(nal~ntn); cand:sqlput[cand;ntn;et]];
-  sqlctx::cand; sqctxu::uc;
-  candrows:!n*m; mask:(n*m)#1;
-  if[~((4:on)=6); mk:sqeval[on;candrows]; mask:sqasvec[mk;n*m]];
-  li:0#0j; rj:0#0j; rmatch:m#0; a:0;
-  while[a<n; any:0; b:0;
-   while[b<m; kk:(a*m)+b; if[((mask@kk)=1); li:li,(0j+a); rj:rj,(0j+b); any:1; rmatch[b]:1]; b+:1];
-   if[(jt~`left)&(any=0); li:li,(0j+a); rj:rj,(0j+m)]; a+:1];
-  if[jt~`right; b:0; while[b<m; if[(rmatch@b)=0; li:li,(0j+n); rj:rj,(0j+b)]; b+:1]];
-  ncur:.(); j:0;
-  while[j<#als; aa:als@j; dt:cur[aa]; ks:!dt; vls:dt[]; et:.(); k:0;
-   while[k<#ks; cn:ks@k; c:vls@k; c2:c,sqdefval[c]; et:sqlput[et;cn;c2@li]; k+:1];
-   ncur:sqlput[ncur;aa;et]; j+:1];
-  et:.(); ks:!tb; vls:tb[]; k:0;
-  while[k<#ks; cn:ks@k; c:vls@k; c2:c,sqdefval[c]; et:sqlput[et;cn;c2@rj]; k+:1];
-  ncur:sqlput[ncur;nal;et]; cur:ncur; als:als,,nal; atns:atns,,ntn; n:#li; i+:1];
- fctx:.(); uc:.(); j:0;
- while[j<#refs; p:refs@j; tn:p@0; al:p@1; et:cur[al];
-  fctx:sqlput[fctx;al;et]; if[~(al~tn); fctx:sqlput[fctx;tn;et]];
-  ks:!et; k:0; while[k<#ks; cn:ks@k; if[~sqinlist[cn;!uc]; uc:sqlput[uc;cn;et[cn]]]; k+:1];
-  j+:1];
- sqlctx::fctx; sqctxu::uc; sqn::n}
+sqjoinctx::{[refs;jts;ons] nt:#refs; p:refs@0; tn:p@0; al:p@1; t:sqlget[tn]; cur:.(); cur:sqlput[cur;al;t]; als:kv 0#0; als:als,,al; atns:kv 0#0; atns:atns,,tn; n:#((t[])@0); i:1; while[i<nt; p:refs@i; ntn:p@0; nal:p@1; tb:sqlget[ntn]; m:#((tb[])@0); jt:jts@i; on:ons@i; cand:.(); uc:.(); j:0; while[j<#als; aa:als@j; dt:cur[aa]; ks:!dt; vls:dt[]; et:.(); k:0; while[k<#ks; cn:ks@k; ec:sqrepeach[vls@k;m]; et:sqlput[et;cn;ec]; if[~sqinlist[cn;!uc]; uc:sqlput[uc;cn;ec]]; k+:1]; cand:sqlput[cand;aa;et]; if[~(aa~(atns@j)); cand:sqlput[cand;atns@j;et]]; j+:1]; ks:!tb; vls:tb[]; et:.(); k:0; while[k<#ks; cn:ks@k; ec:sqrepvec[vls@k;n]; et:sqlput[et;cn;ec]; if[~sqinlist[cn;!uc]; uc:sqlput[uc;cn;ec]]; k+:1]; cand:sqlput[cand;nal;et]; if[~(nal~ntn); cand:sqlput[cand;ntn;et]]; sqlctx::cand; sqctxu::uc; candrows:!n*m; mask:(n*m)#1; if[~((4:on)=6); mk:sqeval[on;candrows]; mask:sqasvec[mk;n*m]]; li:0#0j; rj:0#0j; rmatch:m#0; a:0; while[a<n; any:0; b:0; while[b<m; kk:(a*m)+b; if[((mask@kk)=1); li:li,(0j+a); rj:rj,(0j+b); any:1; rmatch[b]:1]; b+:1]; if[(jt~`left)&(any=0); li:li,(0j+a); rj:rj,(0j+m)]; a+:1]; if[jt~`right; b:0; while[b<m; if[(rmatch@b)=0; li:li,(0j+n); rj:rj,(0j+b)]; b+:1]]; ncur:.(); j:0; while[j<#als; aa:als@j; dt:cur[aa]; ks:!dt; vls:dt[]; et:.(); k:0; while[k<#ks; cn:ks@k; c:vls@k; c2:c,sqdefval[c]; et:sqlput[et;cn;c2@li]; k+:1]; ncur:sqlput[ncur;aa;et]; j+:1]; et:.(); ks:!tb; vls:tb[]; k:0; while[k<#ks; cn:ks@k; c:vls@k; c2:c,sqdefval[c]; et:sqlput[et;cn;c2@rj]; k+:1]; ncur:sqlput[ncur;nal;et]; cur:ncur; als:als,,nal; atns:atns,,ntn; n:#li; i+:1]; fctx:.(); uc:.(); j:0; while[j<#refs; p:refs@j; tn:p@0; al:p@1; et:cur[al]; fctx:sqlput[fctx;al;et]; if[~(al~tn); fctx:sqlput[fctx;tn;et]]; ks:!et; k:0; while[k<#ks; cn:ks@k; if[~sqinlist[cn;!uc]; uc:sqlput[uc;cn;et[cn]]]; k+:1]; j+:1]; sqlctx::fctx; sqctxu::uc; sqn::n}
 
 / ---- expression evaluation ----
 sqbin::{[op;l;r] if[op~`add;:l+r]; if[op~`sub;:l-r]; if[op~`mul;:l*r]; if[op~`div;:l%r]; if[op~`eq;:l=r]; if[op~`lt;:l<r]; if[op~`gt;:l>r]; if[op~`le;:~(l>r)]; if[op~`ge;:~(l<r)]; if[op~`ne;:~(l=r)]; if[op~`and;:l&r]; if[op~`or;:l|r]; '"SQL OP ERROR"}
