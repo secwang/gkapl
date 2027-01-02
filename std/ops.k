@@ -11,34 +11,9 @@ invtry:{[f]if[1; r:@[{invof x};f;:]; :($[(r@0)=0; r@1; nul])]}
 invof:{[f]if[1; r:invfind f; if[~nul~r; :r]; :('"DOMAIN ERROR")]}
 optname:{[v] (4:v)=(-3)}
 optpair:{[v] $[((4:v)=0)&((#v)=2); optname[v@0]; 0]}
-optnorm:{[r]if[1;
-  out:kv 0#0;
-  if[(#r)=0; :out];
-  if[isat r; :,("";r)];
-  if[optpair r; :,r];
-  if[((4:r)<0); '"DOMAIN ERROR"];
-  n:#r; i:0;
-  while[i<n;
-    it:r@i;
-    if[~optpair it; '"DOMAIN ERROR"];
-    out:out,,it;
-    i+:1];
-  :(out)]}
-optget:{[nm;d]if[1;
-  n:#vopt; out:d; qn:qlc nm; i:0;
-  while[i<n;
-    p:vopt@i; pn:p@0;
-    if[((4:pn)=(-3))&((#pn)>0);
-      if[(qlc pn)~qn; out:p@1]];
-    i+:1];
-  :(out)]}
-optprinc:{[d]if[1;
-  n:#vopt; out:d; i:0;
-  while[i<n;
-    p:vopt@i; pn:p@0;
-    if[((4:pn)=(-3))&((#pn)=0); out:p@1];
-    i+:1];
-  :(out)]}
+optnorm:{[r]if[1; out:kv 0#0; if[(#r)=0; :out]; if[isat r; :,("";r)]; if[optpair r; :,r]; if[((4:r)<0); '"DOMAIN ERROR"]; n:#r; i:0; while[i<n; it:r@i; if[~optpair it; '"DOMAIN ERROR"]; out:out,,it; i+:1]; :(out)]}
+optget:{[nm;d]if[1; n:#vopt; out:d; qn:qlc nm; i:0; while[i<n; p:vopt@i; pn:p@0; if[((4:pn)=(-3))&((#pn)>0); if[(qlc pn)~qn; out:p@1]]; i+:1]; :(out)]}
+optprinc:{[d]if[1; n:#vopt; out:d; i:0; while[i<n; p:vopt@i; pn:p@0; if[((4:pn)=(-3))&((#pn)=0); out:p@1]; i+:1]; :(out)]}
 vapply1:{[a] ap1[a@0;a@1]}
 vapply2:{[a] ap2[a@0;a@1;a@2]}
 vcallm:{[f;o;x]if[1; old:vopt; vopt::o; z:@[vapply1;(f;x);:]; vopt::old; :($[(z@0)=1; ' (z@1); z@1])]}
@@ -101,25 +76,11 @@ scanfb:{[f;x;n]if[1; rgsetf f; :(scanfb1[x;n])]}
 / seeded left scan: seed f\ x returns seed followed by the n left-fold updates
 scanl1:{[s;x;n]if[1; fl:rgd; l:kv((n+1)#0); l[0]:s; acc:s; i:0; while[i<n; acc:call2[fl;acc;x@i]; l[i+1]:acc; i+:1]; :(prv l)]}
 scanlgen:{[f;s;x]if[1; rgsetd f; :(scanl1[s;x;axn x])]}
-scanleft:{[f;s;x]if[1;
-  if[((f~fplus)|(f~ftimes)|(f~ffloor)|(f~fceiling))&((rnk x)<2); :scanlast[f;cat2[s;x]]];
-  if[isat x; :scanlgen[f;s;,x]];
-  if[(rnk x)=1; :scanlgen[f;s;x]];
-  :((scanleft[f;s;])' x)]}
-scanleftax:{[f;s;x]if[1;
-  r:rnk x;
-  :($[(r<2); scanleft[f;s;x]; trperm[scanleft[f;s;trperm[x;axperm[r;0]]];invperm[axperm[r;0]]]])]}
+scanleft:{[f;s;x]if[1; if[((f~fplus)|(f~ftimes)|(f~ffloor)|(f~fceiling))&((rnk x)<2); :scanlast[f;cat2[s;x]]]; if[isat x; :scanlgen[f;s;,x]]; if[(rnk x)=1; :scanlgen[f;s;x]]; :((scanleft[f;s;])' x)]}
+scanleftax:{[f;s;x]if[1; r:rnk x; :($[(r<2); scanleft[f;s;x]; trperm[scanleft[f;s;trperm[x;axperm[r;0]]];invperm[axperm[r;0]]]])]}
 / Seeded scan along one axis: last axis uses scanleft, first axis uses
 / scanleftax, and any other axis is transposed to the end and back.
-scanseedax:{[f;ax;s;x]if[1;
-  r:rnk x;
-  if[r=0; '"RANK ERROR"];
-  ai:axck[ax;x];
-  if[r=1; :scanleft[f;s;x]];
-  if[ai=(r-1); :scanleft[f;s;x]];
-  if[ai=0; :scanleftax[f;s;x]];
-  p:axperm[r;ai];
-  :(trperm[scanleft[f;s;trperm[x;p]];invperm p])]}
+scanseedax:{[f;ax;s;x]if[1; r:rnk x; if[r=0; '"RANK ERROR"]; ai:axck[ax;x]; if[r=1; :scanleft[f;s;x]]; if[ai=(r-1); :scanleft[f;s;x]]; if[ai=0; :scanleftax[f;s;x]]; p:axperm[r;ai]; :(trperm[scanleft[f;s;trperm[x;p]];invperm p])]}
 
 / named registry handlers (keep std/registry.k entries short)
 rfplus:{[x] $[isivec[x]; redplus x; +/x]}
@@ -198,167 +159,24 @@ powdp:{[f;n;x;y]if[1; v:y; i:0; while[i<n; v:ap2[f;x;v]; i+:1]; :(v)]}
 powdn:{[f;n;x;y]if[1; v:y; i:0; while[i<n; v:invdy[f;x;v]; i+:1]; :(v)]}
 powm:{[f;n;x] $[n=0; x; $[n<0; powmn[f;-n;x]; powmp[f;n;x]]]}
 powd:{[f;n;x;y] $[n=0; y; $[n<0; powdn[f;-n;x;y]; powdp[f;n;x;y]]]}
-oppowraw:{[f;r]if[1;
-  mf:{[x] $[isfn r; powfnm[f;r;x]; $[isat r; powm[f;r;x]; nyi x]]};
-  df:{[x;y] $[isfn r; powfnd[f;r;x;y]; $[isat r; powd[f;r;x;y]; nyi2[x;y]]]};
-  :((mf;df))]}
-oppow:{[f;r]if[1;
-  p:oppowraw[f;r];
-  if[(~isfn r)&isat r;
-    invf:invtry f;
-    if[~nul~invf;
-      if[r>0; invadd[p;oppowraw[invf;r]]];
-      if[r<0; invadd[p;oppowraw[f;-r]]]];
-  ];
-  :(p)]}
+oppowraw:{[f;r]if[1; mf:{[x] $[isfn r; powfnm[f;r;x]; $[isat r; powm[f;r;x]; nyi x]]}; df:{[x;y] $[isfn r; powfnd[f;r;x;y]; $[isat r; powd[f;r;x;y]; nyi2[x;y]]]}; :((mf;df))]}
+oppow:{[f;r]if[1; p:oppowraw[f;r]; if[(~isfn r)&isat r; invf:invtry f; if[~nul~invf; if[r>0; invadd[p;oppowraw[invf;r]]]; if[r<0; invadd[p;oppowraw[f;-r]]]]; ]; :(p)]}
 
 shapesame:{[res]if[1; n:#res; s:^res@0; ok:1; if[depth[res@0]>1; ok:0]; i:1; while[i<n; if[~((^res@i)~s); ok:0]; if[depth[res@i]>1; ok:0]; i+:1]; :(ok)]}
 mixresf:{[res;fsh]if[1; n:#res; :($[(n=0); 0#0j; $[shapesame[res]; joinres[res;fsh]; res]])]}
 
-keyone:{[f;x;y]if[1;
-  xs:$[isat x; ,x; x];
-  ks:?xs;
-  gs:=xs;
-  n:#ks;
-  if[n=0; :0#0j];
-  res:kv(n#0);
-  i:0;
-  while[i<n;
-    k:ks@i;
-    idx:gs@i;
-    g:$[isat y; y; y@idx];
-    res[i]:ap2[f;k;g];
-    i+:1];
-  :(mixresf[res;,n])]}
-opkey:{[f]if[1;
-  mf:{[y] keyone[f;y;!(tally y)]};
-  df:{[x;y] keyone[f;x;y]};
-  :((mf;df))]}
+keyone:{[f;x;y]if[1; xs:$[isat x; ,x; x]; ks:?xs; gs:=xs; n:#ks; if[n=0; :0#0j]; res:kv(n#0); i:0; while[i<n; k:ks@i; idx:gs@i; g:$[isat y; y; y@idx]; res[i]:ap2[f;k;g]; i+:1]; :(mixresf[res;,n])]}
+opkey:{[f]if[1; mf:{[y] keyone[f;y;!(tally y)]}; df:{[x;y] keyone[f;x;y]}; :((mf;df))]}
 
-snorm:{[g;r]if[1;
-  if[isat g; :((r#g);(r#1))];
-  if[(rnk g)=1;
-    n:#g;
-    if[n=1; :((r#g@0);(r#1))];
-    if[n=r; :(g;(r#1))];
-    '"DOMAIN ERROR"];
-  if[(rnk g)=2;
-    sh:^g;
-    if[((sh@0)=2)&((sh@1)=r); :((g@0);(g@1))];
-    if[((sh@0)=2)&((sh@1)=1)&(r=1); :((,((g@0)@0));(,((g@1)@0)))];
-    '"DOMAIN ERROR"];
-  :('"DOMAIN ERROR")]}
-stencil1:{[f;y;w;m]if[1;
-  n:#y; fv:fillof y;
-  if[n=0; :0#0j];
-  np:1+((n-1) div m);
-  bf:(w-1) div 2;
-  res:kv 0#0;
-  i:0;
-  while[i<np;
-    c:i*m; st:c-bf;
-    pl:0|(-st); pr:0|((st+w)-n);
-    win:kv 0#0;
-    j:0;
-    while[j<w;
-      idx:st+j;
-      if[((idx<0)|(~(idx<n))); win:win,,fv];
-      if[~((idx<0)|(~(idx<n))); win:win,,y@idx];
-      j+:1];
-    res:res,,ap2[f;pl-pr;win];
-    i+:1];
-  :(mixresf[res;,np])]}
-stencil2:{[f;y;w0;w1;m0;m1]if[1;
-  sh:^y; nr:sh@0; nc:sh@1; fv:fillof y;
-  if[((nr=0)|(nc=0)); :0#0j];
-  np0:1+((nr-1) div m0);
-  np1:1+((nc-1) div m1);
-  b0:(w0-1) div 2; b1:(w1-1) div 2;
-  res:kv 0#0;
-  i:0;
-  while[i<np0;
-    cr:i*m0; sr:cr-b0;
-    pu:0|(-sr); pd:0|((sr+w0)-nr);
-    j:0;
-    while[j<np1;
-      cc:j*m1; sc:cc-b1;
-      pl:0|(-sc); pr:0|((sc+w1)-nc);
-      flat:kv 0#0;
-      a:0;
-      while[a<w0;
-        ri:sr+a;
-        b:0;
-        while[b<w1;
-          cxi:sc+b;
-          if[((ri<0)|(~(ri<nr))); flat:flat,,fv];
-          if[(~(ri<0))&(ri<nr); if[((cxi<0)|(~(cxi<nc))); flat:flat,,fv]; if[~((cxi<0)|(~(cxi<nc))); flat:flat,,((y@ri)@cxi)]];
-          b+:1];
-        a+:1];
-      win:rs[(w0;w1);flat];
-      pads:(pu-pd),(pl-pr);
-      res:res,,ap2[f;pads;win];
-      j+:1];
-    i+:1];
-  :(mixresf[res;(np0;np1)])]}
+snorm:{[g;r]if[1; if[isat g; :((r#g);(r#1))]; if[(rnk g)=1; n:#g; if[n=1; :((r#g@0);(r#1))]; if[n=r; :(g;(r#1))]; '"DOMAIN ERROR"]; if[(rnk g)=2; sh:^g; if[((sh@0)=2)&((sh@1)=r); :((g@0);(g@1))]; if[((sh@0)=2)&((sh@1)=1)&(r=1); :((,((g@0)@0));(,((g@1)@0)))]; '"DOMAIN ERROR"]; :('"DOMAIN ERROR")]}
+stencil1:{[f;y;w;m] n:#y; if[n=0; :0#0j]; np:1+((n-1) div m); bf:(w-1) div 2; fv:fillof y; cs:(!np)*m; st:cs-bf; pl:0|(-st); pr:0|((st+w)-n); rp:0|((((np-1)*m)+w)-(bf+n)); pad:(bf#fv),y,(rp#fv); res:kv(np#0); i:0; while[i<np; res[i]:ap2[f;(pl@i)-pr@i;pad@((cs@i)+!w)]; i+:1]; :mixresf[res;,np]}
+stencil2:{[f;y;w0;w1;m0;m1] sh:^y; nr:sh@0; nc:sh@1; if[((nr=0)|(nc=0)); :0#0j]; np0:1+((nr-1) div m0); np1:1+((nc-1) div m1); b0:(w0-1) div 2; b1:(w1-1) div 2; rp:(b0+nr)|(((np0-1)*m0)+w0); cp:(b1+nc)|(((np1-1)*m1)+w1); pad:((rp*cp)#fillof y); yf:fl y; i:0; while[i<nr; base:((b0+i)*cp)+b1; pad[(base+!nc)]:yf@((i*nc)+!nc); i+:1]; woff:,/{(x*cp)+!w1}'!w0; res:kv((np0*np1)#0); k:0; i:0; while[i<np0; cr:i*m0; pu:0|(b0-cr); pd:0|((cr-b0+w0)-nr); j:0; while[j<np1; cc:j*m1; pl:0|(b1-cc); pr:0|((cc-b1+w1)-nc); win:rs[(w0;w1);pad@((cr*cp)+cc+woff)]; res[k]:ap2[f;(pu-pd),(pl-pr);win]; k+:1; j+:1]; i+:1]; :mixresf[res;(np0;np1)]}
+stencilN:{[f;y;w;m]if[1; sh:^y; r:#sh; if[~((#w)=r); '"DOMAIN ERROR"]; if[~((#m)=r); '"DOMAIN ERROR"]; nps:kv(r#0j); b:kv(r#0j); zero:0; i:0; while[i<r; wi:w@i; mi:m@i; if[(wi<1)|(mi<1); '"DOMAIN ERROR"]; if[(sh@i)=0; zero:1]; nps[i]:$[(sh@i)=0; 0; 1+((sh@i)-1) div mi]; b[i]:(wi-1) div 2; i+:1]; if[zero=1; :0#0j]; np:prodv nps; if[np=0; :0#0j]; psh:(b+sh)|(((nps-1)*m)+w); psize:prodv psh; pad:(psize#fillof y); yst:strd sh; pst:strd psh; ys:prodv sh; q:!ys; pidx:ys#0j; k:0; while[k<r; pidx:pidx+((((q div yst@k)!sh@k)+b@k)*pst@k); k+:1]; pad[pidx]:fl y; wst:strd w; wsize:prodv w; qw:!wsize; woff:wsize#0j; k:0; while[k<r; woff:woff+(((qw div wst@k)!w@k)*pst@k); k+:1]; ost:strd nps; o:!np; pos:np#0j; k:0; while[k<r; pos:pos+(((o div ost@k)!nps@k)*m@k)*pst@k; k+:1]; pks:kv(r#0); k:0; while[k<r; c:((o div ost@k)!nps@k); pb:0|(b@k)-(c*m@k); pa:0|((c*m@k)-(b@k)+(w@k)-(sh@k)); pks[k]:pb-pa; k+:1]; res:kv(np#0); p:0; while[p<np; win:rs[w;pad@((pos@p)+woff)]; pv:kv(r#0); k:0; while[k<r; pv[k]:pks[k]@p; k+:1]; res[p]:ap2[f;pv;win]; p+:1]; :mixresf[res;nps]]}
 stgo1:{[f;r;x]if[1; p:snorm[r;1]; w:(p@0)@0; m:(p@1)@0; :(stencil1[f;x;w;m])]}
 stgo2:{[f;r;x]if[1; p:snorm[r;2]; w:p@0; m:p@1; :(stencil2[f;x;(w@0);(w@1);(m@0);(m@1)])]}
-stencilN:{[f;y;w;m]if[1;
-  sh:^y; r:#sh;
-  if[~((#w)=r); '"DOMAIN ERROR"];
-  if[~((#m)=r); '"DOMAIN ERROR"];
-  nps:kv(r#0j); b:kv(r#0j);
-  i:0; zero:0;
-  while[i<r;
-    wi:w@i; mi:m@i;
-    if[(wi<1)|(mi<1); '"DOMAIN ERROR"];
-    if[(sh@i)=0; zero:1];
-    nps[i]:$[(sh@i)=0; 0; 1+((sh@i)-1) div mi];
-    b[i]:(wi-1) div 2;
-    i+:1];
-  if[zero=1; :0#0j];
-  np:prodv nps;
-  if[np=0; :0#0j];
-  yst:kv(r#0j); acc:1; k:r-1;
-  while[~(k<0); yst[k]:acc; acc:acc*(sh@k); k-:1];
-  xf:fl y; fv:fillof y;
-  wsize:prodv w;
-  res:kv 0#0;
-  p:0;
-  while[p<np;
-    q:p; st:kv(r#0j); pads:kv(r#0j); k:r-1;
-    while[~(k<0);
-      nk:nps@k; pk:q!nk; q:q div nk;
-      cpos:pk*(m@k); si:cpos-(b@k);
-      st[k]:si;
-      pb:0|(-si); pa:0|((si+(w@k))-(sh@k));
-      pads[k]:pb-pa;
-      k-:1];
-    win:0#xf; o:0;
-    while[o<wsize;
-      qq:o; src:0; ok:1; k:r-1;
-      while[~(k<0);
-        wk:w@k; ck:qq!wk; qq:qq div wk;
-        sk:(st@k)+ck;
-        if[(sk<0)|(~(sk<(sh@k))); ok:0];
-        if[ok=1; src:src+(sk*(yst@k))];
-        k-:1];
-      win:win,$[ok=1; xf@src; fv];
-      o+:1];
-    win:rs[w;win];
-    pv:$[(r=1); pads@0; pads];
-    res:res,,ap2[f;pv;win];
-    p+:1];
-  :(mixresf[res;nps])]}
 stgoN:{[f;g;x;rk]if[1; p:snorm[g;rk]; :(stencilN[f;x;p@0;p@1])]}
-opstencil:{[f;r]if[1;
-  mf:{[x]if[1; rk:rnk x; :($[(rk=1); stgo1[f;r;x]; $[(rk=2); stgo2[f;r;x]; stgoN[f;r;x;rk]]])]};
-  df:{[x;y] nyi2[x;y]};
-  :((mf;df))]}
-opvariant:{[f;r]if[1;
-  opts:optnorm r;
-  mf:{[x] vcallm[f;opts;x]};
-  df:{[x;y] vcalld[f;opts;x;y]};
-  :((mf;df))]}
+opstencil:{[f;r]if[1; mf:{[x]if[1; rk:rnk x; :($[(rk=1); stgo1[f;r;x]; $[(rk=2); stgo2[f;r;x]; stgoN[f;r;x;rk]]])]}; df:{[x;y] nyi2[x;y]}; :((mf;df))]}
+opvariant:{[f;r]if[1; opts:optnorm r; mf:{[x] vcallm[f;opts;x]}; df:{[x;y] vcalld[f;opts;x;y]}; :((mf;df))]}
 opaxis:{[f;a]if[1; r:nul; if[((4:f)=0)&((#f)=4); am:{[x] (f@2)[a;x]}; ad:{[x;y] (f@3)[a;x;y]}; r:(am;ad)]; if[nul~r; '"DOMAIN ERROR"]; :(r)]}
 
 / ---- inner product ----
@@ -367,54 +185,7 @@ matvec:{[f;g;x;y]if[1; m:(^x)@0; l:kv(m#0); i:0; while[i<m; l[i]:dot1[f;g;x@i;y]
 colv:{[y;j] prv ({x@j})' y}
 vecmat:{[f;g;x;y]if[1; n:(^y)@1; l:kv(n#0); j:0; while[j<n; l[j]:dot1[f;g;x;colv[y;j]]; j+:1]; :(prv l)]}
 matmat:{[f;g;x;y]if[1; m:(^x)@0; l:kv(m#0); i:0; while[i<m; l[i]:vecmat[f;g;x@i;y]; i+:1]; :(l)]}
-innerN:{[f;g;x;y]if[1;
-  rx:rnk x; ry:rnk y;
-  if[(rx=0)&(ry=0); :ap2[g;x;y]];
-  if[rx=0;
-    sy:^y; ky:sy@0; yp:$[(ry=1); 0#0j; sy@(1+!((ry-1)))];
-    yps:prodv yp; nout:yps;
-    if[nout=0; :0#0j];
-    yf:fl y; l:kv(nout#0); sfx:0;
-    while[sfx<nout;
-      terms:kv(ky#0); k:0;
-      while[k<ky; terms[k]:ap2[g;x;yf@((k*yps)+sfx)]; k+:1];
-      l[sfx]:red1[f;terms];
-      sfx+:1];
-    if[(#yp)=0; :l@0];
-    :rs[yp;prv l]];
-  if[ry=0;
-    sx:^x; kx:sx@(rx-1); xp:$[(rx=1); 0#0j; sx@(!(rx-1))];
-    xps:prodv xp; nout:xps;
-    if[nout=0; :0#0j];
-    xf:fl x; l:kv(nout#0); pfx:0;
-    while[pfx<nout;
-      terms:kv(kx#0); k:0;
-      while[k<kx; terms[k]:ap2[g;xf@((pfx*kx)+k);y]; k+:1];
-      l[pfx]:red1[f;terms];
-      pfx+:1];
-    if[(#xp)=0; :l@0];
-    :rs[xp;prv l]];
-  sx:^x; sy:^y;
-  kx:sx@(rx-1); ky:sy@0;
-  if[~((kx=ky)); '"LENGTH ERROR"];
-  xp:$[(rx=1); 0#0j; sx@(!(rx-1))];
-  yp:$[(ry=1); 0#0j; sy@(1+!((ry-1)))];
-  xps:prodv xp; yps:prodv yp; nout:xps*yps;
-  outsh:xp,yp;
-  if[nout=0; :0#0j];
-  xf:fl x; yf:fl y;
-  l:kv(nout#0);
-  pfx:0;
-  while[pfx<xps;
-    sfx:0;
-    while[sfx<yps;
-      terms:kv(kx#0); k:0;
-      while[k<kx; terms[k]:ap2[g;xf@((pfx*kx)+k);yf@((k*yps)+sfx)]; k+:1];
-      l[(pfx*yps)+sfx]:red1[f;terms];
-      sfx+:1];
-    pfx+:1];
-  if[(#outsh)=0; :l@0];
-  :(rs[outsh;prv l])]}
+innerN:{[f;g;x;y]if[1; rx:rnk x; ry:rnk y; if[(rx=0)&(ry=0); :ap2[g;x;y]]; if[rx=0; sy:^y; ky:sy@0; yp:$[(ry=1); 0#0j; sy@(1+!((ry-1)))]; yps:prodv yp; nout:yps; if[nout=0; :0#0j]; yf:fl y; l:kv(nout#0); sfx:0; while[sfx<nout; terms:kv(ky#0); k:0; while[k<ky; terms[k]:ap2[g;x;yf@((k*yps)+sfx)]; k+:1]; l[sfx]:red1[f;terms]; sfx+:1]; if[(#yp)=0; :l@0]; :rs[yp;prv l]]; if[ry=0; sx:^x; kx:sx@(rx-1); xp:$[(rx=1); 0#0j; sx@(!(rx-1))]; xps:prodv xp; nout:xps; if[nout=0; :0#0j]; xf:fl x; l:kv(nout#0); pfx:0; while[pfx<nout; terms:kv(kx#0); k:0; while[k<kx; terms[k]:ap2[g;xf@((pfx*kx)+k);y]; k+:1]; l[pfx]:red1[f;terms]; pfx+:1]; if[(#xp)=0; :l@0]; :rs[xp;prv l]]; sx:^x; sy:^y; kx:sx@(rx-1); ky:sy@0; if[~((kx=ky)); '"LENGTH ERROR"]; xp:$[(rx=1); 0#0j; sx@(!(rx-1))]; yp:$[(ry=1); 0#0j; sy@(1+!((ry-1)))]; xps:prodv xp; yps:prodv yp; nout:xps*yps; outsh:xp,yp; if[nout=0; :0#0j]; xf:fl x; yf:fl y; l:kv(nout#0); pfx:0; while[pfx<xps; sfx:0; while[sfx<yps; terms:kv(kx#0); k:0; while[k<kx; terms[k]:ap2[g;xf@((pfx*kx)+k);yf@((k*yps)+sfx)]; k+:1]; l[(pfx*yps)+sfx]:red1[f;terms]; sfx+:1]; pfx+:1]; if[(#outsh)=0; :l@0]; :(rs[outsh;prv l])]}
 isafe:{[v;lim] &/((v<lim)&(v>(-lim)))}
 safeip:{[x;y;k]if[1; if[k=0; :1]; lim:(_ sqrt[9.0e18 % k])-1.0; if[lim<1; :0]; :((isafe[fl x;lim])&isafe[fl y;lim])]}
 inner2:{[f;g;x;y]if[1; rx:rnk x; ry:rnk y; out:nul; fast:((f~rolereg[`plus])&(g~rolereg[`times])); if[(rx=0)&(ry=0); out:ap2[g;x;y]]; if[(rx=1)&(ry=1); if[fast; out:red1[f;mul2[x;y]]]; if[nul~out; out:dot1[f;g;x;y]]]; if[(rx=2)&(ry=1); if[fast; if[safeip[x;y;#y]; out:x mul y]]; if[nul~out; out:matvec[f;g;x;y]]]; if[(rx=1)&(ry=2); if[fast; if[safeip[x;y;#x]; out:(+y) mul x]]; if[nul~out; out:vecmat[f;g;x;y]]]; if[(rx=2)&(ry=2); k:$[((#x)>0); #x@0; 0]; if[fast; if[safeip[x;y;k]; out:x mul y]]; if[nul~out; out:matmat[f;g;x;y]]]; if[nul~out; out:innerN[f;g;x;y]]; :(out)]}
@@ -425,85 +196,20 @@ opinner:{[f;g]if[1; mf:{[x] inner2[f;g;x;x]}; df:{[x;y] inner2[f;g;x;y]}; :((mf;
 / outer product when the left argument is a numeric atom or vector.  Keep the
 / generic pair loop for other operations and higher-rank/mixed inputs.
 outerrange:{[x;y;lim]if[1; if[~((isint[abs 4:x])&(isint[abs 4:y])); :1]; :((isafe[fl x;lim])&isafe[fl y;lim])]}
-outertry:{[f;x;y]if[1;
-  k:0;
-  if[f~fplus; k:1]; if[f~fminus; k:2]; if[f~ftimes; k:3];
-  if[f~fdivide; k:4]; if[f~ffloor; k:5]; if[f~fceiling; k:6];
-  if[f~fless; k:7]; if[f~fgreater; k:8]; if[f~fequal; k:9];
-  if[k=0; :nul];
-  if[~(((rnk x)<2)&(numty[abs 4:x])&(numty[abs 4:y])); :nul];
-  if[(k=1)|(k=2); if[~outerrange[x;y;4000000000000000000j]; :nul]];
-  if[k=3; if[~outerrange[x;y;3037000499j]; :nul]];
-  if[k=1; :x+\y]; if[k=2; :x-\y]; if[k=3; :x*\y];
-  if[k=4; :x%\y]; if[k=5; :x&\y]; if[k=6; :x|\y];
-  if[k=7; :x<\y]; if[k=8; :x>\y]; :x=\y]}
+outertry:{[f;x;y]if[1; k:0; if[f~fplus; k:1]; if[f~fminus; k:2]; if[f~ftimes; k:3]; if[f~fdivide; k:4]; if[f~ffloor; k:5]; if[f~fceiling; k:6]; if[f~fless; k:7]; if[f~fgreater; k:8]; if[f~fequal; k:9]; if[k=0; :nul]; if[~(((rnk x)<2)&(numty[abs 4:x])&(numty[abs 4:y])); :nul]; if[(k=1)|(k=2); if[~outerrange[x;y;4000000000000000000j]; :nul]]; if[k=3; if[~outerrange[x;y;3037000499j]; :nul]]; if[k=1; :x+\y]; if[k=2; :x-\y]; if[k=3; :x*\y]; if[k=4; :x%\y]; if[k=5; :x&\y]; if[k=6; :x|\y]; if[k=7; :x<\y]; if[k=8; :x>\y]; :x=\y]}
 outer2:{[f;x;y]if[1; r:outertry[f;x;y]; if[~nul~r; :r]; xa:fl x; ya:fl y; n:#xa; m:#ya; l:kv((n*m)#0); i:0; while[i<n; j:0; while[j<m; l[(i*m)+j]:ap2[f;xa@i;ya@j]; j+:1]; i+:1]; sh:(^x),(^y); if[(#sh)=0; :l@0]; :(rs[sh;l])]}
 opouter:{[f]if[1; mf:{[x] nyi x}; df:{[x;y] outer2[f;x;y]}; :((mf;df))]}
 
 / ---- replicate / expand (slash with array left operand) ----
-repv:{[a;x]if[1; n:#a; r:kv 0#0; i:0; while[i<n; c:a@i; if[c>0; j:0; while[j<c; r:r,,x@i; j+:1]]; i+:1]; :(prv r)]}
-rep2:{[a;x]if[1;
-  if[(isat a)&(isat x); :repv[(,a);,x]];
-  if[((#^x)=1);
-    n:#x;
-    ax:$[isat a; n#a; $[((#a)=1); n#(a@0); a]];
-    :repv[ax;x]];
-  :(reprow[a;x])]}
+repv:{[a;x] :x@,/{(0|(a@x))#x}'!((#a))}
+rep2:{[a;x]if[1; if[(isat a)&(isat x); :repv[(,a);,x]]; if[((#^x)=1); n:#x; ax:$[isat a; n#a; $[((#a)=1); n#(a@0); a]]; :repv[ax;x]]; :(reprow[a;x])]}
 reprow:{[a;x]if[1; n:#a; l:kv 0#0; i:0; while[i<n; c:a@i; if[c>0; j:0; while[j<c; l:l,,x@i; j+:1]]; i+:1]; :(l)]}
 constfn:{[a]if[1; mf:{[x] a}; df:{[x;y] a}; :((mf;df))]}
 / ---- expand (backslash with array left operand) ----
 maskok:{[a]if[1; if[~isivec a; :0]; :(&/[(a=0)|(a=1)])]}
-expandv:{[a;x]if[1;
-  av:$[isat a; ,a; a];
-  f:fillof x;
-  n:#av;
-  if[~(isat x); if[~((+/av)=#x); '"LENGTH ERROR"]];
-  out:0#x;
-  xi:0; i:0;
-  while[i<n;
-    if[(av@i)=1; out:out,$[isat x; x; x@xi]; xi+:1];
-    if[(av@i)=0; out:out,f];
-    i+:1];
-  :(out)]}
-expandlast:{[a;x]if[1;
-  av:$[isat a; ,a; a];
-  if[~maskok av; '"DOMAIN ERROR"];
-  if[isat x; :expandv[av;x]];
-  sh:^x; r:#sh;
-  if[(r=1);
-    if[~((+/av)=#x); '"LENGTH ERROR"];
-    :expandv[av;x]];
-  ld:sh@(r-1);
-  if[~((+/av)=ld); '"LENGTH ERROR"];
-  outer:prodv sh@(!(r-1));
-  xf:fl x;
-  out:0#xf;
-  i:0;
-  while[i<outer;
-    out:out,expandv[av; xf@((i*ld)+!ld)];
-    i+:1];
-  :(rs[(sh@(!(r-1))),#av;out])]}
-expandfirst:{[a;x]if[1;
-  av:$[isat a; ,a; a];
-  if[~maskok av; '"DOMAIN ERROR"];
-  if[isat x; :expandv[av;x]];
-  sh:^x; r:#sh;
-  if[(r=1);
-    if[~((+/av)=#x); '"LENGTH ERROR"];
-    :expandv[av;x]];
-  m:sh@0;
-  if[~((+/av)=m); '"LENGTH ERROR"];
-  tail:1_sh;
-  tsz:prodv tail;
-  xf:fl x;
-  f:fillof x;
-  out:0#xf;
-  xi:0; i:0; n:#av;
-  while[i<n;
-    if[(av@i)=1; out:out,xf@((xi*tsz)+!tsz); xi+:1];
-    if[(av@i)=0; out:out,tsz#f];
-    i+:1];
-  :(rs[((#av),tail);out])]}
+expandv:{[a;x]if[1; av:$[isat a; ,a; a]; f:fillof x; n:#av; if[~(isat x); if[~((+/av)=#x); '"LENGTH ERROR"]]; out:0#x; xi:0; i:0; while[i<n; if[(av@i)=1; out:out,$[isat x; x; x@xi]; xi+:1]; if[(av@i)=0; out:out,f]; i+:1]; :(out)]}
+expandlast:{[a;x]if[1; av:$[isat a; ,a; a]; if[~maskok av; '"DOMAIN ERROR"]; if[isat x; :expandv[av;x]]; sh:^x; r:#sh; if[(r=1); if[~((+/av)=#x); '"LENGTH ERROR"]; :expandv[av;x]]; ld:sh@(r-1); if[~((+/av)=ld); '"LENGTH ERROR"]; outer:prodv sh@(!(r-1)); xf:fl x; out:0#xf; i:0; while[i<outer; out:out,expandv[av; xf@((i*ld)+!ld)]; i+:1]; :(rs[(sh@(!(r-1))),#av;out])]}
+expandfirst:{[a;x]if[1; av:$[isat a; ,a; a]; if[~maskok av; '"DOMAIN ERROR"]; if[isat x; :expandv[av;x]]; sh:^x; r:#sh; if[(r=1); if[~((+/av)=#x); '"LENGTH ERROR"]; :expandv[av;x]]; m:sh@0; if[~((+/av)=m); '"LENGTH ERROR"]; tail:1_sh; tsz:prodv tail; xf:fl x; f:fillof x; out:0#xf; xi:0; i:0; n:#av; while[i<n; if[(av@i)=1; out:out,xf@((xi*tsz)+!tsz); xi+:1]; if[(av@i)=0; out:out,tsz#f]; i+:1]; :(rs[((#av),tail);out])]}
 fslash:(monoerr;{[x;y] rep2[x;y]})
 fbslash:(monoerr;{[x;y] expandlast[x;y]})
 slashd:{[l;r] $[isfn l; ap1[opred[l];r]; rep2[l;r]]}
@@ -513,41 +219,9 @@ bslash1d:{[l;r] $[isfn l; ap1[opscan1[l];r]; expandfirst[l;r]]}
 
 / ---- At (@): f@g Y update selected items ----
 atext:{[old;new]if[1; if[(rnk old)=0; :new]; if[isbxx new; :new]; if[(rnk new)=0; :rs[^old;new]]; if[~((^new)~^old); '"LENGTH ERROR"]; :(new)]}
-setfirst1:{[y;g;nv2]if[1;
-  r:rnk y;
-  gv:unboxidx g;
-  if[isat gv; gv:,gv];
-  if[(4:gv)=0; gv:fl gv];
-  vf:fl nv2;
-  if[r=1; :setix1[y;gv;vf]];
-  if[r=2; :setix2[y;(gv;nul);vf]];
-  :setixn[y;(l1[gv]);vf]]}
+setfirst1:{[y;g;nv2]if[1; r:rnk y; gv:unboxidx g; if[isat gv; gv:,gv]; if[(4:gv)=0; gv:fl gv]; vf:fl nv2; if[r=1; :setix1[y;gv;vf]]; if[r=2; :setix2[y;(gv;nul);vf]]; :setixn[y;(l1[gv]);vf]]}
 atapp:{[f;x;old;dy]if[1; :($[dy; $[isfn f; ap2[f;x;old]; f]; $[isfn f; ap1[f;old]; f]])]}
-atcore:{[f;g;x;y;dy]if[1;
-  if[(rnk y)=0; '"RANK ERROR"];
-  gf:isfn g;
-  pos:nul;
-  if[gf=1;
-    m:ap1[g;y];
-    if[~((^m)~^y); '"DOMAIN ERROR"];
-    pos:sIO+&fl m];
-  if[~gf;
-    if[((^g)~^y)&(isnumarr fl g)&(&/[(fl g=0)|(fl g=1)]); pos:sIO+&fl g];
-    if[nul~pos;
-      gv0:unboxidx g;
-      if[((#^gv0)=1)&((#gv0)=0); :y];
-      old:ixfirst[y;g];
-      nv:atapp[f;x;old;dy];
-      if[~((isnst y)|(isbvx y)|(isbxx y)); :setfirst1[y;g;atext[old;nv]]];
-      :setix1[y;unboxidx g;nv]];
-  ];
-  if[(#pos)=0; :y];
-  if[~((isnst y)|(isbvx y)|(isbxx y));
-    old:(fl y)@pos;
-    nv:atapp[f;x;old;dy];
-    nf:fl y; nf:@[nf;pos;:;fl atext[old;nv]];
-    :rs[^y;nf]];
-  :setix1[y;pos;atapp[f;x;ixfirst[y;pos];dy]]]}
+atcore:{[f;g;x;y;dy]if[1; if[(rnk y)=0; '"RANK ERROR"]; gf:isfn g; pos:nul; if[gf=1; m:ap1[g;y]; if[~((^m)~^y); '"DOMAIN ERROR"]; pos:sIO+&fl m]; if[~gf; if[((^g)~^y)&(isnumarr fl g)&(&/[(fl g=0)|(fl g=1)]); pos:sIO+&fl g]; if[nul~pos; gv0:unboxidx g; if[((#^gv0)=1)&((#gv0)=0); :y]; old:ixfirst[y;g]; nv:atapp[f;x;old;dy]; if[~((isnst y)|(isbvx y)|(isbxx y)); :setfirst1[y;g;atext[old;nv]]]; :setix1[y;unboxidx g;nv]]; ]; if[(#pos)=0; :y]; if[~((isnst y)|(isbvx y)|(isbxx y)); old:(fl y)@pos; nv:atapp[f;x;old;dy]; nf:fl y; nf:@[nf;pos;:;fl atext[old;nv]]; :rs[^y;nf]]; :setix1[y;pos;atapp[f;x;ixfirst[y;pos];dy]]]}
 at1:{[f;g;y] atcore[f;g;0;y;0]}
 at2:{[f;g;x;y] atcore[f;g;x;y;1]}
 opat:{[f;g]if[1; mf:{[y] at1[f;g;y]}; df:{[x;y] at2[f;g;x;y]}; :((mf;df))]}
