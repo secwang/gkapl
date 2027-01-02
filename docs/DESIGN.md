@@ -27,11 +27,6 @@ language, and let the array engine do the walking.  What was wrong:
   `f<name>::` global, its facts in `regr`, and its inline lowering in
   `inlr`; some pairs were inline lambdas.  Adding a primitive meant editing
   three places and keeping them in sync.
-- **Diagnostics reopened `/dev/stderr` for every write.**  Opening that path
-  with `wb` truncated a redirected regular file and used a file offset
-  unrelated to fd 2.  A warning followed by a result ate its own prefix, and
-  nested `runfile` errors lost the inner `SYNTAX ERROR` (the pre-existing
-  shell checks failed on this host).
 - **Hand-written scalar loops for array work.**  N-dimensional take/drop,
   decode/encode, Key grouping, path scans, lowercase/trim/width and list
   membership all stepped with `while`/indices where gk already has `ss`,
@@ -47,24 +42,21 @@ language, and let the array engine do the walking.  What was wrong:
 
 What changed, in order of commits:
 
-1. `patches/gk-stderr.patch` makes `/dev/stderr` in gk's `0:` writer use the
-   process `stderr` stream instead of reopening it.  Warnings, nested script
-   errors and ordinary output now append in order to redirected files.
-2. Dead compiler columns/helpers and duplicate definitions were deleted;
+1. Dead compiler columns/helpers and duplicate definitions were deleted;
    reversal uses gk `|` directly.
-3. The registry became one row per primitive, carrying its named
+2. The registry became one row per primitive, carrying its named
    implementation pair and `il` inline mask; `regbuild` generates the
    `f<name>` pairs, `inlm`/`inld`, glyph tables and lookup tables from it.
    Inline maps were diffed byte-for-byte against the previous runtime.  The
    generated complex lambda stubs became named helpers in `std/prim.k`.
-4. Loader paths, lowercase/trim/width, file-existence checks and JSON key
+3. Loader paths, lowercase/trim/width, file-existence checks and JSON key
    handling use one shared scanner / array operations; `gkstrim` is one
    vector expression.  `gk`'s `in` replaced manual membership loops in
    compiler state, runfile recursion and library helpers.
-5. `take2m`/`drop2m` and `decode2`/`encode2` compute coordinates, masks and
+4. `take2m`/`drop2m` and `decode2`/`encode2` compute coordinates, masks and
    recurrences over vectors.  Key cells use `?` and `=` at every rank, so
    `groupidx` was deleted.  At update paths collapsed to one tail.
-6. All three test runners share `t/harness.k`; the README is now a signpost
+5. All three test runners share `t/harness.k`; the README is now a signpost
    and the details live in the topic documents.
 
 Things intentionally left alone: the dynamic name-class branch compiler

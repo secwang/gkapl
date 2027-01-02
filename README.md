@@ -30,7 +30,7 @@ gk itself stays completely exposed as K.
 | [`docs/SPEC.md`](docs/SPEC.md) | full language reference: syntax, types, dfns, trains, primitives, system functions, errors, differences from GNU APL / Dyalog |
 | [`docs/DESIGN.md`](docs/DESIGN.md) | design principles, ATW review, refactors, measured decisions and before/after numbers |
 | [`docs/CONVENTIONS.md`](docs/CONVENTIONS.md) | `.k` vs `.gkapl` boundary, module layout, registry, loading and test conventions |
-| [`docs/GK.md`](docs/GK.md) | gk runtime notes, quirks and bundled gk patches |
+| [`docs/GK.md`](docs/GK.md) | gk runtime notes and quirks |
 | [`docs/SETTINGS.md`](docs/SETTINGS.md) | display precision (`\p`/`⎕pp`), environment, paths, namespaces |
 | [`docs/KEYBOARD.md`](docs/KEYBOARD.md) | `⎕kb` keyboard chart and espanso input snippets |
 | [`docs/BENCHMARK.md`](docs/BENCHMARK.md) | benchmark method and results vs gk, GNU APL and DuckDB |
@@ -39,8 +39,8 @@ gk itself stays completely exposed as K.
 
 ## Requirements and installation
 
-- **gk** — `make gk` fetches the pinned upstream source tarball, applies the
-  patches in `patches/`, builds and installs `bin/gk` (ignored by git).  A
+- **gk** — `make gk` fetches the pinned upstream source tarball, builds and
+  installs `bin/gk` (ignored by git).  A
   checkout runs that binary; `make install` bundles it in the runtime.
 - A POSIX `/bin/sh`.
 
@@ -197,8 +197,7 @@ Performance is measured on demand and recorded in `docs/DESIGN.md` and
 Everything APL-specific is K loaded into gk; helpers such as `gkapl.lex`,
 `gkapl.pe`, `gkapl.runstr`, `gkapl.oprank` and `gkapl.tralist` are ordinary
 readable K.  gk is a separate MIT-licensed project by CMH25 (Charles Hall)
-and is pinned in `GK_VERSION`/`GK_SHA256`; the small patches in `patches/`
-fix memory, statement-buffer and stderr-writing behavior and are applied by
+and is pinned in `GK_VERSION`/`GK_SHA256` and built unmodified by
 `scripts/bootstrap-gk.sh` and the Homebrew formula.
 
 gkapl is released under the **MIT License** (`LICENSE`, Copyright (c) 2026

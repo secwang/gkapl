@@ -122,17 +122,8 @@ gkapl has one runtime mode: `--debug` is passed on as an ordinary argument
   never read or write `.gkws` files (see `docs/DESIGN.md`, performance over
   completeness).
 
-gk itself is lighter: statement debug slots are always omitted and
-statement filenames are interned once per unique path instead of copied per
-statement; dictionaries start empty and grow on demand; the parser's
-argument-tuple pool (`params[]`) allocates slots only to the actual
-evaluation depth (reused across calls); and the unused `locals[]` pool (about
-4 MB) is not allocated.  These gk changes are in
-`patches/gk-stmt-buffers.patch`, `patches/gk-memory-debug.patch`,
-`patches/gk-pools.patch` and `patches/gk-stderr.patch` (applied by
-`scripts/bootstrap-gk.sh` and the Homebrew formula).  The stderr patch makes
-`"/dev/stderr" 0:` write through the existing stderr stream, so redirected
-diagnostics are appended rather than truncated or overwritten.
+gk is used unmodified from upstream (pinned by `GK_VERSION`/`GK_SHA256`);
+gkapl carries no gk patches.
 
 ## 3. gk basics relevant to gkapl
 

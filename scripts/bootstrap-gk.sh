@@ -70,57 +70,13 @@ sha256_of() {
   fi
 }
 
-PATCH_DIR="$ROOT/patches"
-PATCHES="gk-stmt-buffers.patch gk-memory-debug.patch gk-pools.patch gk-stderr.patch"
-MANIFEST="$TMP/gk-patch-manifest"
-: > "$MANIFEST"
-for pname in $PATCHES; do
-  p="$PATCH_DIR/$pname"
-  [ -f "$p" ] || continue
-  printf '%s %s\n' "$pname" "$(sha256_of "$p")" >> "$MANIFEST"
-done
-PATCH_ID=none
-if [ -s "$MANIFEST" ]; then
-  PATCH_ID=$(sha256_of "$MANIFEST")
-fi
-
-apply_patches() {
-  dir=$1
-  marker="$dir/.gkapl-gk-patches"
-  legacy="$dir/.gkapl-gk-patch"
-  for pname in $PATCHES; do
-    p="$PATCH_DIR/$pname"
-    [ -f "$p" ] || continue
-    id=$(sha256_of "$p")
-    if [ -f "$marker" ] && grep -Fqx "$pname $id" "$marker" 2>/dev/null; then
-      continue
-    fi
-    if [ ! -f "$marker" ] && [ -f "$legacy" ] && \
-       [ "$pname" = "gk-stmt-buffers.patch" ] && \
-       [ "$(cat "$legacy" 2>/dev/null || true)" = "$id" ]; then
-      printf '%s %s\n' "$pname" "$id" > "$marker"
-      continue
-    fi
-    echo "gkapl: applying gk patch $pname" >&2
-    if ! (cd "$dir" && patch -p1 -s < "$p"); then
-      echo "gkapl: failed to apply gk patch $pname" >&2
-      return 1
-    fi
-    [ -f "$marker" ] || : > "$marker"
-    printf '%s %s\n' "$pname" "$id" >> "$marker"
-  done
-  return 0
-}
-
-if [ "$MODE" = bin ] && [ -x "$BIN" ] && \
-   [ "$(cat "$DIR/GK_PATCH" 2>/dev/null || true)" = "$PATCH_ID" ]; then
+if [ "$MODE" = bin ] && [ -x "$BIN" ]; then
   printf '%s\n' "$BIN"
   exit 0
 fi
 
 ensure_sources() {
   if [ -f "$SRC/gk.h" ]; then
-    apply_patches "$SRC" || exit 1
     return 0
   fi
   if [ -n "$TARBALL" ]; then
@@ -173,10 +129,6 @@ ensure_sources() {
     echo "gkapl: gk source tarball has no gk.h" >&2
     exit 1
   fi
-  if ! apply_patches "$STAGE"; then
-    rm -rf "$STAGE"
-    exit 1
-  fi
   rm -rf "$SRC"
   mv "$STAGE" "$SRC"
 }
@@ -217,5 +169,4 @@ cp "$BUILD/gk" "$BIN.tmp.$$"
 chmod 0755 "$BIN.tmp.$$"
 mv "$BIN.tmp.$$" "$BIN"
 printf '%s\n' "$VERSION" > "$DIR/GK_VERSION"
-printf '%s\n' "$PATCH_ID" > "$DIR/GK_PATCH"
 printf '%s\n' "$BIN"
