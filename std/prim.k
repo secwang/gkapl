@@ -200,6 +200,7 @@ trans2:{[a;x]if[1; pv:$[isat a; ,a; a]; p:pv-sIO; r:rnk x; if[~((#p)=r); '"LENGT
 transdiag:{[p;x]if[1; p:0$$p; r:#p; k:1+|/p; sh:^x; seen:k#0; i:0; while[i<r; v:p@i; if[(v<0)|(~(v<r)); '"AXIS ERROR"]; seen[v]:1; i+:1]; if[~(&/seen); '"AXIS ERROR"]; outsh:k#0j; j:0; while[j<k; m:0; fst:1; i:0; while[i<r; if[(p@i)=j; if[fst; m:sh@i; fst:0]; if[~fst; if[(sh@i)<m; m:sh@i]]]; i+:1]; outsh[j]:0j+m; j+:1]; nout:prodv outsh; xf:fl x; if[nout=0; :rs[outsh;0#xf]]; st:r#0j; acc:1; i:r-1; while[~(i<0); st[i]:acc; acc:acc*sh@i; i-:1]; out:kv(nout#0); o:0; while[o<nout; q:o; oc:k#0j; j:k-1; while[~(j<0); tk:outsh@j; ck:q!tk; q:q div tk; oc[j]:ck; j-:1]; src:0; i:0; while[i<r; src:src+((oc[p@i])*st@i); i+:1]; out[o]:xf@src; o+:1]; :(rs[outsh;out])]}
 
 
+circ1:{[x] x*3.141592653589793}
 circm4:{[x]if[1; if[(abs x)<1; '"DOMAIN ERROR"]; :(sqrt[(x*x)-1])]}
 circat:{[c;x]if[1; if[c=0; :sqrt[1-x*x]]; if[c=1; :sin[x]]; if[c=2; :cos[x]]; if[c=3; :tan[x]]; if[c=4; :sqrt[1+x*x]]; if[c=5; :sinh[x]]; if[c=6; :cosh[x]]; if[c=7; :tanh[x]]; if[c=(-1); :asin[x]]; if[c=(-2); :acos[x]]; if[c=(-3); :atan[x]]; if[c=(-4); :circm4 x]; if[c=(-5); :asinh[x]]; if[c=(-6); :acosh[x]]; if[c=(-7); :atanh[x]]; if[(c=9)|(c=(-9)); :x]; if[c=10; :abs x]; if[c=11; :0*x]; if[c=12; :(x<0)*3.141592653589793]; if[c=(-10); :x]; if[(c=8)|(c=(-8))|(c=(-11))|(c=(-12)); '"COMPLEX"]; :('"DOMAIN ERROR")]}
 pick2:{[a;x]if[1; pv:$[isat a; ,a; a]; v:x; k:0; n:#pv; while[k<n; idx:pv@k; j:idx-sIO; if[isat v; '"INDEX ERROR"]; cnt:axn v; if[(j<0)|(~(j<cnt)); '"INDEX ERROR"]; v:v@j; k+:1]; :(v)]}
@@ -264,6 +265,7 @@ tally:{[x] $[isat x; 1; (^x)@0]}
 atomeq:{[x;y]if[1; tx:4:x; ty:4:y; :($[((numty tx)&(numty ty)); x=y; x~y])]}
 matcheq:{[x;y]if[1; tx:4:x; ty:4:y; if[(tx>0)|(ty>0); if[(tx>0)&(ty>0); :atomeq[x;y]]; :0]; if[~((^x)~^y); :0]; if[((#^x)=0); :atomeq[x;y]]; if[(tx=(-3))&(ty=(-3)); :x~y]; if[(tx<0)&(ty<0)&numty[tx]&numty[ty]; if[~((#x)=#y); :0]; :&/eq2[x;y]]; :(matchalleq[x;y])]}
 matchalleq:{[x;y]if[1; n:#x; r:1; i:0; while[(i<n)&r; if[~(matcheq[x@i;y@i]); r:0]; i+:1]; :(r)]}
+nonmatch2:{[x;y] 1-matcheq[x;y]}
 
 / rho
 shp0:{[x] ^x}
@@ -326,6 +328,8 @@ grade2:{[desc;a;x]if[1;
   r:rnk x;
   if[r>1; m:rs[(^x);m]];
   :($[desc=0; sIO+<m; sIO+>m])]}
+gup1:{[x] sIO+<x}
+gdn1:{[x] sIO+>x}
 gradeup2:{[a;x] grade2[0;a;x]}
 gradedown2:{[a;x] grade2[1;a;x]}
 
@@ -449,6 +453,10 @@ encode2:{[a;x]if[1;
   :($[((#outsh)=0); l@0; rs[outsh;l]])]}
 
 / format / execute
+fmt1:{[x] fmtval x}
+logb2:{[x;y] (log y)%log x}
+left2:{[x;y] x}
+right2:{[x;y] y}
 fmt2spec:{[a]if[1;
   if[isat a;
     if[~(isint[4:a]); '"DOMAIN ERROR"];
