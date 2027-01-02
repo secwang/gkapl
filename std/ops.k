@@ -115,10 +115,10 @@ dfeachpair:{[id] ({[x] eachdfnm[id;x]};{[x;y] eachdfnd[id;x;y]})}
 eachm0:{[f;x] call1[f@0;x]}
 eachgenm1:{[g;x] g' x}
 eachgenm:{[g;x] $[isat x; call1[g;x]; eachgenm1[g;x]]}
-eachmrt2:{[f;x]if[1; if[isfn f; id:fnidof f; if[id<0; :eachgenm[f@0;x]]; if[fncap f; :eachgenm[f@0;x]]; :eachdfnm[id;x]]; :(eachgenm[f@0;x])]}
+eachmrt2:{[f;x]if[1; if[isfn f; id:fnidof f; if[id<0; g:lzfn[f;0]; if[~(nul~g); :eachgenm[g;x]]; :eachgenm[f@0;x]]; if[fncap f; :eachgenm[f@0;x]]; :eachdfnm[id;x]]; :(eachgenm[f@0;x])]}
 eachmrt:{[f;x] $[~(nul~evecget[f]); eachm0[f;x]; eachmrt2[f;x]]}
 eachgen2:{[g;x;y] x g' y}
-eachdrt2:{[f;x;y]if[1; if[isfn f; id:fnidof f; if[id<0; :eachgen2[f@1;x;y]]; if[fncap f; :eachgen2[f@1;x;y]]; :eachdfnd[id;x;y]]; :(eachgen2[f@1;x;y])]}
+eachdrt2:{[f;x;y]if[1; if[isfn f; id:fnidof f; if[id<0; g:lzfn[f;1]; if[~(nul~g); :eachgen2[g;x;y]]; :eachgen2[f@1;x;y]]; if[fncap f; :eachgen2[f@1;x;y]]; :eachdfnd[id;x;y]]; :(eachgen2[f@1;x;y])]}
 eachdrt:{[f;x;y] $[~(nul~evecget[f]); evecdf[f;x;y]; eachdrt2[f;x;y]]}
 opeachraw:{[f]if[1; if[~(nul~evecget[f]); :(f@0;{[x;y] evecdf[f;x;y]})]; if[isfn f; id:fnidof f; if[~(id<0); if[~fncap f; :dfeachpair[id]]]]; :(({[x]if[1; fv:f@0; :($[isat x; fv[x]; fv' x])]};{[x;y]if[1; fv:f@1; :(x fv' y)]}))]}
 opeach:{[f]if[1; r:opeachraw[f]; iff:invtry f; if[~nul~iff; invadd[r;opeachraw[iff]]]; :(r)]}
