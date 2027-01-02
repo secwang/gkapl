@@ -14,7 +14,8 @@ wins.
    boilerplate, delete what is not pulling weight.  Readability is spent to
    buy shorter code.  Performance, simplicity and correctness are byproducts
    of short, direct code; the tests guard behaviour and the compiler keeps
-   the error location (`file:line:`, `in: <statement>`).
+   the error location (`file:line:`, `in: <statement>`).  See
+   [What short means](#what-short-means).
 3. **Physical boundaries.**  The language boundary is GNU APL plus
    Dyalog-style dfns: glyphs, primitives, operators, axis rules, high minus
    `¯`, numeric vectors and display follow GNU APL; dfns, tacit trains,
@@ -23,6 +24,28 @@ wins.
    types, system functions and speed are the runtime model.  gkapl adds no
    gk source, binary or patch.  Inside these boundaries gkapl shortens;
    outside them it does not invent.
+
+### Why align with GNU APL, dfns and gk
+
+These are good designs, each polished by years of real use:
+
+- GNU APL is a faithful, tested APL language: glyph set, primitive and
+  operator semantics, axis rules, high minus, numeric vectors and display
+  are already settled and checked against the standard.
+- Dyalog-style dfns are the modern, minimal function form: lexical locals,
+  guards, `∇`, `⍺⍺`/`⍵⍵`, nested dfns and trains cover almost all APL
+  programming without a large syntax.
+- gk is a compact K implementation with a clean array model, nested lists,
+  a small type system, direct system functions and speed.
+
+At this stage coding is cheap -- an AI can write and rewrite code at volume
+-- but design is not: choosing a language model, an evaluation model and a
+runtime contract needs judgement and long feedback that a model does not
+have.  gkapl therefore **aligns instead of inventing**: it borrows the three
+designs whole and contributes only a short implementation inside them.  No
+new syntax, no new array model, no new runtime, no gk patches.  When a
+local gap appears, the answer is the shortest lowering onto these designs,
+not a new mechanism.
 
 Consequences of the boundaries:
 
@@ -33,6 +56,63 @@ Consequences of the boundaries:
 - Performance work belongs in lowering APL to gk and calling gk builtins,
   never in runtime apparatus.  Among equally short forms, measure on the hot
   path and keep the faster one; a fast path stays small and stateless.
+
+## What short means
+
+Short is not code golf, and it is not only counting lines.  It is the
+smallest complete model expressed directly, with every extra layer,
+parameter and explanation deleted.  The model of `a/b.c` in
+`tavmem/buddy` (Arthur Whitney's 1992 buddy allocator, `$Id: b.c,v 1.19`)
+shows it.
+
+That file carries two allocators for the same contract (allocate, free,
+sizes):
+
+- **Buddy System Plus** (`#else` branch, ~700 lines): per-machine `zp`/`zm`
+  parameter tables for cache/TLB collision avoidance (`zp_default`,
+  `zp_rs6000`, `zp_Series5`, ...), leap units, ranges, `setparms`,
+  `populate`, `newcell`, `mz`, environment lookup, long comments.  It is a
+  tuned system with many knobs and special cases.
+- **ATW's version** (`#ifdef ATW_VERSION`, a dozen lines): `MZ[31]` cell
+  sizes, `MM[31]` free lists, `mi()` sizes, `mmr()` fallback allocation,
+  `mab()` split a large block down the buddy chain, `ma()` word allocate,
+  `mf()` push on free list, `mb()` coalesce, `mc()` returns 0,
+  `mz()` count the free lists.
+
+The short one is not a golfed edit of the long one.  It deletes the
+inessential model -- tuning tables, per-CPU parameter sets, configuration,
+ceremony -- and keeps the minimal complete algorithm: split and coalesce on
+one flat array.  Then the whole allocator fits in one screen and can be
+checked line by line.  The concrete rules that follow:
+
+- **Delete the inessential model first.**  Knobs, parameter tables,
+  per-machine tuning, one-caller wrappers, defensive ceremony and comments
+  that restate code are not compression targets; they are deletions.  If a
+  mechanism exists only for a case nobody measures, it is not in the model.
+- **Keep the minimal complete algorithm.**  The short form must still do
+  the whole job; correctness is not sacrificed, it is a byproduct of a
+  model small enough to see.  Tests and the error locations guard the
+  contract.
+- **Horizontal, not vertical.**  One-line functions, one expression per
+  lambda, `;`-joined clauses on one line where the language needs
+  sequencing, short names only where they are used once or twice next to
+  their definition.  Do not stack declarations then statements then
+  temporaries when one expression says it.
+- **Prefer data and array expressions to control flow.**  Vector verbs,
+  trains, data tables and generated lookup tables replace loops and index
+  variables.  A table that describes the facts once is shorter than a
+  branch chain repeating them.
+- **Delete before factoring.**  Every K lambda is a real object in gk with
+  a parse tree and a call cost.  A helper is only shorter if it removes
+  more call-site text than it adds everywhere, including its definition and
+  its runtime object.  Inline one-use helpers.
+- **Measure only among short forms.**  If two forms are equally short, take
+  the measured faster one.  Do not add runtime machinery, caches or layers
+  to buy speed: shorten the model or lower it to gk builtins instead.
+- **Short is the proof of understanding.**  When the model does not fit in
+  a short form, the model is not understood yet.  Readability is allowed to
+  suffer for it; terseness is the primary measure, and performance,
+  simplicity and correctness follow from it.
 
 ## Positioning: a thin APL compatibility layer on gk
 
