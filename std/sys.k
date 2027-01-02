@@ -27,7 +27,7 @@ Qls::({[x]if[1; r:@[{[p] !cvec p};x;:]; if[(r@0)=1; '"DOMAIN ERROR"]; :(r@1)]};m
 Qisdir::({[x]if[1; r:@[{[p] !cvec p};x;:]; :($[((r@0)=1); 0; 1])]};monoerr)
 / ⎕fexists path exists (file or directory), ⎕frm path remove file or tree
 psplit::{[p]if[1; i:ss[p;"/"]; l:$[(#i)>0; i@((#i)-1); -1]; if[l<0; :(".";p)]; :($[(l=0); "/"; l#p]; (l+1)_p)]}
-Qfexists::({[x]if[1; p:cvec x; r:@[{[q] !q};p;:]; if[(r@0)=0; :1]; q:psplit p; d:q@0; b:q@1; rr:@[{[q] !q};d;:]; if[(rr@0)=1; :0]; ns:rr@1; h:0; i:0; while[i<#ns; if[(ns@i)~b; h:1]; i+:1]; :(h)]};monoerr)
+Qfexists::({[x]if[1; p:cvec x; r:@[{[q] !q};p;:]; if[(r@0)=0; :1]; q:psplit p; d:q@0; b:q@1; rr:@[{[q] !q};d;:]; if[(rr@0)=1; :0]; :(b in rr@1)]};monoerr)
 rmrf::{[p]if[1; p:cvec p; r:@[{[q] !q};p;:]; if[(r@0)=1; @[{[q] del q};p;:]]; if[(r@0)=1; :0]; ns:r@1; i:0; while[i<#ns; rmrf[(p,"/"),ns@i]; i+:1]; @[{[q] del q};p;:]; :(0)]}
 Qfrm::({[x]if[1; rmrf x; :(nul)]};monoerr)
 / Unicode display width: combining/control 0, East Asian wide/emoji 2, else 1

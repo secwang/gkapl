@@ -10,7 +10,7 @@ hexd::"0123456789abcdef"
 hexv::{[b] $[((b>47)&(b<58)); b-48; b-87]}
 shq::{[s] "'",ssr[s;"'";"'\\''"],"'"}
 jl::{[r] n:#r; o:""; i:0; while[i<n; if[i>0; o:o,"\n"]; o:o,r@i; i+:1]; o}
-inlist::{[x;xs] r:0; i:0; while[i<#xs; if[x~xs@i; r:1]; i+:1]; r}
+inlist::{[x;xs] x in xs}
 isat::{[x] ((4:x)>0)}
 isnone::{[x] t:4:x; $[(t=6);1; $[(t=0); ((#x)=0); $[(t<0); ((#x)=0); 0]]]}
 issym::{[x] ((4:x)=4)}

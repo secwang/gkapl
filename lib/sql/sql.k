@@ -21,7 +21,7 @@ sqpeek::{[] $[(sqp<#sqt); sqt@sqp; nul]}
 sqnext::{[] t:sqt@sqp; sqp::sqp+1; t}
 sqkw::{[w] t:sqpeek[]; $[((4:t)=4); $[(t~w);1;0]; 0]}
 sqeat::{[w] $[sqkw[w]; sqnext[]; '"SQL SYNTAX ERROR"]}
-sqinlist::{[x;xs] r:0; i:0; while[i<#xs; if[x~xs@i; r:1]; i+:1]; r}
+sqinlist::{[x;xs] x in xs}
 sqisaliastok::{[t] r:0; if[(4:t)=4; if[~sqinlist[t;`as`where`group`having`order`limit`comma`rp`semi`join`inner`left`right`outer`on`asc`desc]; r:1]]; r}
 sqskipparen::{[] sqeat[`lp]; d:1; while[d>0; t:sqpeek[]; if[t~`lp; d+:1]; if[t~`rp; d-:1]; sqnext[]]; nul}
 sqskipcons::{[] d:0; tg:1; while[tg; t:sqpeek[]; if[(4:t)=6; tg:0]; if[tg=1; if[t~`comma; if[d=0; tg:0]]]; if[tg=1; if[t~`rp; if[d=0; tg:0]]]; if[tg=1; if[t~`lp; d+:1]; if[t~`rp; d-:1]; sqnext[]]]; nul}
