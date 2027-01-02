@@ -42,7 +42,6 @@ if[gkskip=0;
   gksuffix:{[s;x] n:#s; m:#x; if[n<m; :0]; ((s@((n-m)+!m))~x)}
   gkexists:{[p] r:@[{[q] 0:q; 1};p;:]; $[((r@0)=0); 1; 0]}
   gkfindread:{[p] if[gkisabs p; if[gkexists p; :p]; :""]; if[~((gkcur~"")); if[gkexists[gkjoin[gkcur;p]]; :gkjoin[gkcur;p]]]; if[gkexists p; :p]; ""}
-  gkwritepath:{[p] if[gkisabs p; :p]; if[~((gkcur~"")); :gkjoin[gkcur;p]]; p}
   gkenvdirs:{[] g:getenv "GKAPLPATH"; if[nul~g; :()]; bs:ic g; n:#bs; o:(); cur:""; i:0; while[i<n; b:bs@i; if[b=58; if[(#cur)>0; o:o,,cur; cur:""]]; if[~(b=58); cur:cur,ci b]; i+:1]; if[(#cur)>0; o:o,,cur]; o}
   gktrypkg:{[d;nm] p:gkjoin[d;(nm,"/",nm,".gkapl")]; if[gkexists p; if[~(p~gkcurf); :p]]; p:gkjoin[d;(nm,".gkapl")]; if[gkexists p; if[~(p~gkcurf); :p]]; ""}
   gkfindpkg:{[nm] if[gkisabs nm; if[gksuffix[nm;".gkapl"]; if[gkexists nm; if[~(nm~gkcurf); :nm]]; :""]; b:gkbase nm; p:gkjoin[nm;(b,".gkapl")]; if[gkexists p; if[~(p~gkcurf); :p]]; p:nm,".gkapl"; if[gkexists p; if[~(p~gkcurf); :p]]; :""]; if[gksuffix[nm;".gkapl"]; p:gkfindread nm; if[~(p~""); if[gkexists p; if[~(p~gkcurf); :p]]]; :""]; q:gktrypkg[libdir;nm]; if[~(q~""); :q]; if[~((gkcur~"")); q:gktrypkg[gkcur;nm]; if[~(q~""); :q]]; q:gktrypkg[".";nm]; if[~(q~""); :q]; ed:gkenvdirs[]; i:0; while[i<#ed; q:gktrypkg[ed@i;nm]; if[~(q~""); :q]; i+:1]; ""}

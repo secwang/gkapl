@@ -11,8 +11,7 @@ httpdo::{[cmd]if[1; r:"" 8:cmd; :($[(r@0)=0; jl r@1; '("HTTP ERROR: ",jl r@2)])]
 wsdo::{[cmd]if[1; r:"" 8:cmd; st:r@0; out:jl r@1; :($[((st=0)|((st=28)&((#out)>0))); out; '("WS ERROR: ",jl r@2)])]}
 
 / ---- file I/O ----
-/ ⎕0: raw gk 0: (lines, schema/CSV, dict CSV write)
-Q0::({[x] 0:cvec x};{[x;y] (cvec x) 0:cvec y})
+/ ⎕0: is the raw gk 0: bridge from std/gk.k (lines, schema/CSV, dict CSV write)
 / ⎕fr read bytes, ⎕fw write bytes, ⎕fa append bytes
 Qfr::({[x] 6:cvec x};monoerr)
 Qfw::(monoerr;{[x;y] (cvec x) 6:cvec y})

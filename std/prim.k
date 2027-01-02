@@ -102,11 +102,6 @@ invperm:{[p]if[1; r:#p; q:kv(r#0); k:0; while[k<r; q[p@k]:k; k+:1]; :(q)]}
 axperm:{[r;ai]if[1; idx:!r; :((idx@&(~(idx=ai))),ai)]}
 
 / ---- take / drop on rank-2 arrays ----
-zrows:{[n;w;f]if[1; l:kv(n#0); i:0; row:w#f; while[i<n; l[i]:row; i+:1]; :(l)]}
-takerows:{[r;x;m;w;f] $[(~(r<0)); $[(~(m<r)); r#x; x,zrows[r-m;w;f]]; $[(~((r*-1)>m)); ((m+r))_x; (zrows[(r*-1)-m;w;f]),x]]}
-droprows:{[r;x;m] $[(~(r<0)); $[(~(r<m)); kv 0#0; r_x]; $[~((r*-1)<m); kv 0#0; ((m+r))#x]]}
-tk2m:{[r;c;x]if[1; m:axn x; w:((^x)@1); f:fillof x; rr:takerows[r;x;m;w;f]; out:kv 0#0; i:0; while[i<#rr; out:out,,take1[c;rr@i]; i+:1]; :(out)]}
-dr2m:{[r;c;x]if[1; m:axn x; rr:droprows[r;x;m]; out:kv 0#0; i:0; while[i<#rr; out:out,,drop1[c;rr@i]; i+:1]; :(out)]}
 take2m:{[a;x]if[1;
   av:$[isat a; ,a; a];
   if[~isivec av; '"DOMAIN ERROR"];
@@ -208,7 +203,6 @@ transdiag:{[p;x]if[1; p:0$$p; r:#p; k:1+|/p; sh:^x; seen:k#0; i:0; while[i<r; v:
 circm4:{[x]if[1; if[(abs x)<1; '"DOMAIN ERROR"]; :(sqrt[(x*x)-1])]}
 circat:{[c;x]if[1; if[c=0; :sqrt[1-x*x]]; if[c=1; :sin[x]]; if[c=2; :cos[x]]; if[c=3; :tan[x]]; if[c=4; :sqrt[1+x*x]]; if[c=5; :sinh[x]]; if[c=6; :cosh[x]]; if[c=7; :tanh[x]]; if[c=(-1); :asin[x]]; if[c=(-2); :acos[x]]; if[c=(-3); :atan[x]]; if[c=(-4); :circm4 x]; if[c=(-5); :asinh[x]]; if[c=(-6); :acosh[x]]; if[c=(-7); :atanh[x]]; if[(c=9)|(c=(-9)); :x]; if[c=10; :abs x]; if[c=11; :0*x]; if[c=12; :(x<0)*3.141592653589793]; if[c=(-10); :x]; if[(c=8)|(c=(-8))|(c=(-11))|(c=(-12)); '"COMPLEX"]; :('"DOMAIN ERROR")]}
 pick2:{[a;x]if[1; pv:$[isat a; ,a; a]; v:x; k:0; n:#pv; while[k<n; idx:pv@k; j:idx-sIO; if[isat v; '"INDEX ERROR"]; cnt:axn v; if[(j<0)|(~(j<cnt)); '"INDEX ERROR"]; v:v@j; k+:1]; :(v)]}
-encl:{[a;x]if[1; v:x; n:#a; r:kv(n#0); i:n-1; q:v; while[~(i<0); r[i]:q!a@i; q:q div a@i; i-:1]; :(prv r)]}
 
 / ---- primitive pairs ----
 fasn:{[x] x}
@@ -304,10 +298,8 @@ numpair:{[x;y]if[1; tx:4:x; ty:4:y; :($[((numty[tx])&(numty[ty])); $[((fltty[tx]
 cat2:{[x;y]if[1; p:numpair[x;y]; :((p@0),p@1)]}
 
 / reverse / rotate (last axis) and first-axis variants
-revseq:{[x]if[1; n:#x; if[n=0; :x]; :(x@((n-1)-!n))]}
-revlast:{[x]if[1; if[isbvx x; :revseq[x]]; :($[(rnk x)=0; x; $[(rnk x)=1; revseq[x]; (revlast') x]])]}
-revfirst:{[x] $[(rnk x)=1; revseq[x]; |x]}
-rotate2:{[a;x] $[(isat a)&(1=#^x); rot1[x;a]; nyi2[a;x]]}
+revlast:{[x]if[1; if[isbvx x; :|x]; :($[(rnk x)=0; x; $[(rnk x)=1; |x; (revlast') x]])]}
+revfirst:{[x] |x}
 rot1:{[x;a]if[1; n:#x; if[n=0; :x]; k:a-(n*_ (a%n)); :(x@((k+!n)!n))]}
 
 / take / drop (rank 1)
@@ -316,9 +308,6 @@ tkp:{[x;n;m;f] $[(n<m); (n#x); (n=m); x; x,((n-m)#f)]}
 tkm:{[x;n;m;f] $[(n<m); (m-n)_x; (n=m); x; ((n-m)#f),x]}
 drop1:{[a;x]if[1; n:#x; :($[~(a<0); $[a>n; 0#0j; a_x]; $[(-a)>n; 0#0j; (n+a)#x]])]}
 first1:{[x]if[1; if[isat x; :x]; if[(tally x)=0; :fillof x]; :x@0]}
-take2:{[a;x] $[(1=#^x); take1[a;x]; nyi2[a;x]]}
-drop2:{[a;x] $[(1=#^x); drop1[a;x]; nyi2[a;x]]}
-
 / transpose
 
 / grade
@@ -460,7 +449,6 @@ encode2:{[a;x]if[1;
   :($[((#outsh)=0); l@0; rs[outsh;l]])]}
 
 / format / execute
-fmt:{[x] 5:x}
 fmt2spec:{[a]if[1;
   if[isat a;
     if[~(isint[4:a]); '"DOMAIN ERROR"];

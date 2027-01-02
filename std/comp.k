@@ -27,13 +27,11 @@ splitby:{[ts;k]if[1; n:#ts; res:kv 0#0; st:0; d:0; i:0;
   :(res)]}
 
 / ---------- inverted node table ----------
-/ One inverted table. Columns are zp zk zn ze zc zi. Children are allocated
-/ before the parent. A root's parent is itself until a parent adopts it.
-/ Each lowering pass reads these columns and writes them back. zemit is
-/ the only place that builds gk source.
+/ One inverted table. Columns are zk zn ze zc zi. Children are allocated
+/ before the parent. Each lowering pass reads these columns and writes them
+/ back. zemit is the only place that builds gk source.
 znod:0
 zcap:0
-zp:()
 zk:()
 zn:()
 ze:()
@@ -44,7 +42,6 @@ ztrunc:{[n]if[1; znod::n; :(0)]}
 znew:{[k;nm;ch;e]if[1;
   if[~((znod<zcap));
     nc:$[zcap=0; 512; zcap*2];
-    zp::zp,((nc-zcap)#0);
     zk::zk,((nc-zcap)#`a);
     zn::zn,kv((nc-zcap)#0);
     ze::ze,((nc-zcap)#0);
@@ -52,13 +49,12 @@ znew:{[k;nm;ch;e]if[1;
     zi::zi,((nc-zcap)#-1);
     zcap::nc];
   i:znod; ee:e; j:0;
-  while[j<#ch; c:ch@j; zp[c]:i; ee:ee|ze[c]; j+:1];
-  zp[i]:i; zk[i]:k; zn[i]:nm; ze[i]:ee; zc[i]:ch; zi[i]:-1;
+  while[j<#ch; ee:ee|ze[ch@j]; j+:1];
+  zk[i]:k; zn[i]:nm; ze[i]:ee; zc[i]:ch; zi[i]:-1;
   znod::znod+1; :(i)]}
 zraw:{[s] znew[`raw;s;0#0;0]}
-zmut:{[i;k;nm;ch;e]if[1; zk[i]:k; zn[i]:nm; ze[i]:e; zc[i]:ch; zi[i]:-1; j:0; while[j<#ch; zp[ch@j]:i; j+:1]; :(i)]}
+zmut:{[i;k;nm;ch;e]if[1; zk[i]:k; zn[i]:nm; ze[i]:e; zc[i]:ch; zi[i]:-1; :(i)]}
 zcopy:{[i;o] zmut[i;zk@o;zn@o;zc@o;ze@o]}
-zseti:{[i;v]if[1; zi[i]:v; :(i)]}
 zblank:{[s]if[1; r:0; if[nul~s; r:1]; if[r=0; if[(#s)=0; r:1]]; :(r)]}
 zself:{[f] $[(zk@f)=`self; (zn@f)~"zzself"; 0]}
 zinn:{[f;tab]if[1; k:zk@f; if[~((k=`prim)|(k=`raw)|(k=`self)); :nul]; if[(#(zc@f))>0; :nul]; :(tab[`$zn@f])]}
@@ -76,7 +72,6 @@ zemit:{[i]if[1; k:zk@i; ch:zc@i; if[k=`raw; :zn@i]; if[k=`prim; :zn@i]; if[k=`se
 / one rule, one line. zmon and zdy read the columns and each rule writes its rows.
 / a kind that is absent is not called. a train tine appends one row and calls the same rules.
 / +/ stays opred[fplus]. a child vector is (a,b): gk reads a@i,b as a@(i,b).
-zrops:("opred";"opred1";"opscan";"opscan1")
 zrfns:("redlast";"redfirst";"scanlast";"scanfirst")
 zpick:{[n;end;k]if[1; ids:(n+!(end-n)); :(ids@&((zk@ids)=k))]}
 zcol:{[ids;j]if[1; n:#ids; o:n#0; i:0; while[i<n; o[i]:(zc@(ids@i))@j; i+:1]; :(o)]}
@@ -356,7 +351,7 @@ pseq1:{[ts;ctx]if[1; nb:znod; r:@[{[a] ptrain[a@0;a@1]};(ts;ctx);:]; if[(r@0)=1;
 / ---------- expressions ----------
 pefn:{[ts;ctx]if[1; pr:ptrainpref[ts;ctx]; fs:pr@0; rest:pr@1; ftoks:((#ts)-(#rest))#ts; he:hasasg ftoks; f:$[(#fs)=1; fs@0; znew[`train;"";fs;0]]; if[(#rest)=0; :(f;rest)]; e:pex[rest;ctx;0]; es:e@0; er:e@1; if[((#fs)=1)&(zself f); :(znew[`zzm;"";,es;0];er)]; if[he; :(znew[`eap1;"";(f,es);1];er)]; if[(#fs)>1; :(znew[`tap1;"";(f,es);0];er)]; :((znew[`ap1;"";(f,es);0];er))]}
 pbindl:{[v;le;rest;ctx]if[1; r2:pfoperand[rest;ctx]; rest2:r2@1; ftoks:((#rest)-(#rest2))#rest; be:le|hasasg[ftoks]; bs:nul; if[be=1; bs:znew[`seq;"opbindl[@R@;@L@]";((r2@0),v);1]]; if[be=0; bs:znew[`bindl;"";((r2@0),v);0]]; if[(#rest2)=0; :(bs;rest2)]; e:pex[rest2;ctx;0]; hef:be|hasasg[rest]; if[hef=1; :(znew[`eap1;"";(bs,e@0);1];e@1)]; :((znew[`ap1;"";(bs,e@0);0];e@1))]}
-peval:{[ts;ctx]if[1; r:pval[ts;ctx]; v:r@0; rest:r@1; lts:((#ts)-(#rest))#ts; le:hasasg lts; if[(#rest)=0; :(v;rest)]; t:rest@0; if[iskv[t;`op;`jot]; if[((#rest)>1)&iskv[rest@1;`op;`dot]; fo:pfoperand[2_rest;ctx]; rts:fo@1; ftoks:((#rest)-(#rts))#rest; e:pex[rts;ctx;0]; frs:znew[`outer;"";,fo@0;0]; ef:le|hasasg[rts]|hasasg[ftoks]; nd:znew[`ap2;"";(frs,v,e@0);0]; if[ef=1; nd:znew[`eap2;"";(frs,v,e@0);1]]; :(nd;e@1)]; if[((#rest)>1)&fnstart[1_rest;ctx]; :pbindl[v;le;1_rest;ctx]]]; if[(t@0)=`op; if[iskv[t;`op;`at]; r2:pfoperand[1_rest;ctx]; rts:r2@1; gtoks:((#(1_rest))-(#rts))#(1_rest); be:le|hasasg[gtoks]; base:znew[`at;"";(v,r2@0);0]; if[be=1; base:znew[`seq;"(opat[@L@;@R@])";((r2@0),v);1]]; pr:pfnops[base;rts;ctx]; base:pr@0; rest2:pr@1; if[(#rest2)=0; :(base;rest2)]; e:pex[rest2;ctx;0]; nd:znew[`ap1;"";(base,e@0);0]; if[be=1; nd:znew[`eap1;"";(base,e@0);1]]; :(nd;e@1)]]; if[(t@0)=`op; opv:t@1; h:opdy[opv]; if[nul~h; h:""]; if[~(h~""); cm:0; if[((#rest)>1); if[iskv[rest@1;`op;`commute]; cm:1]]; rts:$[cm=1; 2_rest; 1_rest]; e:pex[rts;ctx;0]; ef:le|hasasg[rts]; id:znew[`dycall;h;(v,e@0);ef]; zseti[id;cm]; :(id;e@1)]; if[h~""; '"SYNTAX ERROR"]]; if[fnstart[rest;ctx]; fr:pfn[rest;ctx]; rts:fr@1; k0:(rest@0)@0; if[((#rts)=0)&~((k0=`fn)|(k0=`op)); :(zfnstrand[v;fr@0];rts)]; ftoks:((#rest)-(#rts))#rest; e:pex[rts;ctx;0]; es:e@0; ef:le|hasasg[rts]|hasasg[ftoks]; f:fr@0; if[zself f; nd:znew[`zzd;"";(v,es);0]; if[ef=1; nd:znew[`eap2;"";(f,v,es);1]]; :(nd;e@1)]; nd:znew[`ap2;"";(f,v,es);0]; if[ef=1; nd:znew[`eap2;"";(f,v,es);1]]; :(nd;e@1)]; :('"SYNTAX ERROR")]}
+peval:{[ts;ctx]if[1; r:pval[ts;ctx]; v:r@0; rest:r@1; lts:((#ts)-(#rest))#ts; le:hasasg lts; if[(#rest)=0; :(v;rest)]; t:rest@0; if[iskv[t;`op;`jot]; if[((#rest)>1)&iskv[rest@1;`op;`dot]; fo:pfoperand[2_rest;ctx]; rts:fo@1; ftoks:((#rest)-(#rts))#rest; e:pex[rts;ctx;0]; frs:znew[`outer;"";,fo@0;0]; ef:le|hasasg[rts]|hasasg[ftoks]; nd:znew[`ap2;"";(frs,v,e@0);0]; if[ef=1; nd:znew[`eap2;"";(frs,v,e@0);1]]; :(nd;e@1)]; if[((#rest)>1)&fnstart[1_rest;ctx]; :pbindl[v;le;1_rest;ctx]]]; if[(t@0)=`op; if[iskv[t;`op;`at]; r2:pfoperand[1_rest;ctx]; rts:r2@1; gtoks:((#(1_rest))-(#rts))#(1_rest); be:le|hasasg[gtoks]; base:znew[`at;"";(v,r2@0);0]; if[be=1; base:znew[`seq;"(opat[@L@;@R@])";((r2@0),v);1]]; pr:pfnops[base;rts;ctx]; base:pr@0; rest2:pr@1; if[(#rest2)=0; :(base;rest2)]; e:pex[rest2;ctx;0]; nd:znew[`ap1;"";(base,e@0);0]; if[be=1; nd:znew[`eap1;"";(base,e@0);1]]; :(nd;e@1)]]; if[(t@0)=`op; opv:t@1; h:opdy[opv]; if[nul~h; h:""]; if[~(h~""); cm:0; if[((#rest)>1); if[iskv[rest@1;`op;`commute]; cm:1]]; rts:$[cm=1; 2_rest; 1_rest]; e:pex[rts;ctx;0]; ef:le|hasasg[rts]; id:znew[`dycall;h;(v,e@0);ef]; zi[id]:cm; :(id;e@1)]; if[h~""; '"SYNTAX ERROR"]]; if[fnstart[rest;ctx]; fr:pfn[rest;ctx]; rts:fr@1; k0:(rest@0)@0; if[((#rts)=0)&~((k0=`fn)|(k0=`op)); :(zfnstrand[v;fr@0];rts)]; ftoks:((#rest)-(#rts))#rest; e:pex[rts;ctx;0]; es:e@0; ef:le|hasasg[rts]|hasasg[ftoks]; f:fr@0; if[zself f; nd:znew[`zzd;"";(v,es);0]; if[ef=1; nd:znew[`eap2;"";(f,v,es);1]]; :(nd;e@1)]; nd:znew[`ap2;"";(f,v,es);0]; if[ef=1; nd:znew[`eap2;"";(f,v,es);1]]; :(nd;e@1)]; :('"SYNTAX ERROR")]}
 
 / ---------- values ----------
 pval:{[ts;ctx]if[1; r:pprim[ts;ctx]; srcs:,(r@0); rest:r@1; allnum:(((ts@0)@0)=`num); go:1; while[(go)&((#rest)>0); isval:startsval[rest;ctx]; if[isval; if[~(((rest@0)@0)=`num); allnum:0]; r2:pprim[rest;ctx]; srcs:srcs,r2@0; rest:r2@1]; if[~isval; go:0]]; if[(#srcs)=1; :(srcs@0;rest)]; if[isp[ts@0;`lp]; if[(#srcs)=2; :(znew[`papp1;"";((srcs@0),(srcs@1));0];rest)]; :(znew[`pappn;"";srcs;0];rest)]; if[allnum; :(znew[`numv;"";srcs;0];rest)]; :((znew[`strand;"";srcs;0];rest))]}
@@ -451,7 +446,6 @@ zchk:{[ts]if[1;
   :(1)]}
 pdfnpair:{[ts;ctx]if[1; br:blk[ts;`lc;`rc]; inner:br@0; rest:br@1; top:$[dfl=0;1;0]; isop:(scanhas[inner;`alphaop])|(scanhas[inner;`omegaop]); src:dfnmake[inner;ctx]; zid:-1; if[(top=1)&(isop=0); zid:zlastdfn]; id:znew[`dfn;sx[("(";src;")")];0#0;0]; zi[id]:zid; :((id;rest))]}
 
-fnumtxt:{[s]if[1; s:$[((4:s)=3); ,s; s]; :($[((#s)>0)&((ic s@0)=45); "¯",1_s; s])]}
 cltxt:{[ts]if[1;
   n:#ts; l:kv(((2*n)+1)#0); m:0; prev:nul; i:0;
   while[i<n;

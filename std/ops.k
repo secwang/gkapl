@@ -44,7 +44,6 @@ vapply2:{[a] ap2[a@0;a@1;a@2]}
 vcallm:{[f;o;x]if[1; old:vopt; vopt::o; z:@[vapply1;(f;x);:]; vopt::old; :($[(z@0)=1; ' (z@1); z@1])]}
 vcalld:{[f;o;x;y]if[1; old:vopt; vopt::o; z:@[vapply2;(f;x;y);:]; vopt::old; :($[(z@0)=1; ' (z@1); z@1])]}
 
-axn:{[x] $[((#^x)=0); 1; (^x)@0]}
 prv:{[l]if[1; r:@[{vk x};l;:]; :($[((r@0)=0); r@1; l])]}
 
 / ---- reduce ----
@@ -75,10 +74,10 @@ axscan:{[f;a;x] $[(rnk x)=0; axck[a;x]; $[(rnk x)=1; keep[axck[a;x];scanlast[f;x
 nwint:{[n]if[1; v:n; if[~isat v; if[~((#v)=1); '"DOMAIN ERROR"]; v:v@0; if[~isat v; '"DOMAIN ERROR"]]; if[~(v=_v); '"DOMAIN ERROR"]; t:4:v; if[(t=2)|(t=9)|(t=(-2))|(t=(-9)); v:(_v)*1j]; :(v)]}
 nwidn:{[n;len]if[1; w:n; if[n<0; w:-n]; if[n=0; :(len+1;0)]; if[w>(len+1); '"LENGTH ERROR"]; :((((len-w)+1);w))]}
 idrep:{[m;id]if[1; if[isat id; :m#id]; cells:kv(m#0); i:0; while[i<m; cells[i]:id; i+:1]; :(cells)]}
-nwisev:{[f;n;x]if[1; len:#x; hw:nwidn[n;len]; m:hw@0; w:hw@1; if[n=0; :idrep[m;redid f]]; out:kv(m#0); i:0; while[i<m; win:x@(i+!w); if[n<0; win:revseq win]; out[i]:red1[f;win]; i+:1]; :(prv out)]}
+nwisev:{[f;n;x]if[1; len:#x; hw:nwidn[n;len]; m:hw@0; w:hw@1; if[n=0; :idrep[m;redid f]]; out:kv(m#0); i:0; while[i<m; win:x@(i+!w); if[n<0; win:|win]; out[i]:red1[f;win]; i+:1]; :(prv out)]}
 nwiselast:{[f;n;x]if[1; nn:nwint n; if[isat x; '"LENGTH ERROR"]; if[(rnk x)<2; :nwisev[f;nn;x]]; :((nwiselast[f;nn;])' x)]}
 idaxis:{[sh;axis;id]if[1; os:sh; n:#os; ns:(n#0); i:0; while[i<n; ns[i]:os@i; i+:1]; ns[axis]:(ns@axis)+1; c:prodv ns; if[isat id; :rs[ns;c#id]]; cells:kv(c#0); i:0; while[i<c; cells[i]:id; i+:1]; :(rs[ns;cells])]}
-nwisefirst:{[f;n;x]if[1; nn:nwint n; if[isat x; '"LENGTH ERROR"]; if[(rnk x)<2; :nwisev[f;nn;x]]; len:#x; hw:nwidn[nn;len]; m:hw@0; w:hw@1; if[nn=0; :idaxis[^x;0;redid f]]; out:kv(m#0); i:0; while[i<m; win:x@(i+!w); if[nn<0; win:revseq win]; out[i]:red1[f;win]; i+:1]; :(prv out)]}
+nwisefirst:{[f;n;x]if[1; nn:nwint n; if[isat x; '"LENGTH ERROR"]; if[(rnk x)<2; :nwisev[f;nn;x]]; len:#x; hw:nwidn[nn;len]; m:hw@0; w:hw@1; if[nn=0; :idaxis[^x;0;redid f]]; out:kv(m#0); i:0; while[i<m; win:x@(i+!w); if[nn<0; win:|win]; out[i]:red1[f;win]; i+:1]; :(prv out)]}
 nwiseax:{[f;n;ax;x]if[1; nn:nwint n; r:rnk x; if[r=0; '"AXIS ERROR"]; ai:axck[ax;x]; if[r<2; :nwisev[f;nn;x]]; if[ai=(r-1); :nwiselast[f;nn;x]]; if[ai=0; :nwisefirst[f;nn;x]]; p:axperm[r;ai]; :(trperm[nwiselast[f;nn;trperm[x;p]];invperm p])]}
 opred:{[f]if[1; mf:{[x] redlast[f;x]}; df:{[x;y] nwiselast[f;x;y]}; am:{[ax;x] axred[f;ax;x]}; ad:{[ax;x;y] nwiseax[f;x;ax;y]}; :((mf;df;am;ad))]}
 opred1:{[f]if[1; mf:{[x] redfirst[f;x]}; df:{[x;y] nwisefirst[f;x;y]}; am:{[ax;x] axred[f;ax;x]}; ad:{[ax;x;y] nwiseax[f;x;ax;y]}; :((mf;df;am;ad))]}
@@ -530,12 +529,6 @@ bslashd:{[l;r] $[isfn l; ap1[opscan[l];r]; expandlast[l;r]]}
 bslash1d:{[l;r] $[isfn l; ap1[opscan1[l];r]; expandfirst[l;r]]}
 
 / ---- At (@): f@g Y update selected items ----
-atpos:{[g;y]if[1;
-  if[isfn g;
-    m:ap1[g;y];
-    if[~((^m)~^y); '"DOMAIN ERROR"];
-    :sIO+&fl m];
-  :unboxidx g]}
 atext:{[old;new]if[1; if[(rnk old)=0; :new]; if[isbxx new; :new]; if[(rnk new)=0; :rs[^old;new]]; if[~((^new)~^old); '"LENGTH ERROR"]; :(new)]}
 setfirst1:{[y;g;nv2]if[1;
   r:rnk y;
