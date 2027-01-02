@@ -6,7 +6,8 @@
 **Current version: 1.0.0** (main/trunk; no tagged release).  `gkapl --version`
 reads `VERSION` and reports the pinned gk version (`GK_VERSION`, v5.6.0).
 
-gkapl is a small APL implementation written in K (gk).  Loader, REPL, lexer,
+gkapl is a small APL implementation written in K
+([gk](https://github.com/cmh25/gk)).  Loader, REPL, lexer,
 compiler, primitives, operators, dfns, trains and tests are all K; the
 POSIX `/bin/sh` launchers (`bin/gkapl`, `t/run_tests`, `t/run_lib_tests`,
 `examples/k/exampletests`) are only shims around the bundled `bin/gk`.
@@ -45,7 +46,8 @@ language, unmodified gk for the runtime.  See
 
 ## Requirements and installation
 
-- **gk** — `make gk` fetches the pinned upstream source tarball, builds and
+- **gk** — `make gk` fetches the pinned upstream source tarball from
+  [github.com/cmh25/gk](https://github.com/cmh25/gk), builds and
   installs `bin/gk` (ignored by git).  A
   checkout runs that binary; `make install` bundles it in the runtime.
 - A POSIX `/bin/sh`.
@@ -203,9 +205,9 @@ rationale lives in `docs/DESIGN.md`): `./bin/gk -q examples/k/gkapldb_bench.k`,
 
 Everything APL-specific is K loaded into gk; helpers such as `gkapl.lex`,
 `gkapl.pe`, `gkapl.runstr`, `gkapl.oprank` and `gkapl.tralist` are ordinary
-readable K.  gk is a separate MIT-licensed project by CMH25 (Charles Hall)
-and is pinned in `GK_VERSION`/`GK_SHA256` and built unmodified by
-`scripts/bootstrap-gk.sh` and the Homebrew formula.
+readable K.  [gk](https://github.com/cmh25/gk) is a separate MIT-licensed
+project by CMH25 (Charles Hall) and is pinned in `GK_VERSION`/`GK_SHA256`
+and built unmodified by `scripts/bootstrap-gk.sh` and the Homebrew formula.
 
 gkapl is released under the **MIT License** (`LICENSE`, Copyright (c) 2026
 Sec Wang).  It is an independent implementation of APL notation and a subset
