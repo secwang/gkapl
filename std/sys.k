@@ -26,17 +26,11 @@ Qfren::(monoerr;{[x;y] (cvec x) rename cvec y})
 Qls::({[x]if[1; r:@[{[p] !cvec p};x;:]; if[(r@0)=1; '"DOMAIN ERROR"]; :(r@1)]};monoerr)
 Qisdir::({[x]if[1; r:@[{[p] !cvec p};x;:]; :($[((r@0)=1); 0; 1])]};monoerr)
 / ⎕fexists path exists (file or directory), ⎕frm path remove file or tree
-psplit::{[p]if[1; i:ss[p;"/"]; l:$[(#i)>0; i@((#i)-1); -1]; if[l<0; :(".";p)]; :($[(l=0); "/"; l#p]; (l+1)_p)]}
-Qfexists::({[x]if[1; p:cvec x; r:@[{[q] !q};p;:]; if[(r@0)=0; :1]; q:psplit p; d:q@0; b:q@1; rr:@[{[q] !q};d;:]; if[(rr@0)=1; :0]; :(b in rr@1)]};monoerr)
+Qfexists::({[x]if[1; p:cvec x; r:@[{[q] !q};p;:]; if[(r@0)=0; :1]; d:gkdir p; b:gkbase p; rr:@[{[q] !q};d;:]; if[(rr@0)=1; :0]; :(b in rr@1)]};monoerr)
 rmrf::{[p]if[1; p:cvec p; r:@[{[q] !q};p;:]; if[(r@0)=1; @[{[q] del q};p;:]]; if[(r@0)=1; :0]; ns:r@1; i:0; while[i<#ns; rmrf[(p,"/"),ns@i]; i+:1]; @[{[q] del q};p;:]; :(0)]}
 Qfrm::({[x]if[1; rmrf x; :(nul)]};monoerr)
 / Unicode display width: combining/control 0, East Asian wide/emoji 2, else 1
-cwcp::{[cp]if[1;
-  if[(cp<32)|((cp>126)&(cp<160)); :0];
-  if[((cp>767)&(cp<880))|((cp>6831)&(cp<6912))|((cp>7615)&(cp<7680))|((cp>8202)&(cp<8208))|((cp>8399)&(cp<8448))|((cp>65023)&(cp<65040))|((cp>65055)&(cp<65072))|(cp=65279); :0];
-  if[((cp>4351)&(cp<4448))|(cp=9001)|(cp=9002)|((cp>11903)&(cp<12351))|((cp>12351)&(cp<42192))|((cp>44031)&(cp<55204))|((cp>63743)&(cp<64256))|((cp>65039)&(cp<65050))|((cp>65071)&(cp<65136))|((cp>65279)&(cp<65377))|((cp>65503)&(cp<65511))|((cp>127743)&(cp<129792))|((cp>131071)&(cp<262142)); :2];
-  :(1)]}
-cwidths::{[x]if[1; t:4:x; cps:$[(t=3)|(t=(-3)); u8dec x; $[t>0; ,x; x]]; n:#cps; out:0#0j; i:0; while[i<n; out:out,0j+cwcp[cps@i]; i:i+1]; :(out)]}
+cwidths::{[x] t:4:x; cp:$[(t=3)|(t=(-3)); u8dec x; $[t>0; ,x; x]]; z:((cp<32)|((cp>126)&(cp<160)))|((cp>767)&(cp<880))|((cp>6831)&(cp<6912))|((cp>7615)&(cp<7680))|((cp>8202)&(cp<8208))|((cp>8399)&(cp<8448))|((cp>65023)&(cp<65040))|((cp>65055)&(cp<65072))|(cp=65279); w:((cp>4351)&(cp<4448))|(cp=9001)|(cp=9002)|((cp>11903)&(cp<12351))|((cp>12351)&(cp<42192))|((cp>44031)&(cp<55204))|((cp>63743)&(cp<64256))|((cp>65039)&(cp<65050))|((cp>65071)&(cp<65136))|((cp>65279)&(cp<65377))|((cp>65503)&(cp<65511))|((cp>127743)&(cp<129792))|((cp>131071)&(cp<262142)); :(1-z)+(w&~z)}
 Qwcwidth::({[x] cwidths x};monoerr)
 Qwidth::({[x] +/cwidths x};monoerr)
 
@@ -49,64 +43,23 @@ Qhttp::({[x] httpdo[(curlpath[]," -sS -L --max-time 30 ",shq[cvec x])]}; {[x;y] 
 Qarg::{[u] .z.i}
 Qshq::({[x] shq cvec x};monoerr)
 b64c::ic "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_"
-b64u::{[s]if[1;
-  bs:ic cvec s; n:#bs; i:0; out:"";
-  while[i<n;
-    b0:bs@i; rem:n-i;
-    b1:$[((i+1)<n); bs@(i+1); 0];
-    b2:$[((i+2)<n); bs@(i+2); 0];
-    v:(b0*65536)+(b1*256)+b2;
-    out:out,ci b64c@(v div 262144);
-    out:out,ci b64c@((v div 4096)!64);
-    if[rem>1; out:out,ci b64c@((v div 64)!64)];
-    if[rem>2; out:out,ci b64c@(v!64)];
-    i:i+3];
-  :(out)]}
+b64u::{[s] bs:ic cvec s; n:#bs; if[n=0; :""]; m:(n+2) div 3; x:bs,((3*m)-n)#0; b0:x@(3*!m); b1:x@(1+3*!m); b2:x@(2+3*!m); v:(b0*65536)+(b1*256)+b2; out:(4*m)#0; out[(4*!m)]:b64c@(v div 262144); out[(1+4*!m)]:b64c@((v div 4096)!64); out[(2+4*!m)]:b64c@((v div 64)!64); out[(3+4*!m)]:b64c@(v!64); :(ci (((n*4)+2) div 3)#out)}
 Qbase64url::({[x] b64u x};monoerr)
 uhex::ic "0123456789ABCDEF"
-urlenc::{[s]if[1;
-  bs:ic cvec s; n:#bs; i:0; out:"";
-  while[i<n;
-    b:bs@i;
-    ok:(((b>47)&(b<58))|((b>64)&(b<91))|((b>96)&(b<123))|(b=45)|(b=95)|(b=46)|(b=126));
-    if[ok; out:out,ci b];
-    if[~ok; out:out,"%",(ci uhex@(b div 16)),(ci uhex@(b!16))];
-    i:i+1];
-  :(out)]}
+urlenc::{[s] bs:ic cvec s; n:#bs; if[n=0; :""]; ok:(((bs>47)&(bs<58))|((bs>64)&(bs<91))|((bs>96)&(bs<123))|(bs=45)|(bs=95)|(bs=46)|(bs=126)); ln:1+2*~ok; p:(+\ln)-ln; out:(+/ln)#0; out[p@&ok]:bs@&ok; up:p@&~ok; ub:bs@&~ok; out[up]:37; out[(up+1)]:uhex@(ub div 16); out[(up+2)]:uhex@(ub!16); :(ci out)}
 Qurlencode::({[x] urlenc x};monoerr)
 
 / ---- WebSocket via curl (8.11+ for ws://) ----
 Qws::(monoerr;{[x;y]if[1; cmd:("printf '%s' ",(shq[cvec y])," | ",curlpath[]," -sS -N --no-progress-meter --max-time 5 -T . ",(shq[cvec x])); :(wsdo[cmd])]})
 
 / ---- time / dates ----
-Qts::{[u]if[1;
-  tm:ltime .z.t;
-  d:tm@0; t:tm@1;
-  y:d div 10000; md:d-10000*y;
-  mo:md div 100; dd:md-100*mo;
-  hh:t div 10000; mi:(t-10000*hh) div 100; se:t-((10000*hh)+100*mi);
-  :((y;mo;dd;hh;mi;se;0j))]}
+Qts::{[u]if[1; tm:ltime .z.t; d:tm@0; t:tm@1; y:d div 10000; md:d-10000*y; mo:md div 100; dd:md-100*mo; hh:t div 10000; mi:(t-10000*hh) div 100; se:t-((10000*hh)+100*mi); :((y;mo;dd;hh;mi;se;0j))]}
 Qai::{[u]if[1; ms:(.z.t-((jd 19700101)*86400j))*1000j; :(0j,ms,ms,0j)]}
 / Bytes of one gk value from the facts \V prints: type and count.
 / Header is the ko (24). Lists and dicts include the values they hold.
 / Boxed atoms are the ko alone. Functions are not sized. Depth stops a cycle.
-wbyte:{[x;d]if[1;
-  if[d<0;:0j];
-  t:4:x;
-  if[(t=2)|(t=8);:24j];
-  if[t=-1;:(24j)+(4j*#x)];
-  if[t=-2;:(24j)+(8j*#x)];
-  if[t=-3;:(24j)+(1j*#x)];
-  if[t=-4;:(24j)+(8j*#x)];
-  if[t=-8;:(24j)+(8j*#x)];
-  if[t=-9;:(24j)+(4j*#x)];
-  if[t=0; s:(24j)+(8j*#x); i:0; n:#x; while[i<n; s+:wbyte[x@i;d-1]; i+:1]; :s];
-  if[t=5; ks:!x; s:24j; i:0; n:#ks; while[i<n; s+:wbyte[x[ks@i];d-1]; i+:1]; :s];
-  :(0j)]}
-Qw::{[u]if[1;
-  ks:!.k.gkapl; s:0j; i:0; n:#ks;
-  while[i<n; s+:wbyte[.k.gkapl[ks@i];16]; i+:1];
-  :(s)]}
+wbyte:{[x;d]if[1; if[d<0;:0j]; t:4:x; if[(t=2)|(t=8);:24j]; if[t=-1;:(24j)+(4j*#x)]; if[t=-2;:(24j)+(8j*#x)]; if[t=-3;:(24j)+(1j*#x)]; if[t=-4;:(24j)+(8j*#x)]; if[t=-8;:(24j)+(8j*#x)]; if[t=-9;:(24j)+(4j*#x)]; if[t=0; s:(24j)+(8j*#x); i:0; n:#x; while[i<n; s+:wbyte[x@i;d-1]; i+:1]; :s]; if[t=5; ks:!x; s:24j; i:0; n:#ks; while[i<n; s+:wbyte[x[ks@i];d-1]; i+:1]; :s]; :(0j)]}
+Qw::{[u]if[1; ks:!.k.gkapl; s:0j; i:0; n:#ks; while[i<n; s+:wbyte[.k.gkapl[ks@i];16]; i+:1]; :(s)]}
 
 / ---- APL keyboard chart (⎕kb) ----
 kbcw:{[s]if[1; b:tovec ic s; :+/~((b>127)&(b<192))]}
@@ -121,30 +74,10 @@ kbrows:kbrows,,(("~ ⌺";"` ⋄";5);("!";"1 ¨";5);("@";"2 ¯";5);("# ⍒";"3 <"
 kbrows:kbrows,,((("Tab";"";8);("Q";"q ?";5);("W";"w ⍵";5);("E ⍷";"e ∊";5);("R";"r ⍴";5);("T ⍨";"t ∼";5);("Y";"y ↑";5);("U";"u ↓";5);("I ⍸";"i ⍳";5);("O ⍥";"o ○";5);("P ⍣";"p ⋆";5);("{";"[ ←";6);("} ⍬";"] →";6);("| ⊣";"\\ ⊢";6)));
 kbrows:kbrows,,((("Caps";"Lock";8);("A";"a ⍺";5);("S";"s ⌈";5);("D";"d ⌊";5);("F";"f _";5);("G";"g ∇";5);("H";"h ∆";5);("J ⍤";"j ∘";5);("K ⌸";"k '";5);("L ⌷";"l ⎕";5);(": ≡";"; ⍎";5);("\" ≢";"' ⍕";5);("Enter";"";14)));
 kbrows:kbrows,,((("Shift";"";14);("Z";"z ⊂";5);("X";"x ⊃";5);("C";"c ∩";5);("V";"v ∪";5);("B";"b ⊥";5);("N";"n ⊤";5);("M";"m |";5);("< ⍪";", ⍝";5);(">";". ⍀";5);("? ⍠";"/ ⌿";5);("Shift";"";14)));
-Qkb::{[u]if[1;
-  ls:();
-  ls:ls,,"gkapl APL keyboard (Alt/AltGr + key, Shift for upper)";
-  n:#kbrows;
-  i:0;
-  while[i<n;
-    row:kbrows@i;
-    ls:ls,,$[(i=0); kbled[row;"┌";"┬";"┐"]; kbsep[kbrows@(i-1);row]];
-    ls:ls,,kbline[row;"│";"│";"│";0];
-    ls:ls,,kbline[row;"│";"│";"│";1];
-    i+:1];
-  ls:ls,,kbled[kbrows@(n-1);"└";"┴";"┘"];
-  ls:ls,,"aliases: ⍴ ρ  ⍳ ι  ∊ ϵ  ∼ ~  ∣ |  ⋄ ◊  ⋆ *";
-  :(ljoin ls)]}
+Qkb::{[u]if[1; ls:(); ls:ls,,"gkapl APL keyboard (Alt/AltGr + key, Shift for upper)"; n:#kbrows; i:0; while[i<n; row:kbrows@i; ls:ls,,$[(i=0); kbled[row;"┌";"┬";"┐"]; kbsep[kbrows@(i-1);row]]; ls:ls,,kbline[row;"│";"│";"│";0]; ls:ls,,kbline[row;"│";"│";"│";1]; i+:1]; ls:ls,,kbled[kbrows@(n-1);"└";"┴";"┘"]; ls:ls,,"aliases: ⍴ ρ  ⍳ ι  ∊ ϵ  ∼ ~  ∣ |  ⋄ ◊  ⋆ *"; :(ljoin ls)]}
 
 / ---- JSON / CSV ----
-qdmk:{[ky;vl]if[1;
-  k:dkey ky;
-  if[((4:k)=4); :@[nul;k;:;vl]];
-  n:#k;
-  if[n=0; :.()];
-  if[isat vl; :@[nul;k;:;vl]];
-  if[~((#vl)=n); '"LENGTH ERROR"];
-  :(.+(k;vl))]}
+qdmk:{[ky;vl]if[1; k:dkey ky; if[((4:k)=4); :@[nul;k;:;vl]]; n:#k; if[n=0; :.()]; if[isat vl; :@[nul;k;:;vl]]; if[~((#vl)=n); '"LENGTH ERROR"]; :(.+(k;vl))]}
 Qdict::({[u] .()};{[ky;vl] qdmk[ky;vl]})
 qkeysA:{[d]if[1; if[~((4:d)=5); '"DOMAIN ERROR"]; ks:!d; n:#ks; out:(); i:0; while[i<n; out:out,,keydec[cvec ($ (ks@i))]; i+:1]; :(out)]}
 Qkeys::({[d] qkeysA[d]};monoerr)
@@ -154,170 +87,30 @@ Qvalues::({[d]if[1; if[~((4:d)=5); '"DOMAIN ERROR"]; :(d . ())]};monoerr)
 / distinguishable from a plain empty array at the JSON boundary.
 jisnull:{[x]if[1; t:4:x; if[t=6; :1]; if[t=1; :(x=0N)]; if[t=8; :(x=0Nj)]; if[t=2; :(x=0n)]; :(0)]}
 jnulmask:{[x;t] $[t=(-1); x=0N; $[t=(-8); x=0Nj; x=0n]]}
-jnorm:{[x]if[1;
-  t:4:x;
-  if[t=6; :0#`a];
-  if[(t=1)|(t=8)|(t=2); if[jisnull x; :0#`a]; :x];
-  if[(t=(-1))|(t=(-2))|(t=(-8));
-    m:jnulmask[x;t];
-    if[~((|/m)=1); :x];
-    n:#x; out:(); i:0;
-    while[i<n;
-      if[(m@i)=1; out:out,,(0#`a)];
-      if[(m@i)=0; out:out,,x@i];
-      i+:1];
-    :out];
-  if[t=0;
-    n:#x; out:(); i:0;
-    while[i<n; out:out,,jnorm[x@i]; i+:1];
-    :out];
-  if[t=5;
-    ks:!x; n:#ks; out:.(); i:0;
-    while[i<n; k:ks@i; out[k]:jnorm[x[k]]; i+:1];
-    :out];
-  :x]}
-jdenorm:{[x]if[1;
-  t:4:x;
-  if[(t=(-4))&((#x)=0); :nul];
-  if[t=0;
-    n:#x; out:(); i:0;
-    while[i<n; out:out,,jdenorm[x@i]; i+:1];
-    :out];
-  if[t=5;
-    ks:!x; n:#ks; out:.(); i:0;
-    while[i<n; k:ks@i; out[k]:jdenorm[x[k]]; i+:1];
-    :out];
-  :x]}
-jkeypairs:{[x]if[1;
-  t:4:x; out:();
-  if[t=5;
-    ks:!x; n:#ks; i:0;
-    while[i<n;
-      k:ks@i; rs:cvec ($ k); ds:keydec rs;
-      if[~(ds~rs);
-        qs:jk ds; out:out,,(rs;qs)];
-      sub:jkeypairs[x[k]];
-      jj:0; while[jj<#sub; out:out,,sub@jj; jj+:1];
-      i+:1];
-    :out];
-  if[t=0;
-    n:#x; i:0;
-    while[i<n;
-      sub:jkeypairs[x@i];
-      jj:0; while[jj<#sub; out:out,,sub@jj; jj+:1];
-      i+:1];
-    :out];
-  :(())]}
+jnorm:{[x] t:4:x; if[t=6; :0#`a]; if[(t=1)|(t=8)|(t=2); :$[jisnull x; 0#`a; x]]; if[(t=(-1))|(t=(-2))|(t=(-8)); m:jnulmask[x;t]; if[~((|/m)=1); :x]; :({[a;b] $[b; 0#`a; a]}'[x;m])]; if[t=0; :{jnorm x}'x]; if[t=5; ks:!x; if[(#ks)=0; :.()]; :.+(ks;jnorm'x[])]; :x}
+jdenorm:{[x] t:4:x; if[(t=(-4))&((#x)=0); :nul]; if[t=0; :jdenorm'x]; if[t=5; ks:!x; if[(#ks)=0; :.()]; :.+(ks;jdenorm'x[])]; :x}
+jkp:{[k;v] rs:cvec ($ k); ds:keydec rs; out:$[~(ds~rs); ,(rs;jk ds); ()]; :out,jkeypairs v}
+jkeypairs:{[x] t:4:x; if[t=5; :,/jkp'[!x;x[]]]; if[t=0; :,/jkeypairs'x]; :()}
+jkeypairs:{[x]if[1; t:4:x; out:(); if[t=5; ks:!x; n:#ks; i:0; while[i<n; k:ks@i; rs:cvec ($ k); ds:keydec rs; if[~(ds~rs); qs:jk ds; out:out,,(rs;qs)]; sub:jkeypairs[x[k]]; jj:0; while[jj<#sub; out:out,,sub@jj; jj+:1]; i+:1]; :out]; if[t=0; n:#x; i:0; while[i<n; sub:jkeypairs[x@i]; jj:0; while[jj<#sub; out:out,,sub@jj; jj+:1]; i+:1]; :out]; :(())]}
 / Rewrite JSON object keys: callback gets each quoted key token and returns
 / replacement text or nul.
-jkeyrep:{[s;f;arg]if[1;
-  bs:ic cvec s; m:#bs; out:""; last:0; i:0;
-  while[i<m;
-    b:bs@i;
-    if[b=34;
-      j:i+1; esc:0; end:-1;
-      while[(j<m)&(end<0);
-        bj:bs@j; was:esc;
-        if[was=1; esc:0];
-        if[was=0;
-          if[bj=92; esc:1];
-          if[bj=34; end:j]];
-        j:j+1];
-      if[end<0; i:m];
-      if[~(end<0);
-        q:end+1; go:1;
-        while[(q<m)&go;
-          bq:bs@q;
-          if[(bq=32)|(bq=10)|(bq=13)|(bq=9); q:q+1];
-          if[~((bq=32)|(bq=10)|(bq=13)|(bq=9)); go:0]];
-        if[(q<m)&((bs@q)=58);
-          tok:ci bs@(i+!((end+1)-i));
-          rep:f[tok;arg];
-          if[~(nul~rep);
-            if[i>last; out:out,ci bs@(last+!(i-last))];
-            out:out,rep; last:end+1]];
-        i:end+1]];
-    if[~(b=34); i:i+1]];
-  if[last<m; out:out,ci bs@(last+!(m-last))];
-  :(out)]}
-jkeyout:{[s;pairs]if[1;
-  if[(#pairs)=0; :s];
-  :(jkeyrep[s;{[tok;pairs] raw:1_(-1)_tok; rep:nul; p:0; n:#pairs; while[p<n; pr:pairs@p; if[(pr@0)~raw; rep:pr@1]; p:p+1]; :rep};pairs])]}
+jkeyrep:{[s;f;arg]if[1; bs:ic cvec s; m:#bs; out:""; last:0; i:0; while[i<m; b:bs@i; if[b=34; j:i+1; esc:0; end:-1; while[(j<m)&(end<0); bj:bs@j; was:esc; if[was=1; esc:0]; if[was=0; if[bj=92; esc:1]; if[bj=34; end:j]]; j:j+1]; if[end<0; i:m]; if[~(end<0); q:end+1; go:1; while[(q<m)&go; bq:bs@q; if[(bq=32)|(bq=10)|(bq=13)|(bq=9); q:q+1]; if[~((bq=32)|(bq=10)|(bq=13)|(bq=9)); go:0]]; if[(q<m)&((bs@q)=58); tok:ci bs@(i+!((end+1)-i)); rep:f[tok;arg]; if[~(nul~rep); if[i>last; out:out,ci bs@(last+!(i-last))]; out:out,rep; last:end+1]]; i:end+1]]; if[~(b=34); i:i+1]]; if[last<m; out:out,ci bs@(last+!(m-last))]; :(out)]}
+jkeyout:{[s;pairs]if[1; if[(#pairs)=0; :s]; :(jkeyrep[s;{[tok;pairs] raw:1_(-1)_tok; rep:nul; p:0; n:#pairs; while[p<n; pr:pairs@p; if[(pr@0)~raw; rep:pr@1]; p:p+1]; :rep};pairs])]}
 jkeyin:{[s] jkeyrep[s;{[tok;u] :jk keyenc cvec kj[tok]};nul]}
 jsonfmt::{[i;x]if[1; . "\\j ",($i); v:jdenorm x; s:jk v; :(jkeyout[s;jkeypairs v])]}
 Qjson::({[x] jnorm[kj[cvec jkeyin[cvec x]]]};{[i;x] jsonfmt[i;x]})
 
 csvp::{[s;d]if[1; bs:ic cvec s; n:#bs; dc:(ic cvec d)@0; rows:kv 0#0; row:kv 0#0; fld:""; inq:0; pend:0; i:0; while[i<n; b:bs@i; wq:inq; if[wq=1; qq:0; if[b=34; if[((i+1)<n)&((bs@(i+1))=34); qq:1];]; if[qq=1; fld:fld,ci 34; i+:1]; if[qq=0; if[b=34; inq:0]; if[~(b=34); fld:fld,ci b];];]; if[wq=0; if[b=34; inq:1; pend:1]; if[~(b=34); if[b=dc; row:row,,fld; fld:""; pend:1]; if[~(b=dc); if[(b=10)|(b=13); if[(b=13)&(((i+1)<n)&((bs@(i+1))=10)); i+:1]; if[(pend=1)|((#row)>0); row:row,,fld; rows:rows,,row; row:kv 0#0; fld:""; pend:0];]; if[~((b=10)|(b=13)); fld:fld,ci b; pend:1];];];]; i+:1]; if[pend=1; row:row,,fld; rows:rows,,row]; :(rows)]}
-csvf::{[d;rows]if[1; ds:cvec d; if[(#ds)=0; ds:","]; dc:(ic ds)@0; n:#rows; out:""; i:0; while[i<n; row:rows@i; nr:#row; line:""; j:0; while[j<nr; f:cvec row@j; fs:ic f; fn:#fs; need:0; k:0; while[k<fn; b:fs@k; if[(b=dc)|(b=34)|(b=10)|(b=13); need:1]; k+:1]; if[need=1; f:ssr[f;"\"";"\"\""]; f:"\"",f,"\""]; if[j>0; line:line,ds]; line:line,f; j+:1]; if[i>0; out:out,"\n"]; out:out,line; i+:1]; :(out)]}
+csvcell:{[f;dc] f:cvec f; bs:ic f; need:$[((#bs)=0); 0; +/(bs=dc)|(bs=34)|(bs=10)|(bs=13)]; $[(need=0); f; ("\"",ssr[f;"\"";"\"\""],"\"")]}
+csvf::{[d;rows] if[((4:rows)=3)|(((4:rows)=(-3))&((#^rows)=1)); '"DOMAIN ERROR"']; ds:cvec d; if[(#ds)=0; ds:","]; dc:(ic ds)@0; :sjoin["\n";{[ds;dc;r] sjoin[ds;{csvcell[x;dc]}'r]}[ds;dc]'rows]}
 csvseq::0
 csvgo:{[a] (a@0;a@1) 0: a@2}
 csvrd:{[sch;dlm;p] @[csvgo;(sch;dlm;p);:]}
 isSch:{[c]if[1; b:(ic cvec c)@0; :((b=73)|(b=74)|(b=69)|(b=70)|(b=67)|(b=83)|(b=32))]}
 csvtmpd:{[]if[1; d:getenv "TMPDIR"; if[nul~d; d:"/tmp/"]; d:cvec d; if[((#d)=0); d:"/tmp/"]; if[~((ic d)@((#d)-1)=47); d:d,"/"]; :(d)]}
-csvsplit1:{[s]if[1;
-  bs:ic cvec s; n:#bs; inq:0; i:0; cut:-1; sep:1; go:1;
-  while[(i<n)&go;
-    b:bs@i; was:inq;
-    if[was=1;
-      if[b=34;
-        dq:0; if[((i+1)<n)&((bs@(i+1))=34); dq:1];
-        if[dq=1; i:i+1];
-        if[dq=0; inq:0]]];
-    if[was=0;
-      if[b=34; inq:1];
-      if[inq=0;
-        if[(b=10)|(b=13);
-          cut:i; go:0;
-          if[(b=13)&(((i+1)<n)&((bs@(i+1))=10)); sep:2]]]];
-    i:i+1];
-  if[cut<0; :(cvec s; ""; 0)];
-  hl:ci bs@(!cut);
-  ds:cut+sep;
-  dt:$[(ds<n); ci bs@(ds+!((n-ds))); ""];
-  :((hl;dt))]}
-csvhdr:{[sch;dlm;x]if[1;
-  if[~((#cvec dlm)=1); '"DOMAIN ERROR"];
-  hline:""; dtxt:""; dlines:(); islines:0;
-  if[((4:x)=0); islines:1; hline:cvec x@0; dlines:1_x];
-  if[islines=0;
-    ex:@[{[p] #6:cvec p};x;:];
-    txt:$[(ex@0)=0; 6:cvec x; cvec x];
-    sp:csvsplit1[txt];
-    hline:sp@0; dtxt:sp@1];
-  hrows:csvp[hline;cvec dlm];
-  hnames:$[((#hrows)>0); hrows@0; ()];
-  csvseq::csvseq+1;
-  p:(csvtmpd[]),"gkapl_csv_",($.z.P),"_",($csvseq),".csv";
-  wr:nul;
-  if[islines=1; wr:@[{[a]if[1; p:a@0; d:a@1; :(p 0: d)]}; (p;dlines); :]];
-  if[islines=0; wr:@[{[a]if[1; p:a@0; t:a@1; :(p 6: cvec t)]}; (p;dtxt); :]];
-  if[(wr@0)=1; @[{[q] del cvec q};p;:]; ' (wr@1)];
-  r:csvrd[sch;(dlm@0);p];
-  @[{[q] del cvec q};p;:];
-  if[(r@0)=1; ' (r@1)];
-  cols:r@1;
-  if[~((#hnames)=(#cols)); '"LENGTH ERROR"];
-  d:.(); j:0;
-  while[j<#hnames;
-    d[dkey[hnames@j]]:cols@j;
-    j+:1];
-  :(d)]}
-csvschema:{[sch;dlm;x]if[1;
-  if[((4:dlm)=(-3)); :csvhdr[sch;dlm;x]];
-  if[((4:x)=3)|((4:x)=(-3));
-    ex:@[{[p] #6:cvec p};x;:];
-    if[(ex@0)=0;
-      r:csvrd[sch;dlm;x];
-      if[(r@0)=1; ' (r@1)];
-      :r@1]];
-  csvseq::csvseq+1;
-  p:(csvtmpd[]),"gkapl_csv_",($.z.P),"_",($csvseq),".csv";
-  wr:@[{[a]if[1; x:a@0; p:a@1; :($[((4:x)=0); p 0: x; p 6: cvec x])]}; (x;p); :];
-  if[(wr@0)=1; @[{[q] del cvec q};p;:]; ' (wr@1)];
-  r:csvrd[sch;dlm;p];
-  @[{[q] del cvec q};p;:];
-  if[(r@0)=1; ' (r@1)];
-  :(r@1)]}
+csvsplit1:{[s]if[1; bs:ic cvec s; n:#bs; inq:0; i:0; cut:-1; sep:1; go:1; while[(i<n)&go; b:bs@i; was:inq; if[was=1; if[b=34; dq:0; if[((i+1)<n)&((bs@(i+1))=34); dq:1]; if[dq=1; i:i+1]; if[dq=0; inq:0]]]; if[was=0; if[b=34; inq:1]; if[inq=0; if[(b=10)|(b=13); cut:i; go:0; if[(b=13)&(((i+1)<n)&((bs@(i+1))=10)); sep:2]]]]; i:i+1]; if[cut<0; :(cvec s; ""; 0)]; hl:ci bs@(!cut); ds:cut+sep; dt:$[(ds<n); ci bs@(ds+!((n-ds))); ""]; :((hl;dt))]}
+csvhdr:{[sch;dlm;x]if[1; if[~((#cvec dlm)=1); '"DOMAIN ERROR"]; hline:""; dtxt:""; dlines:(); islines:0; if[((4:x)=0); islines:1; hline:cvec x@0; dlines:1_x]; if[islines=0; ex:@[{[p] #6:cvec p};x;:]; txt:$[(ex@0)=0; 6:cvec x; cvec x]; sp:csvsplit1[txt]; hline:sp@0; dtxt:sp@1]; hrows:csvp[hline;cvec dlm]; hnames:$[((#hrows)>0); hrows@0; ()]; csvseq::csvseq+1; p:(csvtmpd[]),"gkapl_csv_",($.z.P),"_",($csvseq),".csv"; wr:nul; if[islines=1; wr:@[{[a]if[1; p:a@0; d:a@1; :(p 0: d)]}; (p;dlines); :]]; if[islines=0; wr:@[{[a]if[1; p:a@0; t:a@1; :(p 6: cvec t)]}; (p;dtxt); :]]; if[(wr@0)=1; @[{[q] del cvec q};p;:]; ' (wr@1)]; r:csvrd[sch;(dlm@0);p]; @[{[q] del cvec q};p;:]; if[(r@0)=1; ' (r@1)]; cols:r@1; if[~((#hnames)=(#cols)); '"LENGTH ERROR"]; d:.(); j:0; while[j<#hnames; d[dkey[hnames@j]]:cols@j; j+:1]; :(d)]}
+csvschema:{[sch;dlm;x]if[1; if[((4:dlm)=(-3)); :csvhdr[sch;dlm;x]]; if[((4:x)=3)|((4:x)=(-3)); ex:@[{[p] #6:cvec p};x;:]; if[(ex@0)=0; r:csvrd[sch;dlm;x]; if[(r@0)=1; ' (r@1)]; :r@1]]; csvseq::csvseq+1; p:(csvtmpd[]),"gkapl_csv_",($.z.P),"_",($csvseq),".csv"; wr:@[{[a]if[1; x:a@0; p:a@1; :($[((4:x)=0); p 0: x; p 6: cvec x])]}; (x;p); :]; if[(wr@0)=1; @[{[q] del cvec q};p;:]; ' (wr@1)]; r:csvrd[sch;dlm;p]; @[{[q] del cvec q};p;:]; if[(r@0)=1; ' (r@1)]; :(r@1)]}
 Qcsv::({[x]if[1; sep:optprinc[optget["Separator";","]]; :($[((4:x)=0); csvp[jl x;sep]; csvp[cvec x;sep]])]};{[d;x]if[1; if[((4:d)=0)&((#d)=2); :csvschema[cvec d@0;d@1;x]]; if[((4:d)<0)&((#d)=2); if[isSch[d@0]; :csvschema[,d@0;d@1;x]]]; sep:$[((#cvec d)=0); optprinc[optget["Separator";","]]; cvec d]; if[~((#(cvec sep))=1); '"DOMAIN ERROR"]; :(csvf[sep;x])]})
 
 / ---- APL-facing wrapper overrides (normalize gk quirks) ----
@@ -368,122 +161,32 @@ Qgdbwhere::(monoerr;{[m;t] .k.gkapldb.filtmask[t;m]})
 / ⎕curldelete url       options ⎕curldelete url
 / options: dict with headers, body, insecure, timeout.
 / A header list is also accepted. A string is the request body.
-curlunbox:{[h]if[1;
-  t:4:h;
-  if[(t=0)&((#h)=1); :h@0];
-  :(h)]}
-curlhdrs:{[hs]if[1;
-  out:"";
-  t:4:hs;
-  if[(t=6)|(t=(-4)); :out];
-  if[(t=3)|(t=(-3)); :(" -H ",shq[cvec hs])];
-  n:#hs; i:0;
-  while[i<n; out:out," -H ",shq[cvec curlunbox hs@i]; i+:1];
-  :(out)]}
-curlopts:{[x]if[1;
-  hdrs:();
-  ins:0;
-  tm:30;
-  body:"";
-  t:4:x;
-  if[t=5;
-    ks:!x; i:0; n:#ks;
-    while[i<n;
-      k:keydec[cvec ($ (ks@i))];
-      if[k~"headers"; hdrs:x[ks@i]];
-      if[k~"insecure"; ins:x[ks@i]];
-      if[k~"timeout"; tm:x[ks@i]];
-      if[k~"body"; body:cvec x[ks@i]];
-      i+:1];
-    :(hdrs;ins;tm;body)];
-  if[(t=3)|(t=(-3)); :(hdrs;ins;tm;cvec x)];
-  if[(t=0)|(t=6)|(t=(-4)); :(x;ins;tm;body)];
-  :((hdrs;ins;tm;body))]}
-curlcode:{[cs]if[1;
-  cs:cvec cs;
-  n:#cs;
-  if[n=0; :0];
-  bs:ic cs; i:0; ok:1;
-  while[i<n; b:bs@i; if[~((b>47)&(b<58)); ok:0]; i+:1];
-  if[ok=0; :0];
-  :(. cs)]}
-curldo:{[cmd]if[1;
-  r:"" 8:cmd;
-  :((curlcode[jl r@2]; jl r@1))]}
-curlcmd:{[method;url;hdrs;ins;tm;body;post]if[1;
-  k:$[(ins=1); "-k "; ""];
-  cmd:curlpath[]," -sS ",k,"--max-time ",($ tm)," -X ",method,curlhdrs[hdrs];
-  if[post; cmd:cmd," -H ",shq["Content-Type: application/json"]," --data-binary ",shq[cvec body]];
-  :(cmd,(" -w ",shq["%{stderr}%{http_code}"]," ",shq[cvec url]))]}
-curlgo:{[method;url;o;withbody]if[1;
-  send:withbody|((#cvec o@3)>0);
-  :(curldo curlcmd[method;url;o@0;o@1;o@2;o@3;send])]}
+curlunbox:{[h]if[1; t:4:h; if[(t=0)&((#h)=1); :h@0]; :(h)]}
+curlhdrs:{[hs]if[1; out:""; t:4:hs; if[(t=6)|(t=(-4)); :out]; if[(t=3)|(t=(-3)); :(" -H ",shq[cvec hs])]; n:#hs; i:0; while[i<n; out:out," -H ",shq[cvec curlunbox hs@i]; i+:1]; :(out)]}
+curlopts:{[x]if[1; hdrs:(); ins:0; tm:30; body:""; t:4:x; if[t=5; ks:!x; i:0; n:#ks; while[i<n; k:keydec[cvec ($ (ks@i))]; if[k~"headers"; hdrs:x[ks@i]]; if[k~"insecure"; ins:x[ks@i]]; if[k~"timeout"; tm:x[ks@i]]; if[k~"body"; body:cvec x[ks@i]]; i+:1]; :(hdrs;ins;tm;body)]; if[(t=3)|(t=(-3)); :(hdrs;ins;tm;cvec x)]; if[(t=0)|(t=6)|(t=(-4)); :(x;ins;tm;body)]; :((hdrs;ins;tm;body))]}
+curlcode:{[cs] bs:ic cvec cs; if[((#bs)=0)|(~(&/[(bs>47)&(bs<58)])); :0]; :(. cs)}
+curldo:{[cmd]if[1; r:"" 8:cmd; :((curlcode[jl r@2]; jl r@1))]}
+curlcmd:{[method;url;hdrs;ins;tm;body;post]if[1; k:$[(ins=1); "-k "; ""]; cmd:curlpath[]," -sS ",k,"--max-time ",($ tm)," -X ",method,curlhdrs[hdrs]; if[post; cmd:cmd," -H ",shq["Content-Type: application/json"]," --data-binary ",shq[cvec body]]; :(cmd,(" -w ",shq["%{stderr}%{http_code}"]," ",shq[cvec url]))]}
+curlgo:{[method;url;o;withbody]if[1; send:withbody|((#cvec o@3)>0); :(curldo curlcmd[method;url;o@0;o@1;o@2;o@3;send])]}
 Qcurlget::({[x] curlgo["GET";x;curlopts ();0]}; {[x;y] curlgo["GET";y;curlopts x;0]})
 Qcurlpost::({[x] curlgo["POST";x;curlopts ();1]}; {[x;y] curlgo["POST";y;curlopts x;1]})
 Qcurlput::({[x] curlgo["PUT";x;curlopts ();1]}; {[x;y] curlgo["PUT";y;curlopts x;1]})
 Qcurldelete::({[x] curlgo["DELETE";x;curlopts ();0]}; {[x;y] curlgo["DELETE";y;curlopts x;0]})
 
 / ---- strings ----
-iswsb:{[b] (b=32)|(b=9)|(b=10)|(b=11)|(b=12)|(b=13)}
-trim1:{[x]if[1;
-  bs:ic cvec x; m:&~iswsb' bs;
-  if[(#m)=0; :""];
-  :(ci bs@((m@0)+!(((m@((#m)-1))-(m@0))+1)))]}
-lower1:{[x]if[1;
-  bs:ic cvec x;
-  :(ci bs+32*((bs>64)&(bs<91)))]}
+trim1:{[x] bs:ic cvec x; m:&~((bs=32)|(bs=9)|(bs=10)|(bs=11)|(bs=12)|(bs=13)); if[(#m)=0; :""]; :(ci bs@((m@0)+!(((m@((#m)-1))-(m@0))+1)))}
+lower1:{[x]if[1; bs:ic cvec x; :(ci bs+32*((bs>64)&(bs<91)))]}
 Qtrim::({[x] trim1 x}; monoerr)
 Qlower::({[x] lower1 x}; monoerr)
-Qsplitws::({[x]if[1;
-  s:cvec x; bs:ic s; n:#bs; out:(); tok:""; i:0;
-  while[i<n;
-    if[iswsb bs@i; if[(#tok)>0; out:out,,tok; tok:""]];
-    if[~(iswsb bs@i); tok:tok,ci bs@i];
-    i+:1];
-  if[(#tok)>0; out:out,,tok];
-  :(out)]}; monoerr)
-Qjoin::(monoerr; {[x;y]if[1;
-  sep:cvec x;
-  t:4:y;
-  if[(t=3)|(t=(-3)); :cvec y];
-  n:#y;
-  if[n=0; :""];
-  out:cvec curlunbox y@0;
-  i:1;
-  while[i<n; out:out,sep,cvec curlunbox y@i; i+:1];
-  :(out)]})
-Qlstripat::({[x]if[1;
-  s:cvec x;
-  while[((#s)>0)&((s@0)="@"); s:1_s];
-  :(s)]}; monoerr)
-Qfindci::(monoerr; {[x;y]if[1;
-  q:trim1 lower1 cvec y;
-  n:#x; i:0;
-  while[i<n;
-    if[(trim1 lower1 cvec curlunbox x@i)~q; :i];
-    i+:1];
-  :(-1)]})
-Qfindexact::(monoerr; {[x;y]if[1;
-  q:cvec y;
-  n:#x; i:0;
-  while[i<n;
-    if[(cvec curlunbox x@i)~q; :i];
-    i+:1];
-  :(-1)]})
+Qsplitws::({[x] bs:ic cvec x; n:#bs; nw:(~((bs=32)|(bs=9)|(bs=10)|(bs=11)|(bs=12)|(bs=13))),0; out:(); i:0; while[i<n; if[nw@i; j:i; while[nw@j; j+:1]; out:out,,ci bs@(i+!j-i); i:j]; if[~(nw@i); i+:1]]; :(out)}; monoerr)
+Qjoin::(monoerr; {[x;y] sep:cvec x; t:4:y; if[(t=3)|(t=(-3)); :cvec y]; :sjoin[sep;{curlunbox x}'y]})
+Qlstripat::({[x] bs:ic cvec x; m:&~(bs=64); $[((#m)=0); ""; ci bs@((m@0)+!((#bs)-(m@0)))]}; monoerr)
+Qfindci::(monoerr; {[x;y] q:trim1 lower1 cvec y; ys:{trim1 lower1 cvec curlunbox x}'x; r:ys?q; $[(r<#ys); r; -1]})
+Qfindexact::(monoerr; {[x;y] q:cvec y; ys:{cvec curlunbox x}'x; r:ys?q; $[(r<#ys); r; -1]})
 
 / ---- safe dictionary read: missing key returns ⍬ ----
-Qdget::(monoerr; {[x;y]if[1;
-  if[~((4:y)=5); '"DOMAIN ERROR"];
-  k:dkey x;
-  ks:!y; i:0; n:#ks;
-  while[i<n; if[(ks@i)~k; :y[k]]; i+:1];
-  :(0#`a)]})
-Qhas::(monoerr; {[x;y]if[1;
-  if[~((4:y)=5); '"DOMAIN ERROR"];
-  k:dkey x;
-  ks:!y; i:0; n:#ks;
-  while[i<n; if[(ks@i)~k; :1]; i+:1];
-  :(0)]})
+Qdget::(monoerr; {[x;y]if[1; if[~((4:y)=5); '"DOMAIN ERROR"]; k:dkey x; ks:!y; i:0; n:#ks; while[i<n; if[(ks@i)~k; :y[k]]; i+:1]; :(0#`a)]})
+Qhas::(monoerr; {[x;y]if[1; if[~((4:y)=5); '"DOMAIN ERROR"]; k:dkey x; ks:!y; i:0; n:#ks; while[i<n; if[(ks@i)~k; :1]; i+:1]; :(0)]})
 
 / ---- local epoch seconds and local formatted time, from gk time ----
 epoch0:(jd 19700101)*86400
@@ -491,10 +194,4 @@ epoch1:{[] .z.t-epoch0}
 pad2:{[n]if[1; s:$ n; :($[((#s)<2); "0",s; s])]}
 pad4:{[n]if[1; s:$ n; while[(#s)<4; s:"0",s]; :(s)]}
 Qepoch::({[u] 0j+epoch1[]}; monoerr)
-Qfmttime::({[x]if[1;
-  tm:ltime[(0$$x)+epoch0];
-  d:tm@0; t:tm@1;
-  y:d div 10000; md:d-10000*y;
-  mo:md div 100; dd:md-100*mo;
-  hh:t div 10000; mi:(t-10000*hh) div 100; se:t-((10000*hh)+100*mi);
-  :((pad4 y),"-",(pad2 mo),"-",(pad2 dd)," ",(pad2 hh),":",(pad2 mi),":",(pad2 se))]}; monoerr)
+Qfmttime::({[x]if[1; tm:ltime[(0$$x)+epoch0]; d:tm@0; t:tm@1; y:d div 10000; md:d-10000*y; mo:md div 100; dd:md-100*mo; hh:t div 10000; mi:(t-10000*hh) div 100; se:t-((10000*hh)+100*mi); :((pad4 y),"-",(pad2 mo),"-",(pad2 dd)," ",(pad2 hh),":",(pad2 mi),":",(pad2 se))]}; monoerr)
