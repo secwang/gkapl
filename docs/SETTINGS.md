@@ -146,8 +146,8 @@ gkapl carries no gk patches.
   `<dir>/<name>.gkapl`.  `load.k` is
   idempotent and can be loaded at any time from a K process; run other
   scripts with `gkapl.runfile` / `⎕runfile`.  On the Linux reference host
-  the full `load.k` standard-library load is ~95–120 ms in-process and a script
-  run is ~100–120 ms wall including gk (see `docs/BENCHMARK.md`).
+  the full `load.k` standard-library load is ~75–100 ms in-process and a script
+  run is ~97–118 ms wall including gk (see `docs/BENCHMARK.md`).
 - Root namespace is `.k`; the APL layer lives in `.k.gkapl`; optional
   crypto lives in `.k.crypto` and gkapldb in `.k.gkapldb` after loading
   their lib modules:

@@ -39,7 +39,7 @@ language, unmodified gk for the runtime.  See
 | [`docs/GK.md`](docs/GK.md) | gk runtime notes and quirks |
 | [`docs/SETTINGS.md`](docs/SETTINGS.md) | display precision (`\p`/`⎕pp`), environment, paths, namespaces |
 | [`docs/KEYBOARD.md`](docs/KEYBOARD.md) | `⎕kb` keyboard chart and espanso input snippets |
-| [`docs/BENCHMARK.md`](docs/BENCHMARK.md) | benchmark method and results vs gk, GNU APL and DuckDB |
+| [`docs/BENCHMARK.md`](docs/BENCHMARK.md) | benchmark method and current-host results: startup, primitives, gkapldb, HKEX, DuckDB |
 | [`contrib/skills/gkapl/SKILL.md`](contrib/skills/gkapl/SKILL.md) | agent-first usage guide for writing/running/testing APL |
 | [`contrib/skills/gk/SKILL.md`](contrib/skills/gk/SKILL.md) | gk language/build/I/O notes |
 
